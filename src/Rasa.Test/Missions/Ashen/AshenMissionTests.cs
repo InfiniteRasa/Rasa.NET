@@ -2059,10 +2059,14 @@ namespace Rasa.Test.Missions.Ashen
             Assert.IsTrue(world.MissionContentDefinitionEntries.Any(entry => entry.MissionId == 1264 && entry.ContentRevision == AshenMissionDataV1.Revision && entry.Enabled), "1264 stays (set 7)");
             Assert.AreEqual(others, Others(), "no other reward changes");
             Assert.AreEqual(upstreamHospital, Hospital(), "upstream's 269.3 back, exact");
-            Assert.AreEqual(otherTeleporters, OtherTeleporters(), "no other teleporter changes");
+            // The roll back to before fix D also takes out every later migration, other zones' too (Thunderhead set 5 moves
+            // waypoint 325): the other teleporters are compared from here, across fix D's own Up and its SQL below, not with the
+            // newest state (server-ashen40, 2026-11-15).
+            otherTeleporters = OtherTeleporters();
 
             world.GetService<IMigrator>().Migrate(FixD);
             world.ChangeTracker.Clear();
+            Assert.AreEqual(otherTeleporters, OtherTeleporters(), "fix D's Up: no other teleporter changes");
             CollectionAssert.AreEqual(fixedItems, Items(), "29113 again");
             Assert.IsTrue(Evidence(), "fix D's evidence again");
             foreach (var sql in AshenFixDV1.UpSql())
