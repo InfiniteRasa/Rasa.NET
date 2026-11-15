@@ -32,6 +32,9 @@ namespace Rasa.Test.Missions.Thunderhead
     using Core = ThunderheadCoreOfTheProblemV1;
     using F = MarshesClientFloorTests;
     using B = ThunderheadBaseNpcsV1;
+    using R = ThunderheadRimNpcsV1;
+    using Stand = ThunderheadAttaStandstillV1;
+    using Pills = ThunderheadTakingThePillsV1;
 
     /// <summary>
     /// The Marshes, Crucible and Ashen playtest lessons held for Ligo Thunderhead set 1:
@@ -51,12 +54,12 @@ namespace Rasa.Test.Missions.Thunderhead
         private const float HostileClearance = 30;
 
         private static readonly uint[] Friends = { N.Jacobs, N.Howry, N.Dempster, N.MacGruber, VC.Yrun, VC.Irial, VC.Swona, VC.Cisra, Chain.Nuren, Chain.Dyro,
-            B.Tonnes, B.Hank, B.Eiserloh, B.Bonree };
+            B.Tonnes, B.Hank, B.Eiserloh, B.Bonree, Pills.Barnes };
 
         /// <summary>A friendly NPC's place: set 4's (ThunderheadBaseNpcsV1) or the earlier sets'.</summary>
         private static Vector3 At(uint pool)
         {
-            var at = pool is B.Tonnes or B.Hank or B.Eiserloh or B.Bonree ? B.At(pool) : Chain.At(pool);
+            var at = pool == Pills.Barnes ? Pills.BarnesAt : pool is B.Tonnes or B.Hank or B.Eiserloh or B.Bonree ? B.At(pool) : Chain.At(pool);
             return V(at.X, at.Y, at.Z);
         }
 
@@ -69,9 +72,30 @@ namespace Rasa.Test.Missions.Thunderhead
                 .Concat(Anklets.CorpsesAt.Select((at, index) => ($"body {index + 1}", new Vector3(at.X, at.Y, at.Z))))
                 .Append(("the black box", new Vector3(Salvage.GiverAt.X, Salvage.GiverAt.Y, Salvage.GiverAt.Z)))
                 .Append(("the Brann terminal", new Vector3(Core.TerminalAt.X, Core.TerminalAt.Y, Core.TerminalAt.Z)))
-                .Append(("the waypoint console", new Vector3(B.ConsoleAt.X, B.ConsoleAt.Y, B.ConsoleAt.Z)));
+                .Append(("the waypoint console", new Vector3(B.ConsoleAt.X, B.ConsoleAt.Y, B.ConsoleAt.Z)))
+                // Set 5: 1574's tame Tiamox, 1575's generator, device and the terminal's pad, 1886's five consoles.
+                .Append(("the tame Tiamox", new Vector3(R.TameAt.X, R.TameAt.Y, R.TameAt.Z)))
+                .Append(("the collector's generator", new Vector3(Stand.GeneratorAt.X, Stand.GeneratorAt.Y, Stand.GeneratorAt.Z)))
+                .Append(("the detonation device", new Vector3(Stand.DeviceAt.X, Stand.DeviceAt.Y, Stand.DeviceAt.Z)))
+                .Append(("the terminal's pad", V(R.PadAt.X, R.PadAt.Y, R.PadAt.Z)))
+                .Concat(Pills.Pillboxes.Select(pillbox => ($"the {pillbox.Sector} console", new Vector3(pillbox.Console.X, pillbox.Console.Y, pillbox.Console.Z))));
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
+
+        /// <summary>
+        /// Set 5's objects that stand in a hostile pool's reach by design (documented breaks, docs/thunderhead-playtest.md): the
+        /// collector's generator and device by upstream's Thrax pool 531697 (r30, centred 11 m from the collector 550, which the
+        /// player steps on anyway); the terminal's pad by Painrox (1575's target); the Alpha and Lima consoles under upstream's
+        /// mortars on their pillboxes (592270, 592260).
+        /// </summary>
+        private static readonly Dictionary<string, uint[]> ObjectsOwnPools = new()
+        {
+            ["the collector's generator"] = new uint[] { 531697 },
+            ["the detonation device"] = new uint[] { 531697 },
+            ["the terminal's pad"] = new[] { R.Painrox },
+            ["the Alpha console"] = new uint[] { 592270 },
+            ["the Lima console"] = new uint[] { 592260 }
+        };
 
         internal static readonly Vector3 Entrance = V(906, 448.4, 480.3);   // E-104's door to the valley (the probe of 2026-11-15)
         /// <summary>The valley end of the navmesh's line through E-104's door (fix A, row 1 b): the valley's walks start and end here.</summary>
@@ -291,7 +315,18 @@ namespace Rasa.Test.Missions.Thunderhead
                 V(-354.8, 347.6, -336.5), V(-353.2, 349.8, -340.1), V(-350, 355.74, -350)
             }, true, AttaPools),
             ("Atta pool 800027 to 800026", new[] { V(-350, 355.74, -350), V(-380, 355.7, -360) }, true, AttaPools),
-            ("Atta pool 800027 to 800028", new[] { V(-350, 355.74, -350), V(-340, 352.24, -352), V(-330, 348.2, -350) }, true, AttaPools)
+            ("Atta pool 800027 to 800028", new[] { V(-350, 355.74, -350), V(-340, 352.24, -352), V(-330, 348.2, -350) }, true, AttaPools),
+            // Set 5 (ScratchSet5Grid: a navmesh grid A* off lava and 30 m off the hostile pools, cut to corners on the client
+            // floor, 2026-11-15). 1574: the tame Tiamox to the four checkpoints in turn (30 m outside upstream's Tiamox pool 520064,
+            // hidden from the player but fighting). One way: the lure goes on from each checkpoint; from 4 the player goes home.
+            ("the tame Tiamox to checkpoint 1", new[] { V(-797, 391.8, 74), V(-789, 386.78, 72), V(-760, 377.94, 80) }, false, Array.Empty<uint>()),
+            ("checkpoint 1 to 2", new[] { V(-760, 377.94, 80), V(-744, 377.8, 84), V(-720, 377.79, 80) }, false, Array.Empty<uint>()),
+            ("checkpoint 2 to 3", new[] { V(-720, 377.79, 80), V(-714, 372.47, 45), V(-732, 369.81, 24), V(-740, 369.4, 20) }, false, Array.Empty<uint>()),
+            ("checkpoint 3 to 4", new[] { V(-740, 369.4, 20), V(-762, 369.6, -45), V(-765, 369.6, -48) }, false, Array.Empty<uint>()),
+            // 1575: the terminal's pad to Painrox (his pool the leg's own).
+            ("the terminal's pad to Painrox", new[] { V(525, 391.64, 350), V(532.3, 392.16, 367.7) }, true, new[] { R.Painrox }),
+            // 1886: the Foxtrot console to the Golf console.
+            ("the Foxtrot console to the Golf console", new[] { V(157.9, 431.13, 549.1), V(153, 430.91, 549), V(102.4, 430.2, 518.7) }, true, Array.Empty<uint>())
         };
 
         /// <summary>1570's pools on the way from Tonnes to Hank, upstream's Silver Barb Ticks on the lake and its floating Flaregashers.</summary>
@@ -332,7 +367,9 @@ namespace Rasa.Test.Missions.Thunderhead
                     Assert.IsTrue(BehaviorManager.NeverMoves(CreatureManager.Instance.LoadedCreatures[slot.CreatureId]), $"{slot.CreatureId} stands still");
                 // Upstream's Eiserloh stands 0.73 m under the navmesh (386.35, its usual offset on a slope); his client floor is
                 // EveryPlaceStandsOnAClientFloor's. Upstream's place, not moved.
-                if (id == B.Eiserloh)
+                // Upstream's Barnes (set 5) too: 0.85 m under the navmesh at the Eastern Rim control point (370.70); his client floor
+                // is EveryPlaceStandsOnAClientFloor's. Upstream's place, not moved.
+                if (id == B.Eiserloh || id == Pills.Barnes)
                     continue;
                 var over = thunderhead.NavMesh.GroundHeight(npc.Position + new Vector3(0, 2.5f, 0));
                 Assert.IsNotNull(over, $"navmesh at {id}");
@@ -625,7 +662,8 @@ namespace Rasa.Test.Missions.Thunderhead
             var places = Friends.Select(id => ($"pool {id}", At(id)))
                 .Concat(Objects());
             foreach (var (label, at) in places)
-                foreach (var (pool, near, _) in AshenSpawnReach.Reach(new[] { at }, ground).Where(entry => entry.Near < AshenSpawnReach.Clearance))
+                foreach (var (pool, near, _) in AshenSpawnReach.Reach(new[] { at }, ground).Where(entry => entry.Near < AshenSpawnReach.Clearance &&
+                    !(ObjectsOwnPools.TryGetValue(label, out var mine) && mine.Contains(entry.Pool))))
                     failures.Add(FormattableString.Invariant($"{label}: {near:0.0} m from pool {pool}'s ground"));
             foreach (var (label, corners, _, own) in Places.Where(place => place.Own != null))
             {

@@ -1,0 +1,595 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Rasa.Data;
+using Rasa.Game;
+using Rasa.Managers;
+using Rasa.Packets;
+using Rasa.Packets.Mission.Server;
+using Rasa.Services.Preloader.Missions.Thunderhead;
+using Rasa.Structures;
+using Rasa.Test.Missions.Ashen;
+using Rasa.Test.Missions.Marshes;
+using Rasa.Test.Missions.Plateau;
+using Rasa.Test.Missions.Wilderness;
+
+namespace Rasa.Test.Missions.Thunderhead
+{
+    using static MarshesFalconHoldTests;
+    using static MarshesPaludosTests;
+    using static PlateauCampResistanceTests;
+    using static ThunderheadSubstationTests;
+    using B = ThunderheadBaseNpcsV1;
+    using R = ThunderheadRimNpcsV1;
+    using Atta = ThunderheadAttaBoyV1;
+    using Up = ThunderheadUpAndAttaEmV1;
+    using Stand = ThunderheadAttaStandstillV1;
+    using Pills = ThunderheadTakingThePillsV1;
+    using E = MarshesEscortsTests;
+
+    /// <summary>
+    /// Thunderhead set 5 played through on the harness (Ligo Thunderhead 1911 as the server loads it): Bonree's Up and Atta 'em
+    /// (the tame Tiamox to the four checkpoints) and Atta Standstill (the generator, the collector's pad, Painrox's head), Barnes'
+    /// Taking the Pills (the five pillboxes' guards, keys and consoles). Each mission offered only by its giver after its
+    /// prerequisite, with its rewards; a reload, an abandon, a full bag and a failed save; the reward once. The client's ids are
+    /// pinned in ThunderheadMissionTests.
+    /// </summary>
+    [TestClass]
+    [DoNotParallelize]
+    public class ThunderheadRimTests
+    {
+        private const uint MissionItemFiller = 11519;      // as ThunderheadBaseTests (inventory category 4)
+        private const uint GearFiller = 3869;              // inventory category 1
+
+        private static Vector3 At((double X, double Y, double Z) at) => new((float)at.X, (float)at.Y, (float)at.Z);
+        private static Vector2 Flat(Vector3 at) => new(at.X, at.Z);
+
+        [TestInitialize]
+        public void Clock() => PlateauGiantKillerSquadTests.UseClock();
+
+        [TestCleanup]
+        public void Restore() => PlateauGiantKillerSquadTests.RestoreClock();
+
+        /// <summary>Up and Atta 'em only after Atta Boy, Atta Standstill only after Up and Atta 'em; Taking the Pills at once; each its giver's only.</summary>
+        [TestMethod]
+        public void TheRimMissionsWaitForTheirPrerequisites()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, At(B.BonreeAt));
+            var bonree = Npc(thunderhead, B.Bonree);
+            var barnes = Npc(thunderhead, Pills.Barnes);
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, bonree, Up.MissionId), "1574 not before 1573");
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, bonree, Stand.MissionId), "1575 not before 1574");
+            Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, barnes, Pills.MissionId), "1886: no prerequisite");
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, bonree, Pills.MissionId), "1886 not Bonree's");
+            ThunderheadSubstationTests.SeedCompleted(harness, Atta.MissionId);
+            Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, bonree, Up.MissionId), "1574 after 1573");
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, barnes, Up.MissionId), "1574 not Barnes'");
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, bonree, Stand.MissionId), "1575 still not");
+            ThunderheadSubstationTests.SeedCompleted(harness, Up.MissionId);
+            Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, bonree, Stand.MissionId), "1575 after 1574");
+        }
+
+        /// <summary>
+        /// Up and Atta 'em: Bonree's with its four items; the musk at the accept; the player's own tame Tiamox (friendly, unhurt by
+        /// anything) at its place, the public Tiamox hidden from the player while it lives; 1 within 6 m of it, then it follows; each
+        /// checkpoint in turn (the next waits), kept at a reload; the fourth sends it off (the public one shown again) and opens the
+        /// guide to Bonree; a full bag waits, a failed save pays nothing; Bonree pays once and takes the musk; Atta Standstill now.
+        /// </summary>
+        [TestMethod]
+        public void UpAndAttaEmLeadsTiamoxPastTheFourCheckpoints()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, Atta.MissionId);
+            var thunderhead = EnterThunderhead(harness, At(B.BonreeAt));
+            var bonree = Npc(thunderhead, B.Bonree);
+            var offer = WildernessRanjaGorgeTests.Offer(harness, bonree, Up.MissionId);
+            CollectionAssert.AreEquivalent(new[] { Up.ElectricPistol, Up.AreaRepairTool, Up.CryogenicDisperser, Up.ElectricTorqueshell },
+                offer.SelectableReward.Select(item => item.ItemTemplateId).ToArray());
+            Spawn(thunderhead, R.Tiamox);
+            var wild = Alive(thunderhead).Single(creature => creature.SpawnPool?.DbId == R.Tiamox);
+            Assert.AreEqual(TargetCategory.Hostile, wild.TargetCategory, "the public Tiamox hostile");
+            Assert.IsTrue(MissionNpcVisibility.IsShownTo(harness.Client, wild), "the public Tiamox before the accept");
+
+            Accept(harness, bonree, Up.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, Up.MuskTemplate), "the musk");
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Inactive, MissionObjectiveState.Inactive),
+                (Objective(harness, Up.MissionId, Up.GetClose), Objective(harness, Up.MissionId, Up.Checkpoint1), Objective(harness, Up.MissionId, Up.ReturnToBonree)), "1 open");
+            var tame = E.SceneCreature(harness, thunderhead, Up.MissionId, Up.TiamoxRole);
+            Assert.IsNotNull(tame, "the tame Tiamox");
+            Assert.AreEqual((R.TameTiamox, TargetCategory.Friendly), (tame.DbId, tame.TargetCategory), "a friendly copy");
+            Assert.IsTrue(Rasa.Game.Missions.World.CreatureGameplayRules.IsInvulnerable(tame), "unhurt by anything");
+            Assert.IsLessThan(1f, Vector2.Distance(Flat(tame.Position), Flat(E.ToVector(R.TameAt))), "at its place");
+            Assert.IsTrue(MissionNpcVisibility.IsShownTo(harness.Client, tame), "shown to the player");
+            Assert.IsFalse(MissionNpcVisibility.IsShownTo(harness.Client, wild), "the public Tiamox hidden while the tame one lives");
+
+            var log = new List<PythonPacket>();
+            harness.MoveTo(Ground(thunderhead, R.TameAt.X + 14, R.TameAt.Y, R.TameAt.Z));
+            harness.Drain();
+            E.WalkTo(harness, thunderhead, E.ToVector(R.TameAt) + new Vector3(2, 0, 0), log);
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete, MissionObjectiveState.Inactive),
+                (Objective(harness, Up.MissionId, Up.GetClose), Objective(harness, Up.MissionId, Up.Checkpoint1), Objective(harness, Up.MissionId, Up.Checkpoint2)), "close: 1 done, 2 open");
+            tame = E.Follower(harness, thunderhead, Up.MissionId, Up.TiamoxRole);
+
+            for (var index = 0; index < Up.Checkpoints.Length; index++)
+            {
+                var (objective, _, _, at) = Up.Checkpoints[index];
+                E.WalkTo(harness, thunderhead, E.ToVector(at), log, new[] { tame }, arrival: Up.CheckpointRadius);
+                E.Tick(harness, thunderhead, 250);
+                Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Up.MissionId, objective), $"checkpoint {index + 1}");
+                if (index + 1 < Up.Checkpoints.Length)
+                {
+                    var next = Up.Checkpoints[index + 1].Objective;
+                    Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Up.MissionId, next), $"checkpoint {index + 2} open");
+                    Assert.IsFalse(harness.Client.Player.Missions[Up.MissionId].Completeable, "not yet");
+                }
+                if (index == 0)
+                {
+                    E.ReloadAndRecover(harness, thunderhead);
+                    Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete),
+                        (Objective(harness, Up.MissionId, Up.Checkpoint1), Objective(harness, Up.MissionId, Up.Checkpoint2)), "kept at a reload");
+                    tame = E.Follower(harness, thunderhead, Up.MissionId, Up.TiamoxRole);
+                    Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, Up.MuskTemplate), "the musk kept");
+                }
+            }
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(1, log.OfType<ObjectiveCompletedPacket>().Count(packet => packet.MissionId == Up.MissionId && packet.ObjectiveId == Up.Checkpoint4), "4 once");
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Up.MissionId, Up.ReturnToBonree), "the guide to Bonree");
+            Assert.IsNull(E.SceneCreature(harness, thunderhead, Up.MissionId, Up.TiamoxRole), "the tame Tiamox goes");
+            Assert.IsTrue(MissionNpcVisibility.IsShownTo(harness.Client, wild), "the public Tiamox shown again");
+            Assert.IsTrue(harness.Client.Player.Missions[Up.MissionId].Completeable, "to be turned in");
+
+            FullBagWaits(harness, bonree, Up.MissionId, 0, GearFiller);
+            FailedTurnInPaysNothing(harness, bonree, Up.MissionId, 0);
+            WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, bonree, Up.MissionId, 0, Up.Experience, Up.Credits);
+            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Up.MissionId), "MissionRewarded once");
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, offer.SelectableReward[0].ItemTemplateId), "the item chosen");
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Up.MuskTemplate), "the musk taken");
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, bonree, Up.MissionId), "done once");
+            Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, bonree, Stand.MissionId), "Atta Standstill now");
+        }
+
+        /// <summary>
+        /// Up and Atta 'em: no room for the musk, no accept. Abandoned with Tiamox following: the musk and the tame Tiamox go, the
+        /// public one is shown; taken again, the tame Tiamox stands at its place and 1 is open.
+        /// </summary>
+        [TestMethod]
+        public void UpAndAttaEmAbandonedSendsTiamoxBack()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, Atta.MissionId);
+            var thunderhead = EnterThunderhead(harness, At(B.BonreeAt));
+            var bonree = Npc(thunderhead, B.Bonree);
+            Spawn(thunderhead, R.Tiamox);
+            var wild = Alive(thunderhead).Single(creature => creature.SpawnPool?.DbId == R.Tiamox);
+            WildernessAliaBranchesTests.FillCategory(harness, MissionItemFiller, 50);
+            harness.MoveTo(bonree.Position);
+            harness.Drain();
+            Assert.IsFalse(harness.Manager.AcceptOfferedMission(harness.Client, bonree.EntityId, Up.MissionId), "no room for the musk");
+            harness.Manager.Scenes.Tick(thunderhead);
+            Assert.IsFalse(harness.Client.Player.Missions.ContainsKey(Up.MissionId), "not taken");
+            Assert.IsNull(E.SceneCreature(harness, thunderhead, Up.MissionId, Up.TiamoxRole), "no tame Tiamox");
+            WildernessAliaBranchesTests.FreeOneSlot(harness, MissionItemFiller);
+
+            Accept(harness, bonree, Up.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            harness.MoveTo(Ground(thunderhead, R.TameAt.X + 14, R.TameAt.Y, R.TameAt.Z));
+            harness.Drain();
+            E.WalkTo(harness, thunderhead, E.ToVector(R.TameAt) + new Vector3(2, 0, 0), new List<PythonPacket>());
+            E.Tick(harness, thunderhead, 250);
+            E.Follower(harness, thunderhead, Up.MissionId, Up.TiamoxRole);
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Up.MissionId));
+            harness.Drain();
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Up.MuskTemplate), "the musk goes with the abandon");
+            Assert.IsNull(E.SceneCreature(harness, thunderhead, Up.MissionId, Up.TiamoxRole), "the tame Tiamox goes");
+            Assert.IsTrue(MissionNpcVisibility.IsShownTo(harness.Client, wild), "the public Tiamox shown again");
+
+            Accept(harness, bonree, Up.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            var tame = E.SceneCreature(harness, thunderhead, Up.MissionId, Up.TiamoxRole);
+            Assert.IsNotNull(tame, "the tame Tiamox again");
+            Assert.IsLessThan(1f, Vector2.Distance(Flat(tame.Position), Flat(E.ToVector(R.TameAt))), "at its place");
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Inactive),
+                (Objective(harness, Up.MissionId, Up.GetClose), Objective(harness, Up.MissionId, Up.Checkpoint1)), "1 open again");
+        }
+
+        /// <summary>
+        /// Atta Standstill: Bonree's after 1574 with its four items; 1 and 2 open; the player's own generator and detonation device
+        /// by the Atta Collector (the client's classes, states, name and argument); a failed save at the device's use changes
+        /// nothing; the use blows the generator and completes 1 once (a second use nothing); the collector takes the player to
+        /// the terminal's pad by Painrox; Painrox (upstream's) on the navmesh inside his marker drops the head (a kill is not the
+        /// pickup); held, it completes 2, kept at a reload; the pad takes the player back to the collector; a full bag waits, a
+        /// failed save pays nothing; Bonree pays once and takes the head.
+        /// </summary>
+        [TestMethod]
+        public void AttaStandstillBlowsTheGeneratorAndTakesPainroxsHead()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, Atta.MissionId, Up.MissionId);
+            var thunderhead = EnterThunderhead(harness, At(B.BonreeAt));
+            var bonree = Npc(thunderhead, B.Bonree);
+            var offer = WildernessRanjaGorgeTests.Offer(harness, bonree, Stand.MissionId);
+            CollectionAssert.AreEquivalent(new[] { Stand.SonicCannon, Stand.IncendiaryInjector, Stand.ElectricRifle, Stand.ElectricChaingun },
+                offer.SelectableReward.Select(item => item.ItemTemplateId).ToArray());
+            Accept(harness, bonree, Stand.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Incomplete),
+                (Objective(harness, Stand.MissionId, Stand.Destroy), Objective(harness, Stand.MissionId, Stand.KillPainrox)), "1 and 2 open");
+
+            var generator = MarshesPreoDasTests.SceneObject(harness, thunderhead, Stand.MissionId, Stand.GeneratorRole);
+            var device = MarshesPreoDasTests.SceneObject(harness, thunderhead, Stand.MissionId, Stand.DeviceRole);
+            Assert.AreEqual((Stand.GeneratorClass, E.ToVector(Stand.GeneratorAt), (UseObjectState)Stand.IntactState, Stand.GeneratorName),
+                ((uint)generator.EntityClassId, generator.Position, generator.StateId, generator.NameOverrideId), "the generator");
+            Assert.AreEqual((Stand.DeviceClass, E.ToVector(Stand.DeviceAt), (UseObjectState)Stand.DeviceReadyState, Stand.UseArgument, true),
+                ((uint)device.EntityClassId, device.Position, device.StateId, device.MissionUseAction.ActionArgId, device.IsEnabled), "the device");
+
+            harness.MoveTo(device.Position + new Vector3(0, 0, 1.5f));
+            harness.Drain();
+            harness.Context.BeforeSave = _ => throw new DbUpdateException("Injected 1575 device failure.");
+            try
+            {
+                Use(harness, thunderhead, device, Stand.UseArgument, recovers: true);
+                E.Tick(harness, thunderhead, 250);
+            }
+            finally
+            {
+                harness.Context.BeforeSave = null;
+            }
+            harness.Drain();
+            generator = MarshesPreoDasTests.SceneObject(harness, thunderhead, Stand.MissionId, Stand.GeneratorRole);
+            Assert.AreEqual((MissionObjectiveState.Incomplete, (UseObjectState)Stand.IntactState),
+                (Objective(harness, Stand.MissionId, Stand.Destroy), generator.StateId), "a failed save: 1 open, the generator stands");
+            device = MarshesPreoDasTests.SceneObject(harness, thunderhead, Stand.MissionId, Stand.DeviceRole);
+            Use(harness, thunderhead, device, Stand.UseArgument, recovers: true);
+            var packets = E.Tick(harness, thunderhead, 250).Cast<object>().ToList();
+            packets.AddRange(harness.Drain());
+            Assert.AreEqual(1, packets.OfType<ObjectiveCompletedPacket>().Count(packet => packet.MissionId == Stand.MissionId && packet.ObjectiveId == Stand.Destroy), "1 once");
+            generator = MarshesPreoDasTests.SceneObject(harness, thunderhead, Stand.MissionId, Stand.GeneratorRole);
+            Assert.AreEqual((UseObjectState)Stand.DestroyedState, generator.StateId, "the generator blown");
+            Assert.AreEqual(((UseObjectState)Stand.DevicePlantedState, false), (device.StateId, device.IsEnabled), "the device planted and closed");
+            Use(harness, thunderhead, device, Stand.UseArgument, recovers: false);
+
+            Pads(harness, thunderhead);
+            AshenAvernusOutpostTests.Teleport(harness, thunderhead, thunderhead.Teleporters[R.Collector]);
+            Assert.IsLessThan(3f, Vector3.Distance(harness.Client.Player.Position, At(R.PadAt)), $"at the terminal's pad: {harness.Client.Player.Position}");
+
+            Spawn(thunderhead, R.Painrox);
+            var painrox = Alive(thunderhead).Single(creature => creature.SpawnPool?.DbId == R.Painrox);
+            Assert.AreEqual((R.Painrox, TargetCategory.Hostile), (painrox.DbId, painrox.TargetCategory), "Painrox");
+            Assert.IsTrue(thunderhead.NavMesh.IsOnMesh(painrox.Position), "on the navmesh");
+            Assert.IsLessThanOrEqualTo((float)Stand.BossMarkerRadius, Vector2.Distance(Flat(At(R.PainroxAt)), Flat(painrox.Position)), "inside his marker");
+            var loot = Kill(harness, thunderhead, R.Painrox);
+            Assert.IsTrue(Holds(loot, Stand.HeadTemplate), "the corpse holds the head");
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Stand.MissionId, Stand.KillPainrox), "a kill is not the pickup");
+            PickUp(harness, loot);
+            harness.Drain();
+            Assert.AreEqual((1U, MissionObjectiveState.Completed), (WildernessRanjaGorgeTests.Held(harness, Stand.HeadTemplate),
+                Objective(harness, Stand.MissionId, Stand.KillPainrox)), "the head: 2 done");
+            WildernessRanjaGorgeTests.Reload(harness);
+            harness.Drain();
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Completed, 1U),
+                (Objective(harness, Stand.MissionId, Stand.Destroy), Objective(harness, Stand.MissionId, Stand.KillPainrox),
+                 WildernessRanjaGorgeTests.Held(harness, Stand.HeadTemplate)), "kept at a reload");
+            Assert.IsTrue(harness.Client.Player.Missions[Stand.MissionId].Completeable, "to be turned in");
+
+            AshenAvernusOutpostTests.Teleport(harness, thunderhead, thunderhead.Teleporters[R.TerminalPad]);
+            Assert.IsLessThan(3f, Vector3.Distance(harness.Client.Player.Position, At(R.CollectorAt)), $"back at the collector: {harness.Client.Player.Position}");
+
+            FullBagWaits(harness, bonree, Stand.MissionId, 0, GearFiller);
+            FailedTurnInPaysNothing(harness, bonree, Stand.MissionId, 0);
+            WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, bonree, Stand.MissionId, 0, Stand.Experience, Stand.Credits);
+            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Stand.MissionId), "MissionRewarded once");
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, offer.SelectableReward[0].ItemTemplateId), "the item chosen");
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Stand.HeadTemplate), "Bonree takes the head");
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, bonree, Stand.MissionId), "done once");
+        }
+
+        /// <summary>
+        /// Atta Standstill abandoned with the generator blown and the head held: the head stays (the player's own); taken again, the
+        /// generator stands again with 1 open, and the held head completes 2 at once. Without the mission Painrox drops no head.
+        /// </summary>
+        [TestMethod]
+        public void AttaStandstillAbandonedKeepsTheHeadAndBuildsTheGeneratorAgain()
+        {
+            using (var other = WildernessRuntimeTestHarness.Create())
+            {
+                var map = EnterThunderhead(other, At(R.PadAt));
+                Spawn(map, R.Painrox);
+                Assert.IsFalse(Holds(Kill(other, map, R.Painrox), Stand.HeadTemplate), "no head without the mission");
+            }
+
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, Atta.MissionId, Up.MissionId);
+            var thunderhead = EnterThunderhead(harness, At(B.BonreeAt));
+            var bonree = Npc(thunderhead, B.Bonree);
+            Accept(harness, bonree, Stand.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            var device = MarshesPreoDasTests.SceneObject(harness, thunderhead, Stand.MissionId, Stand.DeviceRole);
+            harness.MoveTo(device.Position + new Vector3(0, 0, 1.5f));
+            harness.Drain();
+            Use(harness, thunderhead, device, Stand.UseArgument, recovers: true);
+            E.Tick(harness, thunderhead, 250);
+            harness.MoveTo(At(R.PadAt));
+            harness.Drain();
+            Spawn(thunderhead, R.Painrox);
+            PickUp(harness, Kill(harness, thunderhead, R.Painrox));
+            harness.Drain();
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Completed),
+                (Objective(harness, Stand.MissionId, Stand.Destroy), Objective(harness, Stand.MissionId, Stand.KillPainrox)), "both done");
+
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Stand.MissionId));
+            harness.Drain();
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, Stand.HeadTemplate), "kept at the abandon");
+            Assert.IsNull(MarshesPreoDasTests.FindSceneObject(harness, thunderhead, Stand.MissionId, Stand.GeneratorRole), "the player's generator goes");
+            Accept(harness, bonree, Stand.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            harness.Drain();
+            var generator = MarshesPreoDasTests.SceneObject(harness, thunderhead, Stand.MissionId, Stand.GeneratorRole);
+            Assert.AreEqual(((UseObjectState)Stand.IntactState, MissionObjectiveState.Incomplete, MissionObjectiveState.Completed),
+                (generator.StateId, Objective(harness, Stand.MissionId, Stand.Destroy), Objective(harness, Stand.MissionId, Stand.KillPainrox)),
+                "the generator again, 1 open; the held head counts");
+        }
+
+        /// <summary>
+        /// Taking the Pills: Barnes' (no items); 1 open, 2-6 wait, the guards' 8-12 hidden; the five consoles from the accept, each
+        /// the client's Bane console under the sector's name, locked to its pillbox's key (a use without it refused); no guard before
+        /// its area. Alpha: the area brings the guard, hostile, at the player; its death gives the key; the console takes the key,
+        /// gives the data, turns and closes; 1 done opens 2; Barnes' talk opens 3-6 and their guards' areas; kept at a reload. Each
+        /// other pillbox the same; all five done, Barnes takes the five data and pays once.
+        /// </summary>
+        [TestMethod]
+        public void TakingThePillsStealsTheFiveSectorsData()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, At(Pills.BarnesAt));
+            var barnes = Npc(thunderhead, Pills.Barnes);
+            Assert.IsEmpty(WildernessRanjaGorgeTests.Offer(harness, barnes, Pills.MissionId).SelectableReward, "no items (no source)");
+            Accept(harness, barnes, Pills.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Pills.MissionId, Pills.Alpha), "1 open");
+            foreach (var objective in new[] { Pills.ReturnToBarnes, Pills.Foxtrot, Pills.Golf, Pills.Hotel, Pills.Lima })
+                Assert.AreEqual(MissionObjectiveState.Inactive, Objective(harness, Pills.MissionId, objective), $"{objective} waits");
+            var shown = harness.Manager.BuildStatusSnapshot(harness.Client.Player)[Pills.MissionId].ObjectivesList.Select(objective => objective.ObjectiveId).ToArray();
+            Assert.IsFalse(Pills.Pillboxes.Any(pillbox => shown.Contains(pillbox.GuardObjective)), "the guards' objectives hidden");
+
+            foreach (var pillbox in Pills.Pillboxes)
+            {
+                var console = ConsoleOf(harness, thunderhead, pillbox.Sector);
+                Assert.AreEqual((Pills.ConsoleClass, new Vector3(pillbox.Console.X, pillbox.Console.Y, pillbox.Console.Z), (UseObjectState)Pills.ReadyState,
+                    pillbox.UseName, pillbox.KeyTemplate, Pills.UseArgument),
+                    ((uint)console.EntityClassId, console.Position, console.StateId, console.NameOverrideId, console.Lock?.KeyItemTemplateId ?? 0, console.MissionUseAction.ActionArgId), $"{pillbox.Sector}'s console");
+                Assert.IsTrue(console.Lock.IsLockedIn(console.StateId), $"{pillbox.Sector}'s console locked");
+                Assert.IsNull(E.SceneCreature(harness, thunderhead, Pills.MissionId, Pills.GuardRole(pillbox.Sector)), $"no {pillbox.Sector} guard yet");
+            }
+            var alpha = ConsoleOf(harness, thunderhead, "Alpha");
+            harness.MoveTo(alpha.Position + new Vector3(0, 0, 1.5f));
+            harness.Drain();
+            Use(harness, thunderhead, alpha, Pills.UseArgument, recovers: false);
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Pills.MissionId, Pills.Alpha), "refused without the key");
+
+            for (var index = 0; index < Pills.Pillboxes.Length; index++)
+            {
+                var pillbox = Pills.Pillboxes[index];
+                Steal(harness, thunderhead, index);
+                if (index == 0)
+                {
+                    Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Pills.MissionId, Pills.ReturnToBarnes), "1 done: 2 open");
+                    Assert.IsNull(E.SceneCreature(harness, thunderhead, Pills.MissionId, Pills.GuardRole("Foxtrot")), "no Foxtrot guard before Barnes");
+                    WildernessRanjaGorgeTests.Reload(harness);
+                    harness.Drain();
+                    Assert.AreEqual((MissionObjectiveState.Completed, 1U), (Objective(harness, Pills.MissionId, Pills.Alpha),
+                        WildernessRanjaGorgeTests.Held(harness, pillbox.DataTemplate)), "kept at a reload");
+                    barnes = Npc(thunderhead, Pills.Barnes);
+                    Ashen.AshenFormalComplaintsTests.Say(harness, barnes, Pills.MissionId, Pills.ReturnToBarnes, Pills.Variant);
+                    E.Tick(harness, thunderhead, 250);
+                    foreach (var other in Pills.Pillboxes.Skip(1))
+                        Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Incomplete),
+                            (Objective(harness, Pills.MissionId, other.Objective), Objective(harness, Pills.MissionId, other.GuardObjective)), $"{other.Sector} open");
+                }
+                else
+                    Assert.AreEqual(index < Pills.Pillboxes.Length - 1, !harness.Client.Player.Missions[Pills.MissionId].Completeable, $"after {pillbox.Sector}");
+            }
+            foreach (var pillbox in Pills.Pillboxes)
+                Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, pillbox.DataTemplate), $"{pillbox.Sector}'s data held");
+            Assert.IsTrue(harness.Client.Player.Missions[Pills.MissionId].Completeable, "to be turned in");
+
+            barnes = Npc(thunderhead, Pills.Barnes);
+            FailedTurnInPaysNothing(harness, barnes, Pills.MissionId, null);
+            WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, barnes, Pills.MissionId, null, Pills.Experience, Pills.Credits);
+            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Pills.MissionId), "MissionRewarded once");
+            foreach (var pillbox in Pills.Pillboxes)
+                Assert.AreEqual((0U, 0U), (WildernessRanjaGorgeTests.Held(harness, pillbox.DataTemplate), WildernessRanjaGorgeTests.Held(harness, pillbox.KeyTemplate)),
+                    $"{pillbox.Sector}'s data taken");
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, barnes, Pills.MissionId), "done once");
+        }
+
+        /// <summary>
+        /// Taking the Pills: with a full bag the guard's key waits (none lost: given when there is room); a failed save at the
+        /// console's use keeps the key and 1 open; the use with the bag still full gives the data in the key's place. Abandoned, keys, data, consoles and guards go;
+        /// taken again, the consoles stand ready and 1 is open.
+        /// </summary>
+        [TestMethod]
+        public void TakingThePillsKeepsTheKeyThroughAFullBagAndAnAbandon()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, At(Pills.BarnesAt));
+            var barnes = Npc(thunderhead, Pills.Barnes);
+            Accept(harness, barnes, Pills.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            var alpha = Pills.Pillboxes[0];
+            EnterGuardArea(harness, thunderhead, 0);
+            var guard = E.SceneCreature(harness, thunderhead, Pills.MissionId, Pills.GuardRole(alpha.Sector));
+            Assert.IsNotNull(guard, "the guard comes");
+            WildernessAliaBranchesTests.FillCategory(harness, MissionItemFiller, 50);
+            KillGuard(harness, thunderhead, guard);
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, alpha.KeyTemplate), "no room: no key yet");
+            WildernessAliaBranchesTests.FreeOneSlot(harness, MissionItemFiller);
+            harness.Manager.Scenes.Resume(harness.Client);
+            E.Tick(harness, thunderhead, 250);
+            E.Tick(harness, thunderhead, 250);
+            harness.Drain();
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, alpha.KeyTemplate), "the key once there is room");
+
+            var console = ConsoleOf(harness, thunderhead, alpha.Sector);
+            harness.MoveTo(console.Position + new Vector3(0, 0, 1.5f));
+            harness.Drain();
+            harness.Context.BeforeSave = _ => throw new DbUpdateException("Injected 1886 console failure.");
+            try
+            {
+                Use(harness, thunderhead, console, Pills.UseArgument, recovers: true);
+                E.Tick(harness, thunderhead, 250);
+            }
+            finally
+            {
+                harness.Context.BeforeSave = null;
+            }
+            harness.Drain();
+            Assert.AreEqual((1U, MissionObjectiveState.Incomplete), (WildernessRanjaGorgeTests.Held(harness, alpha.KeyTemplate),
+                Objective(harness, Pills.MissionId, Pills.Alpha)), "a failed save: the key kept, 1 open");
+            Use(harness, thunderhead, ConsoleOf(harness, thunderhead, alpha.Sector), Pills.UseArgument, recovers: true);
+            E.Tick(harness, thunderhead, 250);
+            harness.Drain();
+            Assert.AreEqual((0U, 1U, MissionObjectiveState.Completed), (WildernessRanjaGorgeTests.Held(harness, alpha.KeyTemplate),
+                WildernessRanjaGorgeTests.Held(harness, alpha.DataTemplate), Objective(harness, Pills.MissionId, Pills.Alpha)), "the bag still full: the key's place takes the data");
+
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Pills.MissionId));
+            harness.Drain();
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, alpha.DataTemplate), "the data goes with the abandon");
+            Assert.IsNull(MarshesPreoDasTests.FindSceneObject(harness, thunderhead, Pills.MissionId, Pills.ConsoleRole(alpha.Sector)), "the consoles go");
+            Accept(harness, barnes, Pills.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            console = ConsoleOf(harness, thunderhead, alpha.Sector);
+            Assert.AreEqual(((UseObjectState)Pills.ReadyState, true, MissionObjectiveState.Incomplete),
+                (console.StateId, console.IsEnabled, Objective(harness, Pills.MissionId, Pills.Alpha)), "ready again, 1 open");
+            Assert.IsNull(E.SceneCreature(harness, thunderhead, Pills.MissionId, Pills.GuardRole(alpha.Sector)), "no guard before the area again");
+        }
+
+        /// <summary>Pillbox <paramref name="index"/>: into its guard's area, the guard killed, the key used at its console; the sector's objective done once.</summary>
+        private static void Steal(WildernessRuntimeTestHarness harness, MapChannel map, int index)
+        {
+            var pillbox = Pills.Pillboxes[index];
+            EnterGuardArea(harness, map, index);
+            var guard = E.SceneCreature(harness, map, Pills.MissionId, Pills.GuardRole(pillbox.Sector));
+            Assert.IsNotNull(guard, $"{pillbox.Sector}'s guard comes");
+            Assert.AreEqual((Pills.Guard, TargetCategory.Hostile), (guard.DbId, guard.TargetCategory), $"{pillbox.Sector}'s guard");
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, pillbox.KeyTemplate), "no key before the guard's death");
+            KillGuard(harness, map, guard);
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, pillbox.KeyTemplate), $"{pillbox.Sector}'s key");
+            var console = ConsoleOf(harness, map, pillbox.Sector);
+            harness.MoveTo(console.Position + new Vector3(0, 0, 1.5f));
+            harness.Drain();
+            Use(harness, map, console, Pills.UseArgument, recovers: true);
+            var packets = E.Tick(harness, map, 250).Cast<object>().ToList();
+            packets.AddRange(harness.Drain());
+            Assert.AreEqual(1, packets.OfType<ObjectiveCompletedPacket>().Count(packet => packet.MissionId == Pills.MissionId && packet.ObjectiveId == pillbox.Objective), $"{pillbox.Sector} once");
+            Assert.AreEqual((0U, 1U), (WildernessRanjaGorgeTests.Held(harness, pillbox.KeyTemplate), WildernessRanjaGorgeTests.Held(harness, pillbox.DataTemplate)), "the key for the data");
+            Assert.AreEqual(((UseObjectState)Pills.UsedState, false), (console.StateId, console.IsEnabled), $"{pillbox.Sector}'s console turned and closed");
+            Use(harness, map, console, Pills.UseArgument, recovers: false);
+        }
+
+        /// <summary>
+        /// A walk on the navmesh in steps of 1 m or less from 26 m out (the first side with a complete path) to pillbox
+        /// <paramref name="index"/>'s console, each step a recorded movement.
+        /// </summary>
+        private static void EnterGuardArea(WildernessRuntimeTestHarness harness, MapChannel map, int index)
+        {
+            var console = Pills.Pillboxes[index].Console;
+            var to = new Vector3(console.X, console.Y, console.Z);
+            List<Vector3> path = null;
+            for (var side = 0; side < 16 && path == null; side++)
+            {
+                var angle = side * System.MathF.PI / 8;
+                var x = console.X + 26 * System.MathF.Cos(angle);
+                var z = console.Z + 26 * System.MathF.Sin(angle);
+                if (map.NavMesh.GroundHeight(new Vector3(x, console.Y + 6, z)) is not { } y)
+                    continue;
+                var found = map.NavMesh.FindPath(new Vector3(x, y, z), to, out var complete);
+                if (found != null && complete)
+                    path = new[] { new Vector3(x, y, z) }.Concat(found).ToList();
+            }
+            Assert.IsNotNull(path, $"a way to {Pills.Pillboxes[index].Sector}'s console");
+            harness.MoveTo(path[0]);
+            harness.Drain();
+            var areas = new MissionAreaService(() => harness.Manager);
+            var at = path[0];
+            foreach (var point in path.Skip(1))
+            {
+                var steps = System.Math.Max(1, (int)System.MathF.Ceiling(Vector3.Distance(at, point)));
+                var from = at;
+                for (var step = 1; step <= steps; step++)
+                {
+                    var next = Vector3.Lerp(from, point, step / (float)steps);
+                    harness.MoveTo(next);
+                    areas.RecordAcceptedMovement(harness.Client, at, next);
+                    harness.Drain();
+                    at = next;
+                }
+            }
+            E.Tick(harness, map, 250);
+            E.Tick(harness, map, 250);
+        }
+
+        /// <summary>The guard dies at the player's hand and the scene runs on.</summary>
+        private static void KillGuard(WildernessRuntimeTestHarness harness, MapChannel map, Creature guard)
+        {
+            guard.Attributes[Attributes.Health].Current = 0;
+            harness.Creatures.HandleCreatureKill(map, guard, harness.Client.Player);
+            harness.Drain();
+            E.Tick(harness, map, 250);
+            E.Tick(harness, map, 250);
+            harness.Drain();
+        }
+
+        /// <summary>The player's own console of the sector.</summary>
+        private static DynamicObject ConsoleOf(WildernessRuntimeTestHarness harness, MapChannel map, string sector)
+        {
+            harness.Manager.Scenes.Tick(map);
+            return MarshesPreoDasTests.SceneObject(harness, map, Pills.MissionId, Pills.ConsoleRole(sector));
+        }
+
+        /// <summary>The navmesh's ground at (x, z).</summary>
+        private static Vector3 Ground(MapChannel map, float x, float near, float z)
+        {
+            var y = map.NavMesh.GroundHeight(new Vector3(x, near + 4, z));
+            Assert.IsNotNull(y, $"navmesh at ({x}, {z})");
+            return new Vector3(x, y.Value, z);
+        }
+
+        /// <summary>The collector's and the terminal's pads on the test's Ligo Thunderhead channel (as AshenAvernusOutpostTests.Pads), and the links.</summary>
+        private static void Pads(WildernessRuntimeTestHarness harness, MapChannel map)
+        {
+            var ids = new[] { R.Collector, R.TerminalPad };
+            foreach (var row in harness.World.TeleporterEntries.AsNoTracking().Where(row => ids.Contains(row.Id)).ToList())
+            {
+                if (map.Teleporters.TryGetValue(row.Id, out var standing))
+                {
+                    standing.TriggeredByPlayers.Clear();
+                    harness.Objects.Teleporters.TryAdd(row.Id, standing);
+                    continue;
+                }
+                var loaded = new DynamicObject
+                {
+                    Position = new Vector3((float)row.PosX, (float)row.PosY, (float)row.PosZ),
+                    Rotation = row.Rotation,
+                    MapContextId = row.MapContextId,
+                    RuntimeMapChannel = map,
+                    EntityClassId = (EntityClasses)row.ClassId,
+                    Comment = row.Description,
+                    ObjectData = new WaypointInfo(row.Id, false, WaypointType.LocalTeleporter),
+                    DynamicObjectType = DynamicObjectType.LocalTeleporter
+                };
+                map.Teleporters.TryAdd(row.Id, loaded);
+                harness.Objects.Teleporters.TryAdd(row.Id, loaded);
+            }
+            harness.Objects.InitLocalTeleporters();
+            harness.Objects.DynamicObjectWorker(map, 0);
+        }
+    }
+}

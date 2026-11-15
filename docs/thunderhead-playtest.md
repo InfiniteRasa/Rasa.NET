@@ -261,6 +261,61 @@ Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_an
   -352) to (-330, 348.2, -350). Do not take the navmesh's way to upstream's Atta pool 531693: it drops into the lava pocket
   (row 11).
 
+Set 5, the Larai Atta chain and the Eastern Rim (migration `20271115000500_Thunderhead_rim_and_atta`). New rows: the tame
+Tiamox 800029 (creature, a friendly copy of upstream's Tiamox 520064, no pool), the pad "Local Teleporter: Conscription
+Transport Terminal (1575)" 800030 (525, 391.64, 350) and the links 550 to 800030 and back; next free id 800031. Field Sgt.
+Barnes (510043, package 2363), Enforcer Bonree, Tiamox (520064) and Painrox (520063) are upstream's. Waypoint 325 is moved
+down to the client floor (to-fix row 5, below). All three missions level 42 (ESTIMATE, D3).
+
+- [ ] 1574 Up and Atta 'em (Ligo Thunderhead): Bonree offers it after 1573. The "Atta Musk" (111218) comes at the accept.
+  The player's own tame Tiamox (friendly, cannot be hurt; marker "Tiamox" 269) stands at (-797, 391.8, 74), 49 m from
+  upstream's Tiamox pool at (-830, 110), which is hidden from the player while the tame one lives (it still fights: keep
+  away from it). Walk within 6 m of the tame Tiamox (1): it follows. Then the checkpoints in turn, each an area r10 with the
+  client's marker: 1 (-760, 377.94, 80) "Checkpoint 1" 270, 2 (-720, 377.79, 80) 271, 3 (-740, 369.4, 20) 272, 4 (-765,
+  369.6, -48) 273. At checkpoint 4 the tame Tiamox goes and 3 "Return to Enforcer Bonree" opens (marker on Bonree). Turn in
+  at Bonree: 240000 XP, 6750 credits, one of 14534, 119334, 12069, 49576; the musk goes. Look: Tiamox keeps up with the
+  player at each checkpoint, the public Tiamox comes back after checkpoint 4, abandon and retake: the tame one is back at its
+  place.
+- [ ] 1575 Atta Standstill (Ligo Thunderhead): Bonree offers it after 1574. 1 and 2 in any order. 1: by the Atta Collector
+  (upstream's local teleporter 550, -563.5, 384.1, 340.2) the player's own "Power Generator" (20594, name 245) at (-553.5,
+  383.96, 340.2) and "Detonation Device" (7334) at (-559.3, 384.13, 344.4) (marker "Atta Collector" 286 r10): use the device;
+  it blows the generator and completes 1. 2: step on the collector: it takes the player to the new pad by Painrox (525,
+  391.64, 350); kill Painrox (upstream 520063, level 45, 5000 HP, at 550, 392.77, 350; marker "Conscription Transport
+  Terminal" 287 r30) and pick up the "Head of Painrox" (111224, 100 % while 2 is open, the killer's). The pad takes the
+  player back to the collector. Turn in at Bonree (he takes the head): 120000 XP, 6750 credits, one of 49172, 12143, 11953,
+  15111. Look: the generator's blown look, the device's use bar, the pad arrival 2 s wait, the way back by the pad.
+- [ ] 1886 Taking the Pills (Ligo Thunderhead): Field Sgt. Barnes (upstream 510043 at the Eastern Rim control point, 678,
+  369.85, 201.2) offers it, no requirement. Five Bane pillboxes, each with the player's own Bane console on the ground beside
+  it (class 7468, the client's names "Sector Alpha Data" .. "Sector Lima Data" 290-294, markers "Pillbox Alpha" .. "Lima"
+  398-402 r10), locked to that pillbox's key. Within 20 m of a console its guard comes (a personal Thrax Soldier 531101, at
+  the player); its death gives the pillbox's key (121303-121307); the console takes the key and gives the sector's
+  "Bane Deployment Data" (121298-121302). 1 Alpha (412, 384.14, 123), then 2 talk to Barnes (his 19721), then any order 3
+  Foxtrot (157.9, 431.13, 549.1), 4 Golf (102.4, 430.2, 518.7), 5 Hotel (55.1, 404.8, 497.1), 6 Lima (-253, 393.6, 437).
+  Turn in at Barnes (he takes the five data): 90000 XP, 6150 credits, no items (ESTIMATE). Look: each guard comes and gives
+  its key, the console's name and use bar, the console refused without the key, the mortars on the Alpha and Lima pillboxes
+  (upstream's, they fire at the player there).
+
+### Play sheet, set 5
+
+- The tame Tiamox to the checkpoints (1574, one way each; ScratchSet5Grid, the client floor checked): the tame Tiamox
+  (-797, 391.8, 74), (-789, 386.78, 72), checkpoint 1 (-760, 377.94, 80); (-744, 377.8, 84), checkpoint 2 (-720, 377.79,
+  80); (-714, 372.47, 45), (-732, 369.81, 24), checkpoint 3 (-740, 369.4, 20) (steep bands of 56-57 degrees round (-728..-736,
+  24..33): keep to the line); (-762, 369.6, -45), checkpoint 4 (-765, 369.6, -48). Keep 30 m off upstream's Tiamox pool
+  (-830, 110): it is hidden but fights.
+- The terminal's pad to Painrox (1575, both ways): the pad (525, 391.64, 350), (532.3, 392.16, 367.7), Painrox (550,
+  392.77, 350).
+- The Foxtrot console to the Golf console (1886, both ways): (157.9, 431.13, 549.1), (153, 430.91, 549), (102.4, 430.2,
+  518.7).
+- Not yet walk-checked (follow-up; the navmesh's ways fail the client floor at the places named, so take care in the real
+  client): the Larai lift foot to the tame Tiamox (580 m, west by (-600, -282), (-669, -231), (-741, -207), (-762, -183),
+  then north along x -765; stops at the lift foot (-547, -232), (-582, -270), (-609, -279), (-650, -244), the river bank
+  (-744..-762, -204..-183, next to the lava river: do not step down) and (-765, -30..-10)); the Larai lift foot to the
+  Atta Collector (900 m, the same way to (-762, -183), then north); Barnes to the Alpha console (the straight line (678,
+  201) to (588, 370.46, 189) passes the control point's west side; at the pillbox the navmesh runs over its roof: walk
+  round it on the ground to the console's west side); Barnes to Foxtrot (650 m; a 56 degree band at (391, 409, 407) and
+  the Foxtrot pillbox's roof); Golf to Hotel (a cliff at (57-66, 519-543): find the way down); Hotel to Lima and Lima back
+  to Barnes (steep bands at (-159..-198, 498-534) and (-174..-156, 336-351), the Lima pillbox's roof).
+
 ## Deviations (client/server limits)
 
 - 1560: Captain Jacobs stands on the base's ground floor (700, 339.27, -475), not at TaRapedia's spot on the catwalk deck
@@ -320,6 +375,20 @@ Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_an
   shots cut, creatures may not shoot). Look in the real client at the damage on the cavern's Flaregashers and Lashers. Esoobac
   (now 21 %) and Vashtar pool 800023 (16 %) were moved off such spots; the pass's other pools measure 9-10 %.
 
+- 1574: the lure is the escort follow: the tame Tiamox follows the player (the musk), and each checkpoint is the player's
+  own area entry (the server does not check that Tiamox is in it; he keeps up with the player). The client's objective 4
+  "Tracker" is left out (D5). The public Tiamox is hidden from the player, not removed (it still fights).
+- 1575: the collectors' "while they are activated" (a timed state) is not built: the generator can be blown at any time. The
+  generator and the device are the player's own objects (no explosive item: the client gives 1575 none). The Conscription
+  Transport Terminal's walls, troops and forcefield (TaRapedia's walkthrough) are not on the map: Painrox stands on the open
+  ground; the collector (upstream's 550, linked to nothing) now takes the player to a new pad by him (Ellatha's "use
+  teleport at 550, 350", read as the collector at -550, 350, ESTIMATE). Painrox's head is the killer's only on the open map.
+- 1886: the pillboxes are low bunkers (no room inside, the client's floor 1.4 m under their roof): the consoles stand on
+  the ground beside them, not inside. The guards are personal scene creatures (no corpse loot): the key comes at the guard's
+  death. The places of the sectors (Foxtrot, Golf, Hotel, Lima) are ESTIMATE: the client gives none; they are the next four
+  pillboxes west of the control point. The client's objective 7 "KeyTracker" is left out (D5). The reward has no source.
+  Upstream's mortars on the Alpha (592270) and Lima (592260) pillboxes are a documented break (30 m rule).
+
 ## Set 4 follow-up (migration `20271115000450_Thunderhead_set4_follow_up`)
 
 - 1570: the objective ordinals in the client's order. Set 4 gave the objectives 1-5 the ordinals 0, 2, 3, 1, 4, so the log
@@ -348,6 +417,14 @@ Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_an
 ## Server data changed by set 1 (upstream rows)
 
 - `npc_package` 790042 (Captain Sera Karter, Ashen Desert): package 790042 to 1413; Down puts 790042 back.
+
+## Server data changed by set 5 (upstream rows)
+
+- `teleporter` 325 (waypoint "Eastern Rim (Control Point)"): pos_y 369.4125 to 346.5 (the client floor; to-fix row 5,
+  upstream C39: 22.9 m over the ground, a waypoint is gained within 2 m, so it was never gained), only where it is at
+  upstream's height; Down puts 369.4125 back.
+- `local_teleporter_link`: upstream's teleporter 550 "Local Teleporter: Atta Collector" had no link; it now links to the new
+  pad 800030 (and 800030 back to 550). Down takes out both links.
 
 ## Server data changed by set 3 (upstream and set 2 rows)
 
