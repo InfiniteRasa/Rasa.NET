@@ -236,3 +236,12 @@ upstream's 510049 (package 1380) on the Larai tower deck (-533.9, 380.6, -206.4)
 - `npc_package` 800006 (Zupa Yrun): package 800006 to the client's 1378; Down puts 800006 back.
 - `spawnpool` 800006 (Zupa Yrun): (-6, 337.2, -426) to (-12, 337.25, -428), only where it stands at the old place; Down puts
   it back.
+
+## Set 3 follow-up (migration `20271115000350_Thunderhead_set3_follow_up`)
+
+- 1233: the hidden tally 6 counts the four clues as an objective aggregation (1-4 done), and a new hidden 7 opens 5. Set 3's
+  tally by scene results made a retake fail when the player abandoned with Rein's anklet held (the anklet is the player's own
+  and stays at an abandon): the accept was refused and 1233 could never be taken again. Check: pick up the anklet, abandon,
+  take 1233 again at Dyro: 1 is done at once; the three talks open 5.
+- 1230 (engine finding, not changed): after an abandon (or a fail) the three Beam Mantas of the ambush stay and fight on; the
+  Decrypted Core goes. Kill them or walk away.

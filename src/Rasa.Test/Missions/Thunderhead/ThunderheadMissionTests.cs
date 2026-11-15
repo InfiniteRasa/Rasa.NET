@@ -170,6 +170,9 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.AreEqual((16700, 300), (abominationStat.Health, abominationStat.Armor), "the Abomination's stats");
             Assert.IsFalse(world.NpcPackageEntries.AsNoTracking().Any(row => row.Id == Abomination), "the Abomination: no package");
             Assert.AreEqual(1380U, world.NpcPackageEntries.AsNoTracking().Single(row => row.Id == Dyro).PackageId, "Dyro's package");
+            // Set 3 audit, item 3: each of the client's packages 1378 (Yrun) and 1377 (Nuren) on one NPC only.
+            Assert.AreEqual(Yrun, world.NpcPackageEntries.AsNoTracking().Single(row => row.PackageId == 1378).Id, "only Yrun has 1378");
+            Assert.AreEqual(Nuren, world.NpcPackageEntries.AsNoTracking().Single(row => row.PackageId == 1377).Id, "only Nuren has 1377");
         }
 
         /// <summary>
@@ -203,7 +206,9 @@ namespace Rasa.Test.Missions.Thunderhead
                 // 1233's 6 is server-only and hidden (the count of the four clues), with 1's texts.
                 (1233, 9815, new (uint, uint, uint, uint?)[]
                 {
-                    (1, 9822, 9823, null), (2, 9824, 9825, null), (3, 9827, 9828, null), (4, 9830, 9831, null), (5, 18514, 18515, null), (6, 9822, 9823, null)
+                    (1, 9822, 9823, null), (2, 9824, 9825, null), (3, 9827, 9828, null), (4, 9830, 9831, null), (5, 18514, 18515, null), (6, 9822, 9823, null),
+                    // The set 3 follow-up's hidden 7 (server only, 1's texts): 6 done opens 5.
+                    (7, 9822, 9823, null)
                 })
             };
             using var harness = WildernessRuntimeTestHarness.Create();
@@ -252,7 +257,8 @@ namespace Rasa.Test.Missions.Thunderhead
             {
                 (1227, 1, held, 25293, null, 1), (1228, 1, scene, 1, 1, null),
                 (1230, 3, scene, 1, 2, 3), (1230, 3, scene, 2, 2, 3), (1230, 3, scene, 3, 2, 3),
-                (1233, 1, held, 25318, null, 1), (1233, 6, scene, 1, 1, 4), (1233, 6, scene, 2, 1, 4), (1233, 6, scene, 3, 1, 4), (1233, 6, scene, 4, 1, 4),
+                // 1233's hidden 6 an objective aggregation of 1-4 since the set 3 follow-up: no progress rule of its own.
+                (1233, 1, held, 25318, null, 1),
                 (1562, 1, scene, 1, 1, null), (1562, 2, scene, 1, 1, 4), (1562, 2, scene, 2, 1, 4), (1562, 2, scene, 3, 1, 4), (1562, 2, scene, 4, 1, 4),
                 (1562, 3, scene, 2, 1, null), (1562, 4, scene, 3, 1, null), (1562, 5, scene, 4, 1, null),
                 (1564, 1, killed, 531101, 0, 12), (1565, 1, killed, Juroaz, 0, 1),
@@ -369,9 +375,9 @@ namespace Rasa.Test.Missions.Thunderhead
             var marked = indicators.Select(row => (row.MissionId, row.ObjectiveId)).ToHashSet();
             var objectives = harness.World.MissionObjectiveDefinitionEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision)
                 .AsEnumerable().Select(entry => (entry.MissionId, entry.ObjectiveId)).ToArray();
-            Assert.HasCount(3 + 1 + 1 + 5 + 1 + 1 + 2 + 2 + 3 + 1 + 3 + 3 + 6, objectives, "the objectives are read");
-            // Not marked: the hidden ones (1225's 2, 1230's 2 and 3, 1233's 6).
-            var missing = objectives.Where(key => !marked.Contains(key) && key is not (1225, 2) and not (1230, 2) and not (1230, 3) and not (1233, 6)).ToArray();
+            Assert.HasCount(3 + 1 + 1 + 5 + 1 + 1 + 2 + 2 + 3 + 1 + 3 + 3 + 7, objectives, "the objectives are read");
+            // Not marked: the hidden ones (1225's 2, 1230's 2 and 3, 1233's 6 and 7).
+            var missing = objectives.Where(key => !marked.Contains(key) && key is not (1225, 2) and not (1230, 2) and not (1230, 3) and not (1233, 6) and not (1233, 7)).ToArray();
             Assert.IsEmpty(missing, string.Join(", ", missing));
         }
 
@@ -436,7 +442,8 @@ namespace Rasa.Test.Missions.Thunderhead
                 .Concat(harness.World.MissionContentDefinitionEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).AsEnumerable().Select(entry => entry.Comment))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).AsEnumerable().Select(entry => entry.Comment))
                 .ToArray();
-            Assert.HasCount(2 * (3 + 8) + (4 + 10 + 1 + 1 + 3 + 4) + (11 + 8 + 13) + 13 + Indicators, texts, "the texts are read");
+            // The set 3 follow-up: 1233's five scenarios (2 texts each) and four steps out, its objective 7 in.
+            Assert.HasCount(2 * (3 + 8) + (4 + 10 + 1 + 1 + 3 + 4) + (11 + 8 + 13) + 13 + Indicators - 2 * 5 - 4 + 1, texts, "the texts are read");
             foreach (var text in texts)
                 Assert.IsLessThanOrEqualTo(64, text?.Length ?? 0, text);
         }
@@ -648,6 +655,11 @@ namespace Rasa.Test.Missions.Thunderhead
             var terminal = core.Actors.Values.Single();
             Assert.AreEqual((Rasa.Missions.Scenes.SceneActorKind.Object, 24980U, 200U, 1U, 1228U, 1U, 1U),
                 (terminal.Kind, terminal.TemplateId, terminal.InitialObjectState, terminal.UseAction.ActionArgId, terminal.UseAction.MissionId, terminal.UseAction.ObjectiveId, terminal.UseAction.SequenceId), "the terminal");
+            // Set 3 audit, item 5: the terminal's place and 1230's ambush area, written out.
+            Assert.AreEqual((-785f, 411.4f, -558f), (terminal.Position.X, terminal.Position.Y, terminal.Position.Z), "the terminal in the facility's east corridor");
+            var area = harness.World.Set<MissionAreaEntry>().AsNoTracking().Single(entry => entry.MissionId == 1230 && entry.ContentRevision == Revision);
+            Assert.AreEqual((1U, Map, -268.0, 337.13, -356.0, (double?)15), (area.AreaId, area.MapContextId, System.Math.Round(area.PosX, 2),
+                System.Math.Round(area.PosY, 2), System.Math.Round(area.PosZ, 2), area.Radius), "1230's ambush area");
             var used = core.Sequences[1];
             Assert.AreEqual(201U, used.World.OfType<Rasa.Missions.Scenes.TransitionObjectStateIntent>().Single().State, "the terminal opened");
             var take = used.Character.OfType<Rasa.Missions.Scenes.ConsumeMissionItemIntent>().Single();
@@ -668,7 +680,13 @@ namespace Rasa.Test.Missions.Thunderhead
             }
             Assert.AreEqual(3, rotten.Sequences[1].World.OfType<Rasa.Missions.Scenes.EnsureActorIntent>().Count(), "the ambush brings the three");
 
-            CollectionAssert.AreEqual(new uint[] { 6 }, scenes.Single(entry => entry.MissionId == 1233).Scene.HiddenObjectiveIds.ToArray(), "1233: 6 hidden");
+            var rein = scenes.Single(entry => entry.MissionId == 1233).Scene;
+            CollectionAssert.AreEqual(new uint[] { 6, 7 }, rein.HiddenObjectiveIds.ToArray(), "1233: 6 and 7 hidden");
+            // The set 3 follow-up: 6 the aggregation of the four clues 1-4 (target 4), no clue sequences (no scene start at the accept).
+            var tally = rein.ObjectiveAggregations.Single();
+            Assert.AreEqual((6U, 4U), (tally.Key, tally.Value.TargetCount), "1233: 6 counts four");
+            CollectionAssert.AreEqual(new uint[] { 1, 2, 3, 4 }, tally.Value.ChildObjectiveIds.ToArray(), "1233: of 1-4");
+            CollectionAssert.AreEqual(new uint[] { 0 }, rein.Sequences.Keys.ToArray(), "1233: no clue sequences");
             Assert.AreEqual<uint?>(300U, harness.World.Set<MissionTriggerEntry>().AsNoTracking().Single(entry => entry.MissionId == 1230 &&
                 entry.ContentRevision == Revision && entry.Kind == MissionTriggerKind.TimerElapsed).DurationSeconds, "1230: TaRapedia's 5:00 timer");
         }

@@ -161,6 +161,13 @@ namespace Rasa.Test.Missions.Thunderhead
             harness.Drain();
             Assert.AreEqual((0U, 1U), (WildernessRanjaGorgeTests.Held(harness, Core.EncryptedTemplate), WildernessRanjaGorgeTests.Held(harness, Core.DecryptedTemplate)), "the cores swapped");
             Assert.AreEqual(((UseObjectState)Core.OpenedState, false), (terminal.StateId, terminal.IsEnabled), "the terminal used and closed");
+            // Set 3 audit, item 4: a second use does nothing (no recovery, the cores and objectives as they are).
+            Use(harness, thunderhead, terminal, Core.UseArgument, recovers: false);
+            E.Tick(harness, thunderhead, 250);
+            harness.Drain();
+            Assert.AreEqual((0U, 1U, MissionObjectiveState.Completed, MissionObjectiveState.Incomplete),
+                (WildernessRanjaGorgeTests.Held(harness, Core.EncryptedTemplate), WildernessRanjaGorgeTests.Held(harness, Core.DecryptedTemplate),
+                 Objective(harness, Core.MissionId, Core.Decrypt), Objective(harness, Core.MissionId, Core.ReturnToIrial)), "a second use: nothing");
             Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete),
                 (Objective(harness, Core.MissionId, Core.Decrypt), Objective(harness, Core.MissionId, Core.ReturnToIrial)), "1 done, 3 open");
             WildernessRanjaGorgeTests.Reload(harness);
@@ -360,6 +367,156 @@ namespace Rasa.Test.Missions.Thunderhead
             harness.Drain();
             Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Completed),
                 (Objective(harness, Bait.MissionId, Bait.Destroy), Objective(harness, Rein.MissionId, Rein.Locate)), "both picked up");
+        }
+
+        /// <summary>
+        /// Set 3 audit, item 1 (Thunderhead_set3_follow_up): a full bag leaves Rein's anklet on the corpse, one slot freed and it is
+        /// picked up (1 done). Abandoned with the anklet held (the player's own: kept) and taken again: the accept goes through and
+        /// the held anklet completes 1 at once (set 3's tally by scene results made that accept fail, "Scene input caller belongs to
+        /// a different attempt", so 1233 could never be taken again); the hidden 6 (now an objective aggregation) counts it; the
+        /// three talks in a second order (Nuren, Yrun, Irial) complete 6, the hidden 7 opens 5 (no soft-lock at 3 of 4); nothing of
+        /// Dyro's talk makes it done and he takes the anklet.
+        /// </summary>
+        [TestMethod]
+        public void WheresReinAbandonedWithTheAnkletOpensFiveOnTheRetake()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, ViddiaHospital);
+            var dyro = Npc(thunderhead, C.Dyro);
+            var yrun = Npc(thunderhead, V.Yrun);
+            var nuren = Npc(thunderhead, C.Nuren);
+            var irial = Npc(thunderhead, V.Irial);
+            Accept(harness, dyro, Rein.MissionId);
+            Abomination(harness, thunderhead);
+            var loot = Kill(harness, thunderhead, C.Abomination);
+            WildernessAliaBranchesTests.FillCategory(harness, MissionItemFiller, 50);
+            PickUp(harness, loot);
+            harness.Drain();
+            Assert.AreEqual((0U, MissionObjectiveState.Incomplete), (WildernessRanjaGorgeTests.Held(harness, Rein.AnkletTemplate),
+                Objective(harness, Rein.MissionId, Rein.Locate)), "a full bag leaves the anklet on the corpse");
+            WildernessAliaBranchesTests.FreeOneSlot(harness, MissionItemFiller);
+            PickUp(harness, loot);
+            harness.Drain();
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual((1U, MissionObjectiveState.Completed), (WildernessRanjaGorgeTests.Held(harness, Rein.AnkletTemplate),
+                Objective(harness, Rein.MissionId, Rein.Locate)), "picked up once there is room");
+
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Rein.MissionId), "abandoned with the anklet held");
+            harness.Drain();
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, Rein.AnkletTemplate), "kept at the abandon (the player's own)");
+            Accept(harness, dyro, Rein.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Rein.MissionId, Rein.Locate), "the held anklet counts at the retake");
+
+            Talk(harness, nuren, Rein.MissionId, Rein.AskNuren);
+            Talk(harness, yrun, Rein.MissionId, Rein.AskYrun);
+            Assert.AreEqual(MissionObjectiveState.Inactive, Objective(harness, Rein.MissionId, Rein.ReturnToDyro), "5 closed at 3 of 4");
+            Talk(harness, irial, Rein.MissionId, Rein.AskIrial);
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete),
+                (Objective(harness, Rein.MissionId, Rein.Tally), Objective(harness, Rein.MissionId, Rein.ReturnToDyro)), "6 counts all four, 5 open");
+            Talk(harness, dyro, Rein.MissionId, Rein.ReturnToDyro);
+            Assert.IsTrue(harness.Client.Player.Missions[Rein.MissionId].Completeable, "done");
+            WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, dyro, Rein.MissionId, null, Rein.Experience, Rein.Credits);
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Rein.AnkletTemplate), "Dyro takes the anklet");
+        }
+
+        /// <summary>
+        /// Set 3 audit, item 2: Rotten to the Core. No room, no accept (the core); no Beam Manta before the ambush area; a reload
+        /// halfway keeps the core and the timer; the mantas come at the area; an abandon takes the core (the living mantas stay
+        /// on the open map: engine finding). Taken again, the mantas come and the deadline passes: failed, cleared, the core goes. Taken a third time:
+        /// a full bag at the turn-in waits, one slot freed, Dyro pays.
+        /// </summary>
+        [TestMethod]
+        public void RottenToTheCoreKeepsItsTimerAndClearsItsAmbush()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, ThunderheadHelpYouToHelpUsV1.MissionId, Anklets.MissionId, Bait.MissionId, Core.MissionId);
+            var thunderhead = EnterThunderhead(harness, ViddiaHospital);
+            var yrun = Npc(thunderhead, V.Yrun);
+            var dyro = Npc(thunderhead, C.Dyro);
+            var ambush = new Vector3((float)Rotten.AmbushAt.X, (float)Rotten.AmbushAt.Y, (float)Rotten.AmbushAt.Z);
+            Creature[] Mantas() => Enumerable.Range(0, Rotten.MantasAt.Length).Select(index => E.SceneCreature(harness, thunderhead, Rotten.MissionId, Rotten.MantaRole(index))).ToArray();
+
+            WildernessAliaBranchesTests.FillCategory(harness, MissionItemFiller, 50);
+            harness.MoveTo(yrun.Position);
+            harness.Drain();
+            Assert.IsFalse(harness.Manager.AcceptOfferedMission(harness.Client, yrun.EntityId, Rotten.MissionId), "no room for the core");
+            harness.Manager.Scenes.Tick(thunderhead);
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Rotten.CoreTemplate), "none given");
+            WildernessAliaBranchesTests.FreeOneSlot(harness, MissionItemFiller);
+
+            E.Begin(harness, thunderhead, yrun, Rotten.MissionId);
+            Assert.IsTrue(Mantas().All(manta => manta == null), "no manta before the area");
+            for (var second = 0; second < 120; second += 10)
+                E.Tick(harness, thunderhead, 10_000);
+            E.ReloadAndRecover(harness, thunderhead);
+            harness.Manager.EvaluateDeadlines(harness.Client);
+            harness.Drain();
+            Assert.AreEqual((1U, MissionObjectiveState.Incomplete), (WildernessRanjaGorgeTests.Held(harness, Rotten.CoreTemplate),
+                Objective(harness, Rotten.MissionId, Rotten.Speak)), "kept at a reload");
+            var left = harness.Manager.BuildStatusSnapshot(harness.Client.Player)[Rotten.MissionId].ObjectivesList.Single().TimeRemaining;
+            Assert.IsNotNull(left, "the timer kept at a reload");
+            Assert.IsTrue(Mantas().All(manta => manta == null), "still none before the area");
+            var log = new List<PythonPacket>();
+            harness.MoveTo(ViddiaHospital);
+            harness.Drain();
+            E.WalkTo(harness, thunderhead, ambush, log);
+            E.Tick(harness, thunderhead, 250);
+            Assert.IsTrue(Mantas().All(manta => manta != null), "the mantas at the area");
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Rotten.MissionId), "abandoned");
+            harness.Manager.Scenes.Tick(thunderhead);
+            harness.Drain();
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Rotten.CoreTemplate), "the core goes at the abandon");
+            // Not asserted: the living mantas stay on the open map after the abandon (engine finding, reported 2026-11-15; they
+            // fight on and go when killed). Kill them for the next run.
+            foreach (var manta in Mantas().Where(manta => manta != null))
+                E.Die(harness, thunderhead, manta);
+
+            E.Begin(harness, thunderhead, yrun, Rotten.MissionId);
+            harness.MoveTo(ViddiaHospital);
+            harness.Drain();
+            E.WalkTo(harness, thunderhead, ambush, log);
+            E.Tick(harness, thunderhead, 250);
+            Assert.IsTrue(Mantas().All(manta => manta != null), "the mantas came");
+            for (var second = 0; second < 310; second += 10)
+                E.Tick(harness, thunderhead, 10_000);
+            harness.Manager.EvaluateDeadlines(harness.Client);
+            harness.Drain();
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(MissionState.Failed, harness.Client.Player.Missions[Rotten.MissionId].State, "failed after the mantas came");
+            Assert.IsTrue(harness.Manager.TryClear(harness.Client, Rotten.MissionId), "cleared");
+            harness.Manager.Scenes.Tick(thunderhead);
+            harness.Drain();
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Rotten.CoreTemplate), "the core goes with it");
+            foreach (var manta in Mantas().Where(manta => manta != null))
+                E.Die(harness, thunderhead, manta);
+
+            E.Begin(harness, thunderhead, yrun, Rotten.MissionId);
+            Talk(harness, dyro, Rotten.MissionId, Rotten.Speak);
+            FullBagWaits(harness, dyro, Rotten.MissionId, 0, GearFiller);
+            WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, dyro, Rotten.MissionId, 0, Rotten.Experience, Rotten.Credits);
+            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Rotten.MissionId), "MissionRewarded once");
+        }
+
+        /// <summary>Set 3 audit, item 6: Irial offers Core of the Problem only after Bait and Destroy, Yrun Rotten to the Core only after Core of the Problem.</summary>
+        [TestMethod]
+        public void TheChainWaitsForEachStep()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, ThunderheadHelpYouToHelpUsV1.MissionId, Anklets.MissionId);
+            var thunderhead = EnterThunderhead(harness, ViddiaHospital);
+            var irial = Npc(thunderhead, V.Irial);
+            var yrun = Npc(thunderhead, V.Yrun);
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, irial, Core.MissionId), "1228 not before 1227");
+            ThunderheadSubstationTests.SeedCompleted(harness, Bait.MissionId);
+            Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, irial, Core.MissionId), "1228 after 1227");
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, yrun, Rotten.MissionId), "1230 not before 1228");
+            ThunderheadSubstationTests.SeedCompleted(harness, Core.MissionId);
+            Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, yrun, Rotten.MissionId), "1230 after 1228");
         }
 
         /// <summary>The Abomination alone in its pool at TaRapedia's place: hostile, on the navmesh.</summary>
