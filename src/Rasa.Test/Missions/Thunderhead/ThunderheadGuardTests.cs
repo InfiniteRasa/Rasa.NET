@@ -28,6 +28,8 @@ namespace Rasa.Test.Missions.Thunderhead
     using VC = ThunderheadViddiaNpcsV1;
     using Anklets = ThunderheadTrackingAnkletsV1;
     using Salvage = ThunderheadScientificSalvageV1;
+    using Chain = ThunderheadViddiaChainNpcsV1;
+    using Core = ThunderheadCoreOfTheProblemV1;
     using F = MarshesClientFloorTests;
 
     /// <summary>
@@ -47,16 +49,17 @@ namespace Rasa.Test.Missions.Thunderhead
         private const float HalfWidth = 0.5f;
         private const float HostileClearance = 30;
 
-        private static readonly uint[] Friends = { N.Jacobs, N.Howry, N.Dempster, N.MacGruber, VC.Yrun, VC.Irial, VC.Swona, VC.Cisra };
+        private static readonly uint[] Friends = { N.Jacobs, N.Howry, N.Dempster, N.MacGruber, VC.Yrun, VC.Irial, VC.Swona, VC.Cisra, Chain.Nuren, Chain.Dyro };
 
         /// <summary>The set's new hostile and friendly pools (sets 1 and 2).</summary>
-        private static readonly uint[] SetPools = N.Pools.Concat(VC.Pools).ToArray();
+        private static readonly uint[] SetPools = N.Pools.Concat(VC.Pools).Concat(Chain.Pools).ToArray();
 
         /// <summary>The set's objects on the ground: 1562's monitors, 1225's bodies, 1884's black box.</summary>
         private static IEnumerable<(string Label, Vector3 At)> Objects() =>
             Spy.Discs.Select(disc => ($"monitor {disc.Letter}", new Vector3(disc.At.X, disc.At.Y, disc.At.Z)))
                 .Concat(Anklets.CorpsesAt.Select((at, index) => ($"body {index + 1}", new Vector3(at.X, at.Y, at.Z))))
-                .Append(("the black box", new Vector3(Salvage.GiverAt.X, Salvage.GiverAt.Y, Salvage.GiverAt.Z)));
+                .Append(("the black box", new Vector3(Salvage.GiverAt.X, Salvage.GiverAt.Y, Salvage.GiverAt.Z)))
+                .Append(("the Brann terminal", new Vector3(Core.TerminalAt.X, Core.TerminalAt.Y, Core.TerminalAt.Z)));
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
 
@@ -96,7 +99,11 @@ namespace Rasa.Test.Missions.Thunderhead
             ("monitor N to O", new[] { V(716, 415.57, 555), V(765, 419.66, 515) }, true, Array.Empty<uint>()),
             ("monitor O to the door line", new[] { V(765, 419.66, 515), V(822, 431.08, 496), V(824, 435.96, 490), DoorLine }, true, Array.Empty<uint>()),
             // Fix A (to-fix row 2): pool 800003 moved off 1560's way to (840, 444.35, 360); its legs anew (ScratchFlood A*, 2026-11-15).
-            ("the door line to Thrax pool 800003", new[] { DoorLine, V(842, 446.95, 466), V(824, 440.69, 420), V(840, 444.35, 360) }, true, Thrax),
+            // To-fix row 10 (real client 2026-11-15): (856, 482) -> (842, 466) stopped at (849.0, 446.1, 474.8) twice; the real
+            // client's working path (y: the navmesh's lower floor).
+            ("the door line to Thrax pool 800003", new[] { DoorLine, V(854, 447.51, 482), V(849, 445.6, 478), V(844, 445.88, 473), V(839, 445.55, 468),
+                V(833, 445.23, 463), V(828, 444.32, 457), V(822, 443.91, 452), V(821, 444.14, 446), V(822, 442.93, 439), V(823, 441.34, 431),
+                V(824, 441.12, 424), V(824, 440.69, 420), V(840, 444.35, 360) }, true, Thrax),
             ("Thrax pool 800003 to 800005", new[] { V(840, 444.35, 360), V(798, 433.92, 388), V(718, 402.86, 404), V(690, 403.38, 405) }, true, Thrax),
             ("Thrax pool 800005 to 800004", new[] { V(690, 403.38, 405), V(698, 404.54, 422), V(720, 413.32, 465) }, true, Thrax),
             ("Thrax pool 800004 to the door line", new[] { V(720, 413.32, 465), V(800, 432.54, 478), DoorLine }, true, Thrax),
@@ -106,13 +113,16 @@ namespace Rasa.Test.Missions.Thunderhead
             // Set 2, the Viddia Syndicate Camp (ScratchFlood A*, 2026-11-15). The camp's waypoint 88 is never gained (class 0,
             // upstream C38, real client): the walks start at its hospital 172, where a player comes back, or at Jacobs.
             ("the Viddia hospital to Irial", new[] { ViddiaHospital, V(-6, 337.2, -434), V(-2, 337.42, -432), V(1.9, 337.46, -428.4) }, true, Array.Empty<uint>()),
-            ("the Viddia hospital to Yrun", new[] { ViddiaHospital, V(-8, 337.2, -434), V(-6, 337.22, -426) }, true, Array.Empty<uint>()),
+            // Set 3 (to-fix row 7, real client 2026-11-15): Yrun moved to (-12, 337.25, -428), open ground west of the hut.
+            ("the Viddia hospital to Yrun", new[] { ViddiaHospital, V(-8, 337.2, -434), V(-12, 337.25, -428) }, true, Array.Empty<uint>()),
+            ("the Viddia hospital to Nuren", new[] { ViddiaHospital, V(-8, 337.2, -434), V(-14, 337.2, -436) }, true, Array.Empty<uint>()),
             ("Irial to body 1", new[] { V(1.9, 337.46, -428.4), V(-18, 337.2, -444), V(-38, 337, -444), V(-70, 339.5, -430) }, true, Array.Empty<uint>()),
             ("body 1 to 2", new[] { V(-70, 339.5, -430), V(-70, 339.45, -460) }, true, Array.Empty<uint>()),
             ("body 2 to 3", new[] { V(-70, 339.45, -460), V(-92, 342.54, -470), V(-100, 343.28, -470) }, true, Array.Empty<uint>()),
             ("body 3 to 4", new[] { V(-100, 343.28, -470), V(-110, 341.88, -440) }, true, Array.Empty<uint>()),
             ("body 4 to 5", new[] { V(-110, 341.88, -440), V(-140, 338.39, -430) }, true, Array.Empty<uint>()),
-            ("body 5 to 6", new[] { V(-140, 338.39, -430), V(-144, 339.42, -412), V(-150, 339.42, -404), V(-150, 339.5, -400) }, true, Array.Empty<uint>()),
+            // To-fix row 8 (real client 2026-11-15): the walk back from 6 stuck once at (-146, 339.5, -406.5); the navmesh's path.
+            ("body 5 to 6", new[] { V(-140, 338.39, -430), V(-149.2, 338.6, -421.67), V(-150, 339.5, -400) }, true, Array.Empty<uint>()),
             // 6 and back: from 6 to 7 a rock stands at knee height by (-154, -399).
             ("body 5 to 7", new[] { V(-140, 338.39, -430), V(-180, 340.39, -430) }, true, Array.Empty<uint>()),
             ("body 7 to 9", new[] { V(-180, 340.39, -430), V(-160, 339.04, -450) }, true, Array.Empty<uint>()),
@@ -125,16 +135,39 @@ namespace Rasa.Test.Missions.Thunderhead
             // at (117, 345.6, -451.6) (real client: the base to Viddia walk stuck on the ridge at (125.7, 352.5, -463.2)).
             ("Jacobs to the Viddia hospital", new[] { V(700, 339.27, -475), V(708, 339.25, -484), V(704, 339.2, -492), V(688, 339.26, -508), V(640, 340.62, -492) }
                 .Concat(ViddiaToBaseRoad.Reverse()).ToArray(), false, null),
-            // A travel route, one way (1898: Swona sends the player to Cisra): west to the Larai tower's foot and onto lift 576.
+            // A travel route (1898: Swona sends the player to Cisra; 1230: Yrun sends the player to Dyro): west to the Larai tower's
+            // foot and onto lift 576 (real client 2026-11-15: lift 576 PASS both ways). Both ways since set 3 (1233: Dyro sends the
+            // player to Viddia). 1230's ambush area is on it at (-268, -356).
             ("the Viddia hospital to the Larai lift", new[]
             {
                 ViddiaHospital, V(-6, 337.2, -434), V(-18, 337.2, -444), V(-38, 337, -444), V(-70, 339.5, -430), V(-156, 339.12, -428), V(-268, 337.13, -356),
-                V(-308, 335.18, -296), V(-372, 343.55, -296), V(-392, 356.47, -308), V(-396, 360.8, -296), V(-404, 358.11, -288), V(-436, 364.94, -292),
+                V(-308, 335.18, -296), V(-372, 343.55, -296), V(-392, 356.47, -308), V(-393.2, 356.4, -293.67), V(-398, 356.6, -289.27), V(-412.4, 361, -288.87),
+                V(-419.2, 363.6, -288.87), V(-424.4, 363.8, -289.27), V(-436, 364.94, -292),
                 V(-484, 368.1, -304), V(-532, 365.52, -296), V(-532, 365.54, -248), V(-528, 366.22, -228), V(-536, 366.45, -216), V(-536, 367.2, -210),
                 V(-536.0039, 367, -202.75781)
-            }, false, null),
+            }, true, null),
             // From the edge of lift 847's pad: the pad is an object (class 29648), the map's deck has a hole under it.
-            ("the Larai deck to Cisra", new[] { V(-534.7, 380.45, -200.7), V(-533.9, 380.45, -199.4) }, true, Array.Empty<uint>()),
+            // To-fix row 9 (real client 2026-11-15): Cisra is talked to from (-533.6, -205.0), not from the arrival (pm 274).
+            ("the Larai deck to Cisra's talk spot", new[] { V(-536, 380.5, -202.6), V(-534.8, 380.5, -203.5), V(-533.57, 380.46, -205.08) }, true, Array.Empty<uint>()),
+            // Set 3: from deck pad 847 (real client 2026-11-15: arrival (-536.0, 380.6, -202.6)) to Dyro.
+            ("the Larai deck to Dyro", new[] { V(-536, 380.5, -202.6), V(-534.7, 380.45, -203.6), V(-533.9, 380.6, -206.4) }, true, Array.Empty<uint>()),
+            // Set 3, 1227 / 1233: west of the camp past the bodies' field to the Abomination at TaRapedia's place (ScratchTh3Probe,
+            // navmesh corners checked on the client floor, 2026-11-15).
+            ("the Viddia hospital to the Abomination", new[]
+            {
+                ViddiaHospital, V(-6, 337.2, -434), V(-18, 337.2, -444), V(-38, 337, -444), V(-70, 339.5, -430), V(-156, 339.12, -428),
+                V(-277.2, 341, -409.27), V(-284.4, 340.8, -409.27), V(-311.6, 339.4, -415.27), V(-420, 350.68, -450)
+            }, true, new[] { Chain.AbominationPool }),
+            // Set 3, 1228: on west and up to the Warden Bot facility (two corners moved off the navmesh's line: a 1.11 m step at
+            // (-536.3, -440.7) and a 1.1 m climb at (-716.7, -471.1)), past upstream's Warden Bot pool 540001 at its door (the client
+            // text's "deep within the Warden Bot controlled territory"; a documented break, docs/thunderhead-playtest.md) and the
+            // Flaregashers 540127 on the rock 26 m over the corridor, into the east corridor to the terminal.
+            ("the Abomination to the Brann terminal", new[]
+            {
+                V(-420, 350.68, -450), V(-436.4, 353.8, -446.47), V(-507.2, 388.2, -445.27), V(-536, 400, -446), V(-579.2, 419.6, -434.07),
+                V(-595.2, 420.6, -433.67), V(-596, 420.2, -433.67), V(-716, 411.81, -476), V(-745.6, 413, -480.07), V(-783.2, 411.4, -486.47),
+                V(-783.6, 411.4, -494.47), V(-785, 411.45, -552)
+            }, true, new[] { Chain.AbominationPool, Chain.WardenBot, FacilityFlaregashers }),
             ("Jacobs to Howry", new[]
             {
                 // Fix A (to-fix row 1, real client 2026-11-15): round the rock ridge by (760, 90) and (780, 85), through the slope
@@ -148,6 +181,9 @@ namespace Rasa.Test.Missions.Thunderhead
         };
 
         private static readonly float[] StartShifts = { 0, 0.13f, 0.27f, 0.4f };
+
+        /// <summary>Upstream's Flaregasher pool 540127 at (-810, 437, -530), on the rock over the Warden Bot facility.</summary>
+        private const uint FacilityFlaregashers = 540127;
 
         private static uint[] Thrax => N.ThraxPools.Select(pool => pool.Pool).ToArray();
 
@@ -194,7 +230,7 @@ namespace Rasa.Test.Missions.Thunderhead
             var dataDir = F.ClientData();
             using var harness = WildernessRuntimeTestHarness.Create();
             var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
-            var places = Friends.Select(id => ($"pool {id}", V(VC.At(id).X, VC.At(id).Y, VC.At(id).Z), F.Walkable, F.MaxOver))
+            var places = Friends.Select(id => ($"pool {id}", V(Chain.At(id).X, Chain.At(id).Y, Chain.At(id).Z), F.Walkable, F.MaxOver))
                 .Concat(Objects().Select(item => (item.Label, item.At, F.NotVertical, F.MaxOver)))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == ThunderheadMissionDataV1.Revision && entry.MissionId != 1566).AsEnumerable()
                     .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
@@ -261,6 +297,80 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
+        /// To-fix row 9 (real client, 2026-11-15): on the Larai deck Sigal Cisra (upstream's (-533.9, 380.45, -199.4)) is talked
+        /// to from (-533.6, 380.46, -205.0) (1898 PASS), and gives pm 274 from lift 847's arrival (-536.0, 380.6, -202.6) and from
+        /// (-537.7, 380.5, -207.4); Zupar Dyro (-533.9, 380.6, -206.4) is seen from the arrival and from (-536.0, 380.48,
+        /// -207.15). The client's sight rule (MarshesClientFloorTests.ClientSees) gives the same answer at all of them, so the play
+        /// sheet's talk spots hold: Cisra from (-533.6, -205.0), Dyro from the arrival.
+        /// </summary>
+        [TestMethod]
+        public void TheLaraiDeckTalkSpotsSeeCisraAndDyro()
+        {
+            var dataDir = F.ClientData();
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", AshenFixBTests.Thunderhead), meshes, 1);
+            var cisra = V(VC.CisraAt.X, VC.CisraAt.Y, VC.CisraAt.Z);
+            var dyro = V(Chain.DyroAt.X, Chain.DyroAt.Y, Chain.DyroAt.Z);
+            var talk = V(-533.6, 380.46, -205.0);
+            var arrival = V(-536.0, 380.6, -202.6);
+            var far = V(-537.7, 380.5, -207.4);
+            var south = V(-536.0, 380.48, -207.15);
+            bool Sees(Vector3 stand, Vector3 target)
+            {
+                var near = F.Near(geometry, new List<Vector3> { stand, target }, 12)[0];
+                return F.FloorAt(near, stand with { Y = stand.Y + 1 }, stand.Y - 1.5f, stand.Y + 1) is { } floor &&
+                    F.ClientSees(near, stand with { Y = floor }, F.HumanMale, target, F.HumanMale, out _);
+            }
+            Assert.IsTrue(Sees(talk, cisra), "Cisra from the talk spot, as the real client");
+            Assert.IsFalse(Sees(arrival, cisra), "Cisra not from the arrival, as the real client");
+            Assert.IsFalse(Sees(far, cisra), "Cisra not from (-537.7, -207.4), as the real client");
+            Assert.IsTrue(Sees(arrival, dyro), "Dyro from the arrival, as the real client");
+            Assert.IsTrue(Sees(south, dyro), "Dyro from (-536.0, -207.15), as the real client");
+        }
+
+        /// <summary>
+        /// To-fix row 7 (real client, 2026-11-15): Zupa Yrun at set 2's (-6, 337.2, -426) talked only from the west (-11, -426); from
+        /// (-6, -421) and two places south and south-east the client said "You cannot see your target from here" (pm 274): a hut by
+        /// him. Every NPC the Viddia missions add (Yrun at his new place, Nuren) is seen by the client's own sight rule
+        /// (MarshesClientFloorTests.ClientSees: the five capsule lines; Brann NPC_Brann_Swapset_Male and the player both collision.pyo
+        /// (3, 0.33, 1.12, 0.33)) from a client floor north, south, east and west of him at 2 m and 4 m. At the old place the
+        /// rule fails from the north (the real client's (-6, -421)) and the ring with it; from the west it sees, as the client did.
+        /// The rule passes two of the real client's three failed places south of the old spot (ESTIMATE: the client's test differs
+        /// there), so a place counts only when it is seen from every side.
+        /// </summary>
+        [TestMethod]
+        public void TheViddiaNpcsAreSeenFromEverySide()
+        {
+            var dataDir = F.ClientData();
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", AshenFixBTests.Thunderhead), meshes, 1);
+            string Unseen(Vector3 at)
+            {
+                var near = F.Near(geometry, new List<Vector3> { at }, 6);
+                var failures = new List<string>();
+                foreach (var (side, direction) in new[] { ("north", new Vector3(0, 0, 1)), ("south", new Vector3(0, 0, -1)), ("east", new Vector3(1, 0, 0)), ("west", new Vector3(-1, 0, 0)) })
+                    foreach (var range in new[] { 2f, 4f })
+                    {
+                        var stand = at + direction * range;
+                        if (F.FloorAt(near[0], stand with { Y = at.Y + 1 }, at.Y - 1.5f, at.Y + 1) is not { } floor)
+                            failures.Add($"{side} {range} m: no floor");
+                        else if (!F.ClientSees(near[0], stand with { Y = floor }, F.HumanMale, at, F.HumanMale, out _))
+                            failures.Add($"{side} {range} m: not seen");
+                    }
+                return failures.Count == 0 ? null : string.Join(", ", failures);
+            }
+            var npcs = new[] { ("Yrun", Chain.YrunNow), ("Nuren", Chain.NurenAt) };
+            var unseen = npcs.Select(npc => (npc.Item1, Why: Unseen(V(npc.Item2.X, npc.Item2.Y, npc.Item2.Z)))).Where(npc => npc.Why != null).ToList();
+            Assert.IsEmpty(unseen, string.Join("; ", unseen.Select(npc => $"{npc.Item1}: {npc.Why}")));
+
+            var old = V(Chain.YrunBefore.X, Chain.YrunBefore.Y, Chain.YrunBefore.Z);
+            StringAssert.Contains(Unseen(old) ?? "", "north 4 m: not seen", "set 2's place is not seen from the north");
+            var near = F.Near(geometry, new List<Vector3> { old, V(-11, 337.11, -426), V(-6, 337.11, -421) }, 7);
+            Assert.IsTrue(F.ClientSees(near[0], V(-11, 337.11, -426), F.HumanMale, old, F.HumanMale, out _), "from the west (-11, -426), as the real client");
+            Assert.IsFalse(F.ClientSees(near[0], V(-6, 337.11, -421), F.HumanMale, old, F.HumanMale, out _), "not from (-6, -421), as the real client");
+        }
+
+        /// <summary>
         /// To-fix row 1 (real client, 2026-11-15): the set 1 play sheet's old legs that stopped the real client are refused by the
         /// client-floor check (AshenFixBTests.RefusedSlopes, fix A): (684, 56) to (808, 92) over the rock ridge (stop at (753.3,
         /// 363.5, 76.3)), and (812, 116) to (772, 252) through the slope (stop at (774.9, 401.8, 230.6)). Ligo Thunderhead's
@@ -298,6 +408,27 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
+        /// Real-client scout of the Brann terminal (2026-11-15 15:0x): on the way up from Larai the leg (-742, 423.9, -433) to (-746,
+        /// 428.5, -438) (4.6 m up in 6 m) stuck at (-743.0, 424.8, -436.1), five replans failed. The client-floor check refuses the
+        /// leg there already (no floor within a step up at (-743.9, -435.3), 0.9 m from the stop): no refused-slope entry is needed,
+        /// and no play-sheet leg crosses it.
+        /// </summary>
+        [TestMethod]
+        public void TheFacilityRidgeStopIsRefused()
+        {
+            var dataDir = F.ClientData();
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", AshenFixBTests.Thunderhead), meshes, 1);
+            var leg = new[] { V(-742, 423.9, -433), V(-746, 428.5, -438) };
+            var why = AshenFixBTests.ClientFloorLine(geometry, leg, leg[^1], null, HalfWidth);
+            Assert.IsNotNull(why, "the ridge leg is refused");
+            var at = System.Text.RegularExpressions.Regex.Match(why, @"at \((-?[\d.]+), (-?[\d.]+)\)");
+            Assert.IsTrue(at.Success, why);
+            var stop = new Vector2(float.Parse(at.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), float.Parse(at.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
+            Assert.IsLessThan(2f, Vector2.Distance(stop, new Vector2(-743.0f, -436.1f)), $"refused near the real client's stop: {why}");
+        }
+
+        /// <summary>
         /// Spawn reach (AshenSpawnReach, fix K/M): where each hostile pool's creatures can stand on Ligo Thunderhead, drawn as its
         /// spawns draw. The set's NPCs and monitors keep AshenSpawnReach.Clearance (AggroRange and 2 m, 3D) from every pool's
         /// ground; each play-sheet walk but the travel route from the base keeps it from every pool's ground but its own.
@@ -311,7 +442,7 @@ namespace Rasa.Test.Missions.Thunderhead
             var ground = AshenSpawnReach.Ground(thunderhead, hostile);
             Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).Append(VC.GrundranPool).All(ground.ContainsKey), "the set's hostile pools are drawn");
             var failures = new List<string>();
-            var places = Friends.Select(id => ($"pool {id}", V(VC.At(id).X, VC.At(id).Y, VC.At(id).Z)))
+            var places = Friends.Select(id => ($"pool {id}", V(Chain.At(id).X, Chain.At(id).Y, Chain.At(id).Z)))
                 .Concat(Objects());
             foreach (var (label, at) in places)
                 foreach (var (pool, near, _) in AshenSpawnReach.Reach(new[] { at }, ground).Where(entry => entry.Near < AshenSpawnReach.Clearance))

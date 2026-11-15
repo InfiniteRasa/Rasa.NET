@@ -61,7 +61,9 @@ below are checked on the client's floor with a player's width (ThunderheadGuardT
   door line; do not cut north of it between x 883 and 900 (z 484-492): the real client stops on that slope.
 - Monitors (1562): the door line, (870, 506), (848, 530), L; L to M; M, (786, 576), N; N to O; O, (822, 496), (824,
   490), the door line.
-- Thrax (1564): the door line, (842, 466), (824, 420), 800003 (840, 360); 800003, (798, 388), (718, 404), 800005; 800005,
+- Thrax (1564): the door line, (854, 482), (849, 478), (844, 473), (839, 468), (833, 463), (828, 457), (822, 452), (821,
+  446), (822, 439), (823, 431), (824, 424), (824, 420) (to-fix row 10: (842, 466) stopped the real client at (849, 446.1,
+  474.8)), 800003 (840, 360); 800003, (798, 388), (718, 404), 800005; 800005,
   (698, 422), 800004; 800004, (800, 478), the door line.
 - Juroaz (1565): the door line, (822, 490), (834, 500), (754, 520), (674, 524), stop at (645, 405.12, 525), 15 m east of
   Juroaz (630, 525) (fix A, row 1 a: (674, 524) was 44.5 m from him).
@@ -104,18 +106,73 @@ Sigal Cisra 510047 (package 1390) on the Larai tower deck (-533.9, 380.45, -199.
   (124, 345.38, -444), the gully (117, 346.05, -451.6) (not the ridge at (125.7, -463.2)), (92, 340.88, -428), (40, 337.69,
   -416), (36, -420), (40, 339.26, -440), (24, -446), (12, -446), (8, -448), (-4, -450), (-10, -446), (-10, -444), (-8, -436),
   (-6, -434), the hospital (0.25, 337.22, -437.23).
-- Camp: the hospital, (-6, -434), (-2, -432), Irial's front (1.9, -428.4); the hospital, (-8, -434), Yrun (-6, -426).
+- Camp: the hospital, (-6, -434), (-2, -432), Irial's front (1.9, -428.4); the hospital, (-8, -434), Yrun (-12, 337.25,
+  -428) (set 3 moved him there, to-fix row 7: at (-6, -426) the client said "You cannot see your target from here" from the
+  north, east and south).
 - Bodies (1225), in this order (x, y, z of each body): Irial's front, (-18, -444), (-38, -444), 1 (-70, 339.36, -430); 2 (-70,
-  339.36, -460); (-92, -470), 3 (-100, 343.11, -470); 4 (-110, 341.61, -440); 5 (-140, 338.11, -430); (-144, -412), (-150,
-  -404), 6 (-150, 339.36, -400); back to 5; 7 (-180, 340.11, -430); 9 (-160, 338.61, -450); (-174, -446), (-176, -450),
+  339.36, -460); (-92, -470), 3 (-100, 343.11, -470); 4 (-110, 341.61, -440); 5 (-140, 338.11, -430); (-149.2, 338.6,
+  -421.67), 6 (-150, 339.36, -400); back to 5 the same way (set 3, to-fix row 8: the old (-144, -412), (-150, -404) stuck
+  once at (-146, 339.5, -406.5)); 7 (-180, 340.11, -430); 9 (-160, 338.61, -450); (-174, -446), (-176, -450),
   (-176, -454), 8 (-170, 339.11, -470); (-178, -450), (-156, -436), (-144, -434), (-114, -448), (-110, -454), 10 (-110,
   344.86, -510); (-96, -494), (-68, -486), (-36, -458), (-30, -458), (-6, -434), (-2, -432), Irial's front.
 - Wreck (1884): the hospital and the Jacobs-to-Viddia route back to (568, -424), then (556, 345.62, -404), (548, 343.14,
   -364), (560, 348.11, -312), (584, 353.43, -152), the black box (572, 345.29, -95); Grundran 37 m west at (535, -95); and
   the same way back.
 - Larai (1898, one way): the hospital, (-6, -434), (-18, -444), (-38, -444), (-70, -430), (-156, -428), (-268, -356), (-308,
-  -296), (-372, -296), (-392, -308), (-396, -296), (-404, -288), (-436, -292), (-484, -304), (-532, -296), (-532, -248),
-  (-528, -228), (-536, -216), (-536, -210), lift 576 (-536, 367, -202.76); on the deck from lift 847 to Cisra (2 m).
+  -296), (-372, -296), (-392, -308), (-393.2, -293.7), (-398, -289.3), (-412.4, -288.9), (-419.2,
+  -288.9), (-424.4, -289.3), (-436, -292) (to-fix row 9: (-396, -296) -> (-404, -288) stopped the real client at (-397, 359.2,
+  -293.5)), (-484, -304), (-532, -296), (-532, -248),
+  (-528, -228), (-536, -216), (-536, -210), lift 576 (-536, 367, -202.76); on the deck from lift 847's arrival (-536.0, 380.6, -202.6) to (-534.8, -203.5), then
+  (-533.6, 380.46, -205.0), and talk to Cisra from there (from the arrival she is not in sight: pm 274, to-fix row 9). Down:
+  step back onto pad 1510 by key (5 of 5); a navmesh goto onto it failed once.
+
+Set 3, the rest of the Viddia / Larai chain (migration `20271115000300_Thunderhead_viddia_chain`). New rows: Sigal Nuren
+800009 (pool 800009), the Warden Abomination 800010 (pool 800011); next free id 800012. Changed: Zupa Yrun 800006 gets the
+client's package 1378 (was 800006) and moves from (-6, 337.2, -426) to (-12, 337.25, -428) (to-fix row 7). Zupar Dyro is
+upstream's 510049 (package 1380) on the Larai tower deck (-533.9, 380.6, -206.4). All four missions level 42 (ESTIMATE, D3).
+
+- [ ] 1227 Bait and Destroy (Ligo Thunderhead): Irial offers it after 1225. Kill the Warden Abomination (800010, Warden Bot
+  boss class 10315, level 44, 16700 HP, alone in pool 800011 at TaRapedia's (-420, 350.68, -450), respawn 300 s, marker
+  r30) and pick up the "Abomination Core" (50715) from its corpse (100 %; the killer's only on the open map). Turn in at
+  Irial: 100000 XP, 6450 credits, one of 11957, 47948, 45763, 12129; Irial takes the core. Look: the Abomination's look
+  and fight, the core in the corpse.
+- [ ] 1228 Core of the Problem (Ligo Thunderhead): Irial offers it after 1227. The "Encrypted Core" (50716) comes at the
+  accept (one free mission-item slot needed). Use the personal Brann terminal (console class 24980, marker "Brann Terminal")
+  inside the Warden Bot facility at (-785, 411.4, -558): it takes the encrypted core and gives the "Decrypted Core" (50717).
+  Talk to Irial (opens 4: a marker at Yrun). Turn in at Yrun: 240000 XP, 9000 credits, no items; Yrun takes the core.
+  Look: the terminal's look and use bar, a used terminal cannot be used again, Nuren does not take the turn-in.
+- [ ] 1230 Rotten to the Core (Ligo Thunderhead): Yrun offers it after 1228. The Decrypted Core (50717) comes at the accept.
+  Walk to Dyro on the Larai tower deck in 5:00 (the timer shows; past it the mission fails: clear it and take it again). On
+  the walk west, at (-268, 337.13, -356) (r15), three personal Beam Mantas (540040) come about 30 m ahead and attack
+  (hidden objectives 2 and 3, nothing shows). Talk to Dyro (marker): he takes the core. Turn in at Dyro: 120000 XP, 6750
+  credits, one of 12105, 49496, 11983. Look: the timer, the mantas come and fight, Dyro's text 9783. The "no teleport"
+  rule of the texts is not built (D29): do not teleport.
+- [ ] 1233 Where's Rein? (Ligo Thunderhead): Dyro offers it, no requirement. 1-4 in any order: talk to Yrun, Nuren (new,
+  (-14, 337.2, -436)) and Irial at the Viddia camp, and pick up "Enforcer Rein's Tracking Anklet" (97390) from the Warden
+  Abomination's corpse (100 %; with 1227 open, the corpse holds the core too). Then talk to Dyro (5 opens when 1-4 are
+  done). Turn in at Dyro: 100000 XP, 6450 credits (ESTIMATE, no source), no items; Dyro takes the anklet. Look: Nuren's
+  look (Irial's copy) and name, Irial's text 9832, Dyro's 18516.
+
+### Play sheet, set 3
+
+- Camp: the hospital, (-8, -434), Nuren (-14, 337.2, -436); Yrun as in set 2's Camp line.
+- Abomination (1227, 1233): the hospital, (-6, -434), (-18, -444), (-38, -444), (-70, 339.5, -430), (-156, 339.12, -428),
+  (-277.2, 341, -409.27), (-284.4, 340.8, -409.27), (-311.6, 339.4, -415.27), the Abomination (-420, 350.68, -450); fight
+  it from about 20 m. The same way back.
+- Terminal (1228): the Abomination's place (kill it again if it is back: it stands at the foot of the only climb west),
+  (-436.4, 353.8, -446.47), (-507.2, 388.2, -445.27), (-536, 400, -446), (-579.2, 419.6, -434.07), (-595.2, 420.6,
+  -433.67), (-596, 420.2, -433.67), (-716, 411.81, -476), (-745.6, 413, -480.07), (-783.2, 411.4, -486.47), (-783.6, 411.4,
+  -494.47), the terminal (-785, 411.45, -552). The same way back. Two corners are off the navmesh's own line (a 1.11 m step
+  at (-536.3, -440.7), a 1.1 m climb at (-716.7, -471.1)). Breaks of the 30 m rule (by design): upstream's Warden Bot pool
+  540001 (5 Clavigers, r30) stands at the facility's door; upstream's Flaregasher pool 540127 is about 26 m above the
+  corridor. Fight through 540001 or go immune in the fight. Real-client scout (15:0x): Clavigers (class 6961) attacked at
+  the terminal ((-786, -553), 5 m away) and at (-753, -536); the pool's centre is 78 m from the terminal (ESTIMATE: they
+  followed the player from the door). Expect a fight at the terminal; immune in fights is allowed. From Larai (the tester's
+  navmesh route, worked): (-541, -253), (-550, -295), (-595, -285), (-630, -256), (-672, -238), (-709, -263), (-722, -315),
+  (-733, -370), (-743, -420), then not (-742, -433) -> (-746, -438): that ridge stops the real client at (-743.0, 424.8,
+  -436.1) (a 3 m side step got round it); on by (-745, -446), (-743, -467), (-746, -481), (-783, -485), (-785, -538).
+- Larai (1230, 1233): set 2's Larai route; it enters the ambush area at (-268, -356). On the deck Dyro is talked to from lift
+  847's arrival (-536, 380.6, -202.6) (real client 14:55; also from (-536.0, -207.15)). Lift 576 both ways: real client PASS 2026-11-15.
 
 ## Deviations (client/server limits)
 
@@ -145,6 +202,16 @@ Sigal Cisra 510047 (package 1390) on the Larai tower deck (-533.9, 380.45, -199.
   upstream C38); its floor is reached on the client's floor (probe), not yet in the real client.
 - 1884: Grundran's squad credit (NearbyParty 200 m) has no patch note (as Juroaz's, ESTIMATE).
 
+- 1227, 1233: the Abomination's drops are the killer's only on the open map; the 2007-11-13 patch note says the 1227 item
+  drops for everybody in the group (shared only in squad instances on this server). The Abomination stands (radius 0);
+  Ellatha says it "roams around by the western exit to Crucible".
+- 1228: the receiver is Yrun only (TaRapedia "Only Zupa would talk."); the client's objective 4 has no talk, it is a guide
+  marker to Yrun. The terminal's place in the facility is an ESTIMATE (no source).
+- 1230: the "no teleport" rule (texts 9773, 9781) is not built: no server mechanic sees a teleport (D29). The ambush
+  (TaRapedia: "several Beam Mantas on the way") is three personal Beam Mantas at an ESTIMATE place.
+- 1233: Enforcer Rein is not built (the client gives no row or place). The reward has no source (ESTIMATE).
+- 1227, 1230: the weapons are the client's UNC classes of the level-42 band by TaRapedia's names (ESTIMATE classes).
+
 ## Server data that differs from the sources (not changed)
 
 - The E-104 NPCs (Howry, MacGruber, Dempster) are level 10 with 1000 HP in upstream's rows.
@@ -163,3 +230,9 @@ Sigal Cisra 510047 (package 1390) on the Larai tower deck (-533.9, 380.45, -199.
 ## Server data changed by set 1 (upstream rows)
 
 - `npc_package` 790042 (Captain Sera Karter, Ashen Desert): package 790042 to 1413; Down puts 790042 back.
+
+## Server data changed by set 3 (upstream and set 2 rows)
+
+- `npc_package` 800006 (Zupa Yrun): package 800006 to the client's 1378; Down puts 800006 back.
+- `spawnpool` 800006 (Zupa Yrun): (-6, 337.2, -426) to (-12, 337.25, -428), only where it stands at the old place; Down puts
+  it back.

@@ -1,6 +1,6 @@
 # Ligo Thunderhead missions: sources (cross-reference)
 
-The 9 missions of the Ligo Thunderhead quest PR, taken from the full mission cross-reference of the 1.16.5.0
+The 13 missions of the Ligo Thunderhead quest PR, taken from the full mission cross-reference of the 1.16.5.0
 client. For each mission: the client text and objectives, the sources found (TaRapedia, TR MMO DB, Ellatha,
 Ten Ton Hammer, archived fan and official pages, patch notes) and a rebuild summary with the source of each
 value. Values without a source are marked ESTIMATE. "This PR" rows (where present) show the data this PR adds.
@@ -9,7 +9,7 @@ Playtest status and the deviations from the original game: `docs/thunderhead-pla
 
 | Zone | Missions |
 | --- | ---: |
-| Thunderhead | 9 |
+| Thunderhead | 13 |
 
 ## Thunderhead
 
@@ -49,6 +49,93 @@ Playtest status and the deviations from the original game: `docs/thunderhead-pla
 
 - **Chain** (explicit prerequisite links): Help You to Help Us chain (5 missions), step 1
   - Leads to: Tracking Anklets (id 1225) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Help_You_to_Help_Us), [TaRapedia](https://tabularasa.fandom.com/wiki/Tracking_Anklets)
+
+### 1227 — Bait and Destroy
+
+
+- **Rebuild summary:**
+  - level ESTIMATE from zone: the Thunderhead zone level range is 42-44 — source: [Ellatha map: Thunderhead](https://www.ellatha.com/tr/mapsview.asp?key=Ligo+Thunderhead) (a zone range, not this mission's own level)
+  - reward: 100000 XP; 6450 credits; Olympia Pulse Rifle; Teleract Cryogenic RPG Launcher; Audiodyne Leech Gun; Vitalius Cryogenic Net Gun — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Bait_and_Destroy)
+  - drops / mission items: not found (not critical, or not a collect mission)
+  - location: Warden Bot Abomination (Warden Bot), zone Thunderhead — Roams around by the western exit to Crucible — source: [Ellatha boss NPC](https://www.ellatha.com/tr/bossnpcview.asp?key=Warden+Bot+Abomination&id=109)
+  - location: Found at -420, 350, -450 — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Bait_and_Destroy)
+- **Client:** Destroy the Warden Bot Abomination near the Warden Bot Station and retrieve the Central Processing Core for Scientist Irial.
+  - objectives (client): Destroy the Abomination and retrieve its core. — Destroy the Warden Bot Abomination and retrieve its Central Processing Core
+- **TaRapedia** [Bait and Destroy](https://tabularasa.fandom.com/wiki/Bait_and_Destroy): giver: Scientist Irial; at: Viddia Camp; zone: Thunderhead; requires: Tracking Anklets; follow-up: Core of the Problem; XP: 100000; credits: 6450; items: Olympia Pulse Rifle; Teleract Cryogenic RPG Launcher; Audiodyne Leech Gun; Vitalius Cryogenic Net Gun; reward from: Scientist Irial
+  - overview: Objectives: • Destroy the abomination and retrieve it's core.
+  - objectives: • Destroy the abomination and retrieve it's core.
+  - walkthrough: Found at -420, 350, -450
+- **TaRapedia mission list** [Viddia Camp mission list](https://tabularasa.fandom.com/wiki/Viddia_Camp_mission_list): zone Thunderhead, area Viddia Camp, given by Scientist Irial
+- **PlanetTR** [planettr.com:80/forums/archive/index.php/t-1365.html](https://web.archive.org/web/20071209022816/http://planettr.com:80/forums/archive/index.php/t-1365.html): “sion Item should now drop properly for everybody in group for "Warped Waypoint". / * Mission Item should now drop properly for everybody in group for "Bait and Destroy". / * Thrax Ammo Canisters should now properly respawn on Pools.”
+- **PlayTR EU** [eu.rgtr.com:80/en/news_article/patch_notes_and_known_issues_13th_novem …](https://web.archive.org/web/20071127113348/http://eu.rgtr.com:80/en/news_article/patch_notes_and_known_issues_13th_november_2007): “ission Item should now drop properly for everybody in group for "Warped Waypoint". / Mission Item should now drop properly for everybody in group for "Bait and Destroy". / Thrax Ammo Canisters should now properly respawn on Pools.”
+- **Where (locations / coordinates):**
+  - Warden Bot Abomination (Warden Bot), zone Thunderhead — Roams around by the western exit to Crucible — source: [Ellatha boss NPC](https://www.ellatha.com/tr/bossnpcview.asp?key=Warden+Bot+Abomination&id=109)
+  - Found at -420, 350, -450 — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Bait_and_Destroy)
+- **Ellatha boss NPC** [Warden Bot Abomination](https://www.ellatha.com/tr/bossnpcview.asp?key=Warden+Bot+Abomination&id=109): Warden Bot; zone Thunderhead; Roams around by the western exit to Crucible; needed for: Thunderhead Targets of Opportunity (boss named in client text)
+
+- **Chain** (explicit prerequisite links): Help You to Help Us chain (5 missions), step 3
+  - Requires: Tracking Anklets (id 1225) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Bait_and_Destroy), [TaRapedia](https://tabularasa.fandom.com/wiki/Tracking_Anklets)
+  - Leads to: Core of the Problem (id 1228) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Bait_and_Destroy), [TaRapedia](https://tabularasa.fandom.com/wiki/Core_of_the_Problem)
+
+
+### 1228 — Core of the Problem
+
+
+- **Instance mentioned:** Warden bot facility — the name appears in the client mission text or the TaRapedia page; not shown to happen there (ESTIMATE)
+- **Rebuild summary:**
+  - level ESTIMATE from zone: the Thunderhead zone level range is 42-44 — source: [Ellatha map: Thunderhead](https://www.ellatha.com/tr/mapsview.asp?key=Ligo+Thunderhead) (a zone range, not this mission's own level)
+  - reward: 240000 XP; 9000 credits — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Core_of_the_Problem)
+  - drops / mission items: not found (not critical, or not a collect mission)
+  - location: Warden Bot Abomination (Warden Bot), zone Thunderhead — Roams around by the western exit to Crucible — source: [Ellatha boss NPC](https://www.ellatha.com/tr/bossnpcview.asp?key=Warden+Bot+Abomination&id=109)
+- **Client:** Decrypt the Abomination Core at the Brann terminal located deep within the Warden Bot controlled territory in Ligo Thunderhead.
+  - objectives (client): Decrypt the Core — Decrypt the Encrypted Central Processing Core of the Warden Bot Abomination at the Brann terminal in Thunderhead.; Return to Scientist Irial; Speak with Sigal Nuren or Zupa Yrun — Bring the decryped core to Sigal Nuren or Zupa Yrun
+- **TaRapedia** [Core of the Problem](https://tabularasa.fandom.com/wiki/Core_of_the_Problem): giver: Scientist Irial; at: Viddia Camp; zone: Thunderhead; requires: Bait and Destroy; follow-up: Rotten to the Core; XP: 240000; credits: 9000; reward from: Zupa Yrun
+  - overview: Objectives: • Decrypt the core. • Return to Scientist Irial • Speak with Sigal Nuren or Zupa Yrun
+  - objectives: • Decrypt the core. • Return to Scientist Irial • Speak with Sigal Nuren or Zupa Yrun
+  - walkthrough: Only Zupa would talk.
+- **TaRapedia mission list** [Viddia Camp mission list](https://tabularasa.fandom.com/wiki/Viddia_Camp_mission_list): zone Thunderhead, area Viddia Camp, given by Scientist Irial
+- **Where (locations / coordinates):**
+  - Warden Bot Abomination (Warden Bot), zone Thunderhead — Roams around by the western exit to Crucible — source: [Ellatha boss NPC](https://www.ellatha.com/tr/bossnpcview.asp?key=Warden+Bot+Abomination&id=109)
+- **Ellatha boss NPC** [Warden Bot Abomination](https://www.ellatha.com/tr/bossnpcview.asp?key=Warden+Bot+Abomination&id=109): Warden Bot; zone Thunderhead; Roams around by the western exit to Crucible; needed for: Thunderhead Targets of Opportunity (boss named in client text)
+
+- **Chain** (explicit prerequisite links): Help You to Help Us chain (5 missions), step 4
+  - Requires: Bait and Destroy (id 1227) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Bait_and_Destroy), [TaRapedia](https://tabularasa.fandom.com/wiki/Core_of_the_Problem)
+  - Leads to: Rotten to the Core (id 1230) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Core_of_the_Problem), [TaRapedia](https://tabularasa.fandom.com/wiki/Rotten_to_the_Core)
+
+
+### 1230 — Rotten to the Core
+
+
+- **Rebuild summary:**
+  - level ESTIMATE from zone: the Thunderhead zone level range is 42-44 — source: [Ellatha map: Thunderhead](https://www.ellatha.com/tr/mapsview.asp?key=Ligo+Thunderhead) (a zone range, not this mission's own level)
+  - reward: 120,000 XP; 6,750 credits; Chitech Photonic Blade; Vitalius Incendiary Staff; Voltrox Photonic Shotgun — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Rotten_to_the_Core)
+  - drops / mission items: Most worryingly, patrol route of Rein and his soldiers also found on core with many others — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Rotten_to_the_Core)
+  - location: zone Thunderhead only
+- **Client:** Bring word to Zupa Dyro at the Larai Outpost in Palisades about the Brann spies working for the Bane. This information is highly confidential so discretion is needed. Using any sort of teleportation will fail this mission.
+  - objectives (client): Speak with Zupa Dyro — Reach Zupa Dyro in Larai Outpost safely without teleporting.; Track Core; Ambush Tracker
+- **TaRapedia** [Rotten to the Core](https://tabularasa.fandom.com/wiki/Rotten_to_the_Core): giver: Zupa Yrun; at: Thunderhead; zone: Thunderhead; requires: Core of the Problem; follow-up: None; XP: 120,000; credits: 6,750; items: Chitech Photonic Blade; Vitalius Incendiary Staff; Voltrox Photonic Shotgun; reward from: Zupar Dyro
+  - overview: •; Bring word to Zupa Dyro at the Larai Outpost about the Brann spies working for the Bane. This information is highly confidential so discretion is needed. Using any sort of teleportation will fail this mission.
+  - objectives: Speak with Zupa Dyro: • 5:00 Timer
+  - walkthrough: You must walk from Brann Viddia Camp to Brann Larai Camp without using the waypoints. Be quick because you only have five minutes to do so, and you'll likely run into several Beam Mantas on the way. Speak to Zupar Dyro to complete the mission.
+- **TaRapedia mission list** [Viddia Camp mission list](https://tabularasa.fandom.com/wiki/Viddia_Camp_mission_list): zone Thunderhead, area Viddia Camp, given by Zupa Yrun
+- **Drops / item sources:**
+  - Most worryingly, patrol route of Rein and his soldiers also found on core with many others — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Rotten_to_the_Core)
+
+- **Chain** (explicit prerequisite links): Help You to Help Us chain (5 missions), step 5
+  - Requires: Core of the Problem (id 1228) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Core_of_the_Problem), [TaRapedia](https://tabularasa.fandom.com/wiki/Rotten_to_the_Core)
+
+
+### 1233 — Where's Rein?
+
+
+- **Rebuild summary:**
+  - level ESTIMATE from zone: the Thunderhead zone level range is 42-44 — source: [Ellatha map: Thunderhead](https://www.ellatha.com/tr/mapsview.asp?key=Ligo+Thunderhead) (a zone range, not this mission's own level)
+  - reward: not found (not critical)
+  - drops / mission items: not found (not critical, or not a collect mission)
+  - location: zone Thunderhead only
+- **Client:** Discover what happened to Enforcer Rein for Zupa Dyro at Larai outpost.
+  - objectives (client): Locate Enforcer Rein — Locate Enforcer Rein's Tracking Anklet; Zupa Yrun; Sigal Nuren; Scientist Irial; Return to Zupa Dyro — Return to Zupa Dyro with missing anklet
+- **TaRapedia** [Where's Rein?](https://tabularasa.fandom.com/wiki/Where%27s_Rein%3F) [stub]: giver: Zupa Dyro; at: Larai Camp; zone: Thunderhead; requires: none
 
 ### 1560 — Babysitting
 

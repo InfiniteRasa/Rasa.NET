@@ -170,7 +170,7 @@ namespace Rasa.Test.Missions.Marshes
         /// A body's collision capsule as the client's collision.pyo gives it for the body's mesh: (3, radius, y, radius), the
         /// capsule's segment half length y - radius (tabula_rasa.exe 0x9212b4).
         /// </summary>
-        private readonly record struct Capsule(float Radius, float Y)
+        internal readonly record struct Capsule(float Radius, float Y)
         {
             public float Half => MathF.Max(0, Y - Radius);
             public float Middle => Half;                        // feet + h
@@ -181,7 +181,7 @@ namespace Rasa.Test.Missions.Marshes
 
         // collision.pyo: HumanBaseMale (692, avatar_hum_m_nude_caucasian_v01.geo), the female avatar mesh, and Kirii's class
         // NPC_Forean_Shaman (7035, creature_forean_shaman_v01.geo).
-        private static readonly Capsule HumanMale = new(0.33f, 1.12f), HumanFemale = new(0.32f, 1.09f), ForeanShaman = new(0.34f, 1.41f);
+        internal static readonly Capsule HumanMale = new(0.33f, 1.12f), HumanFemale = new(0.32f, 1.09f), ForeanShaman = new(0.34f, 1.41f);
 
         /// <summary>
         /// The client's own sight test for a talk or a use: converse.pyo and useobject.pyo CheckAction say "You cannot see
@@ -193,7 +193,7 @@ namespace Rasa.Test.Missions.Marshes
         /// ClientWalkableSurfaceManager 0x927fd0: the .map meshes' collision and the terrain). <paramref name="middle"/>:
         /// whether the middle-to-middle line, the lowest pair, is clear too.
         /// </summary>
-        private static bool ClientSees(List<(Vector3 A, Vector3 B, Vector3 C)> triangles, Vector3 actorFeet, Capsule actor,
+        internal static bool ClientSees(List<(Vector3 A, Vector3 B, Vector3 C)> triangles, Vector3 actorFeet, Capsule actor,
             Vector3 targetFeet, Capsule target, out bool middle)
         {
             Vector3 Up(Vector3 feet, float height) => feet + new Vector3(0, height, 0);
