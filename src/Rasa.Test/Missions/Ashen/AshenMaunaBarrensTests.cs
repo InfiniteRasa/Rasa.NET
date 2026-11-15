@@ -86,7 +86,8 @@ namespace Rasa.Test.Missions.Ashen
             var desert = AshenLeadInsTests.EnterAshen(harness);
             var nav = desert.NavMesh;
             bool Walked(Vector3 from, Vector3 to) => nav.FindPath(nav.Nearest(from) ?? from, to, out var complete) != null && complete;
-            foreach (var (pool, name, package) in new (uint, uint, uint)[] { (B.Kuang, 9291, B.KuangPackage), (B.Kwon, 9298, B.KwonPackage), (B.Karter, 9281, B.KarterPackage) })
+            // Karter: the client's package 1413 since Thunderhead set 1 (ThunderheadSubstationNpcsV1, objectiveconversation 1566,1).
+            foreach (var (pool, name, package) in new (uint, uint, uint)[] { (B.Kuang, 9291, B.KuangPackage), (B.Kwon, 9298, B.KwonPackage), (B.Karter, 9281, 1413) })
             {
                 var npc = Npc(desert, pool);
                 Assert.AreEqual(name, npc.NameId, $"{pool} name");

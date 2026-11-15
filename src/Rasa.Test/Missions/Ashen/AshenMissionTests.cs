@@ -272,7 +272,9 @@ namespace Rasa.Test.Missions.Ashen
             foreach (var (npc, name, package, cls, level) in new (uint, uint, uint, uint, uint)[]
             {
                 (Ames, 9279, 790000, 3846, 40), (Ivan, 9261, 790001, 3846, 40), (Caldwell, 9262, 790002, 3848, 40), (Yamamoto, 9303, 1414, 3846, 49),
-                (Kuang, 9291, 790040, 3846, 40), (Kwon, 9298, 790041, 3848, 40), (Karter, 9281, 790042, 3848, 48),
+                (Kuang, 9291, 790040, 3846, 40), (Kwon, 9298, 790041, 3848, 40),
+                // Karter's package the client's 1413 since Thunderhead set 1 (ThunderheadSubstationNpcsV1, objectiveconversation 1566,1).
+                (Karter, 9281, 1413, 3848, 48),
                 (Infanger, 9304, 790120, 3846, 40),
                 // Set 6: Latan's package 1449 (objectiveconversation 1254,1-3), Ito's and Megumi's server-only; Latan Brann (class
                 // 7776, Raji Lasat's), Ito AFS, Megumi the female AFS class.

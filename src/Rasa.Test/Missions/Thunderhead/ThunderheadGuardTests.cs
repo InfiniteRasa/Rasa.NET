@@ -1,0 +1,371 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Rasa.ClientData;
+using Rasa.Data;
+using Rasa.Managers;
+using Rasa.Services.Preloader.Missions.Marshes;
+using Rasa.Services.Preloader.Missions.Thunderhead;
+using Rasa.Structures;
+using Rasa.Structures.World;
+using Rasa.Test.Missions.Ashen;
+using Rasa.Test.Missions.Marshes;
+using Rasa.Test.Missions.Wilderness;
+
+namespace Rasa.Test.Missions.Thunderhead
+{
+    using N = ThunderheadSubstationNpcsV1;
+    using Spy = ThunderheadSpyOnSomethingV1;
+    using F = MarshesClientFloorTests;
+
+    /// <summary>
+    /// The Marshes, Crucible and Ashen playtest lessons held for Ligo Thunderhead set 1:
+    ///  - every friendly NPC of the set (Jacobs new; Howry, Dempster, MacGruber upstream's) stands still, outside every hostile
+    ///    automatic pool's circle by a creature's reach, with no floor over its head, on a client floor;
+    ///  - every marker on Ligo Thunderhead stands on the navmesh and a client floor; the monitors stand on a client floor;
+    ///  - the walks of the play sheet (Places) go on the client's floor with a player's width (0.5 m each side) both ways, the
+    ///    start moved 0.13, 0.27 and 0.4 m along the first stretch too, and keep 30 m outside every hostile pool that is not the leg's own;
+    ///  - Thunderhead_substation_e104's Up and Down are plain SQL, safe to run twice (#205).
+    /// </summary>
+    [TestClass]
+    [DoNotParallelize]
+    public class ThunderheadGuardTests
+    {
+        private const uint Map = ThunderheadMissionDataV1.MapContextId;
+        private const float HalfWidth = 0.5f;
+        private const float HostileClearance = 30;
+
+        private static readonly uint[] Friends = { N.Jacobs, N.Howry, N.Dempster, N.MacGruber };
+
+        private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
+
+        internal static readonly Vector3 Entrance = V(906, 448.4, 480.3);   // E-104's door to the valley (the probe of 2026-11-15)
+        internal static readonly Vector3 AshenDoor = V(874.6, 427.16, 670.1);  // map link 86's arrival, to Ashen Desert
+
+        /// <summary>
+        /// The play sheet's walks: label, corners (start first, end last), whether the way back is walked too, the hostile pools
+        /// that are the leg's own (its targets). The corners are a client-floor search's (ScratchFlood A*, the probe of
+        /// 2026-11-15; ESTIMATE of a player's line). Thunderhead Base to E-104 is one way: no mission sends the player back.
+        /// </summary>
+        internal static readonly (string Label, Vector3[] Corners, bool Back, uint[] Own)[] Places =
+        {
+            ("waypoint 85 to Jacobs", new[] { V(679.3, 339.2, -521.4), V(680, 339.2, -516), V(708, 339.2, -488), V(704, 339.25, -480), V(700, 339.27, -475) }, true, Array.Empty<uint>()),
+            ("waypoint 178 to Howry", new[] { V(984.1, 436.22, 450.1), V(990, 436.2, 472), V(986, 437.7, 474), V(960, 440.6, 472), V(958, 440.6, 470), V(955.3, 440.6, 455.2) }, true, Array.Empty<uint>()),
+            ("Howry to the entrance", new[] { V(955.3, 440.6, 455.2), V(949.2, 440.6, 471.1), V(946, 440.6, 471.9), Entrance }, true, Array.Empty<uint>()),
+            ("the entrance to monitor L", new[] { Entrance, V(882, 448.38, 488), V(840, 429.95, 540), V(840, 427.66, 555) }, true, Array.Empty<uint>()),
+            ("monitor L to M", new[] { V(840, 427.66, 555), V(810, 427.74, 600) }, true, Array.Empty<uint>()),
+            ("monitor M to N", new[] { V(810, 427.74, 600), V(786, 421.79, 576), V(716, 415.57, 555) }, true, Array.Empty<uint>()),
+            ("monitor N to O", new[] { V(716, 415.57, 555), V(765, 419.66, 515) }, true, Array.Empty<uint>()),
+            ("monitor O to the entrance", new[] { V(765, 419.66, 515), V(844, 432.92, 500), V(876, 446.48, 492), V(892, 447.86, 484), Entrance }, true, Array.Empty<uint>()),
+            ("the entrance to Thrax pool 800003", new[] { Entrance, V(856, 447.4, 482), V(816, 442.59, 444), V(806, 438.48, 414), V(795, 432.94, 420) }, true, Thrax),
+            ("Thrax pool 800003 to 800005", new[] { V(795, 432.94, 420), V(716, 403.93, 414), V(690, 403.38, 405) }, true, Thrax),
+            ("Thrax pool 800005 to 800004", new[] { V(690, 403.38, 405), V(698, 404.54, 422), V(720, 413.32, 465) }, true, Thrax),
+            ("Thrax pool 800004 to the entrance", new[] { V(720, 413.32, 465), V(800, 432.54, 478), V(874, 447.17, 482), Entrance }, true, Thrax),
+            ("the entrance to Juroaz", new[] { Entrance, V(834, 431.04, 500), V(754, 420.95, 520), V(674, 407.46, 524), V(630, 407.9, 525) }, true, Thrax.Append(N.JuroazPool).ToArray()),
+            ("the entrance to the Ashen door", new[] { Entrance, V(884, 448.29, 486), V(878, 443.64, 504), V(888, 432.39, 582), V(884, 428.75, 586), V(878, 427.89, 660), AshenDoor }, true, Array.Empty<uint>()),
+            ("Jacobs to E-104", new[]
+            {
+                V(700, 339.27, -475), V(708, 339.25, -484), V(704, 339.2, -492), V(688, 339.26, -508), V(640, 340.62, -492), V(568, 343.33, -424), V(556, 345.62, -404),
+                V(548, 343.14, -364), V(560, 348.11, -312), V(584, 353.43, -152), V(600, 344.13, 0), V(684, 354.93, 56), V(808, 389.18, 92),
+                V(812, 395, 116), V(772, 403.2, 252), V(792, 431.89, 328), V(820, 441.25, 380), V(828, 442.86, 424), V(820, 443.81, 448),
+                V(856, 447.37, 484), Entrance
+            }, false, null)
+        };
+
+        private static readonly float[] StartShifts = { 0, 0.13f, 0.27f, 0.4f };
+
+        private static uint[] Thrax => N.ThraxPools.Select(pool => pool.Pool).ToArray();
+
+        /// <summary>
+        /// Every friendly NPC of the set stands ReachClearance (an 18 m AggroRange and 2 m) outside every hostile automatic pool's
+        /// circle on Ligo Thunderhead, never moves, has no floor over its head, and the start-up check names none of them.
+        /// </summary>
+        [TestMethod]
+        public void TheNpcsStandStillAndClearOfEveryHostilePool()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
+            var hostiles = HostilePools(harness);
+            Assert.IsGreaterThan(20, hostiles.Count, "Ligo Thunderhead's hostile pools");
+            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).All(pool => hostiles.Any(row => row.Id == pool)), "Juroaz's and the Thrax pools among them");
+            foreach (var id in Friends)
+            {
+                var npc = SpawnPoolManager.Instance.LoadedSpawnPools.Values.Single(pool => pool.DbId == id);
+                Assert.AreEqual(Map, npc.MapContextId, $"pool {id} on Ligo Thunderhead");
+                foreach (var hostile in hostiles)
+                {
+                    var gap = Vector2.Distance(new(npc.Position.X, npc.Position.Z), new((float)hostile.PosX, (float)hostile.PosZ)) - (float)hostile.Radius;
+                    Assert.IsGreaterThanOrEqualTo(MarshesNpcsStandStillV1.ReachClearance, gap, $"NPC pool {id} and hostile pool {hostile.Id}");
+                }
+                foreach (var slot in npc.SpawnSlot)
+                    Assert.IsTrue(BehaviorManager.NeverMoves(CreatureManager.Instance.LoadedCreatures[slot.CreatureId]), $"{slot.CreatureId} stands still");
+                var over = thunderhead.NavMesh.GroundHeight(npc.Position + new Vector3(0, 2.5f, 0));
+                Assert.IsNotNull(over, $"navmesh at {id}");
+                Assert.IsLessThan(0.5f, over.Value - npc.Position.Y, $"{id} at {npc.Position}: no floor over its head ({over})");
+            }
+            var found = SpawnPoolManager.Instance.PoolsTooClose(new List<(uint, Vector3, string)>()).Select(entry => entry.Message).ToList();
+            Assert.IsFalse(found.Any(message => message.Contains("of pool 800") || message.StartsWith("spawnpool 800") ||
+                Friends.Any(id => message.Contains($"of pool {id}"))), string.Join("\n", found));
+        }
+
+        /// <summary>
+        /// The NPCs, the monitors and every marker on Ligo Thunderhead stand on a client floor (a walkable surface at most MaxOver
+        /// under them, for a marker 2 m) with none just over them; the markers on the navmesh too.
+        /// </summary>
+        [TestMethod]
+        public void EveryPlaceStandsOnAClientFloor()
+        {
+            const float MarkerHeight = 2;
+            var dataDir = F.ClientData();
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
+            var places = Friends.Select(id => ($"pool {id}", V(N.At(id).X, N.At(id).Y, N.At(id).Z), F.Walkable, F.MaxOver))
+                .Concat(Spy.Discs.Select(disc => ($"monitor {disc.Letter}", new Vector3(disc.At.X, disc.At.Y, disc.At.Z), F.NotVertical, F.MaxOver)))
+                .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == ThunderheadMissionDataV1.Revision && entry.MissionId != 1566).AsEnumerable()
+                    .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
+                .ToList();
+            Assert.HasCount(Friends.Length + Spy.Discs.Length + ThunderheadMissionTests.Indicators - 1, places);
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
+            var (floors, ceilings) = F.Surfaces(geometry, places.Select(place => (place.Item2, place.Item3)).ToList());
+            var failures = new List<string>();
+            for (var i = 0; i < places.Count; i++)
+            {
+                var (label, at, _, most) = places[i];
+                if (at.Y - floors[i] > most || most == F.MaxOver && !float.IsPositiveInfinity(ceilings[i]))
+                    failures.Add(FormattableString.Invariant($"{label} at ({at.X}, {at.Y}, {at.Z}): floor {floors[i]}, ceiling {ceilings[i]}"));
+                if (most == MarkerHeight && (thunderhead.NavMesh.GroundHeight(at + new Vector3(0, MarkerHeight, 0)) is not { } y || MathF.Abs(y - at.Y) > MarkerHeight))
+                    failures.Add(FormattableString.Invariant($"{label} at ({at.X}, {at.Y}, {at.Z}): off the navmesh"));
+            }
+            Assert.IsEmpty(failures, string.Join("; ", failures));
+        }
+
+        /// <summary>
+        /// The walks of the play sheet (Places) on the client's floor with a player's width, there and (but for the base to
+        /// E-104) back, from the start and from the start moved StartShifts along its first stretch; each keeps HostileClearance (2D) outside every
+        /// automatic hostile pool's circle that is not its own, the base to E-104 excepted (a travel route past upstream's camps).
+        /// </summary>
+        [TestMethod]
+        public void ThePlaySheetsWalksGoOnTheClientsFloor()
+        {
+            var dataDir = F.ClientData();
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
+            var hostile = HostilePools(harness);
+            var failures = new List<string>();
+            var walked = 0;
+            foreach (var (label, corners, back, own) in Places)
+            {
+                var ways = new List<(string, Vector3[])> { ("there", corners) };
+                if (back)
+                    ways.Add(("back", corners.Reverse().ToArray()));
+                foreach (var (direction, way) in ways)
+                {
+                    // As given and with its start moved StartShifts along its first stretch (as AshenAvernusOutpostTests): the
+                    // samples fall elsewhere, so a step or a wall they happen to straddle is not missed.
+                    var first = Vector2.Distance(new(way[0].X, way[0].Z), new(way[1].X, way[1].Z));
+                    foreach (var shift in StartShifts.Where(shift => shift == 0 || first > shift + 0.05f))
+                    {
+                        walked++;
+                        var line = way.ToList();
+                        line[0] = Vector3.Lerp(way[0], way[1], shift / first);
+                        if (AshenFixBTests.ClientFloorLine(geometry, line, line[^1], null, HalfWidth) is { } why)
+                            failures.Add(FormattableString.Invariant($"{label} {direction} (start +{shift} m): {why}"));
+                    }
+                }
+                if (own != null && AshenWhiteOasisTests.Clearance(corners.ToList(), hostile.Where(row => !own.Contains(row.Id)).ToList()) is { } close)
+                    failures.Add(FormattableString.Invariant($"{label}: {close.Gap:0.0} m outside hostile pool {close.Pool}'s circle at ({close.At.X:0.0}, {close.At.Y:0.0})"));
+            }
+            Assert.IsGreaterThanOrEqualTo(2 * Places.Length - 1, walked, "the walks are walked");
+            Assert.IsEmpty(failures, $"{failures.Count}: " + string.Join("; ", failures));
+        }
+
+        /// <summary>
+        /// Spawn reach (AshenSpawnReach, fix K/M): where each hostile pool's creatures can stand on Ligo Thunderhead, drawn as its
+        /// spawns draw. The set's NPCs and monitors keep AshenSpawnReach.Clearance (AggroRange and 2 m, 3D) from every pool's
+        /// ground; each play-sheet walk but the travel route from the base keeps it from every pool's ground but its own.
+        /// </summary>
+        [TestMethod]
+        public void NoPlaceOrWalkIsInAHostilePoolsReach()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
+            var hostile = HostilePools(harness).Select(row => row.Id).ToHashSet();
+            var ground = AshenSpawnReach.Ground(thunderhead, hostile);
+            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).All(ground.ContainsKey), "the set's hostile pools are drawn");
+            var failures = new List<string>();
+            var places = Friends.Select(id => ($"pool {id}", V(N.At(id).X, N.At(id).Y, N.At(id).Z)))
+                .Concat(Spy.Discs.Select(disc => ($"monitor {disc.Letter}", new Vector3(disc.At.X, disc.At.Y, disc.At.Z))));
+            foreach (var (label, at) in places)
+                foreach (var (pool, near, _) in AshenSpawnReach.Reach(new[] { at }, ground).Where(entry => entry.Near < AshenSpawnReach.Clearance))
+                    failures.Add(FormattableString.Invariant($"{label}: {near:0.0} m from pool {pool}'s ground"));
+            foreach (var (label, corners, _, own) in Places.Where(place => place.Own != null))
+            {
+                var others = ground.Where(entry => !own.Contains(entry.Key)).ToDictionary(entry => entry.Key, entry => entry.Value);
+                foreach (var (pool, near, at) in AshenSpawnReach.Reach(AshenSpawnReach.Samples(corners), others).Where(entry => entry.Near < AshenSpawnReach.Clearance))
+                    failures.Add(FormattableString.Invariant($"{label}: {near:0.0} m from pool {pool}'s ground at ({at.X:0.0}, {at.Y:0.0}, {at.Z:0.0})"));
+            }
+            Assert.IsEmpty(failures, string.Join("; ", failures));
+        }
+
+        /// <summary>The Ashen arrival of E-104's door (map link 86) to Karter at Shadow's Edge Post (1566), on Ashen Desert (ScratchFlood A*, 2026-11-15).</summary>
+        internal static readonly Vector3[] ArrivalToKarter =
+        {
+            V(80.7, 319.25, -955.7), V(96, 317.28, -948), V(132, 319.18, -948), V(141, 316.58, -945), V(162, 310.73, -927), V(168, 314.74, -897),
+            V(150, 314.34, -828), V(156, 310.17, -813), V(126, 310.99, -789), V(111, 301.51, -738), V(99, 302.11, -735), V(63, 303.57, -732),
+            V(57, 305.7, -738), V(-15, 296.23, -738), V(-112, 296.19, -748)
+        };
+
+        /// <summary>
+        /// 1566's walk on Ashen Desert: from the arrival of E-104's door to Karter on the client's floor with a player's width
+        /// (StartShifts too; one way: the walk back fails the 1.1 m step rule at (151, -832) with the start moved 0.27 m), HostileClearance outside every hostile Ashen pool's circle and AshenSpawnReach.Clearance from
+        /// every pool's ground.
+        /// </summary>
+        [TestMethod]
+        public void TheAshenArrivalIsWalkedToKarter()
+        {
+            var dataDir = F.ClientData();
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var desert = AshenLeadInsTests.EnterAshen(harness);
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", harness.World.MapInfoEntries.AsNoTracking().Single(map => map.Id == N.AshenDesert).MapName), meshes, 1);
+            var failures = new List<string>();
+            // One way, as the base to E-104: the mission ends at Karter, on Ashen Desert; nothing sends the player back to the door.
+            foreach (var (direction, way) in new[] { ("there", ArrivalToKarter) })
+            {
+                var first = Vector2.Distance(new(way[0].X, way[0].Z), new(way[1].X, way[1].Z));
+                foreach (var shift in StartShifts.Where(shift => shift == 0 || first > shift + 0.05f))
+                {
+                    var line = way.ToList();
+                    line[0] = Vector3.Lerp(way[0], way[1], shift / first);
+                    if (AshenFixBTests.ClientFloorLine(geometry, line, line[^1], null, HalfWidth) is { } why)
+                        failures.Add(FormattableString.Invariant($"{direction} (start +{shift} m): {why}"));
+                }
+            }
+            var hostile = AshenWhiteOasisTests.HostilePools(harness);
+            Assert.IsGreaterThan(50, hostile.Count, "the Ashen hostile pools are read");
+            if (AshenWhiteOasisTests.Clearance(ArrivalToKarter.ToList(), hostile) is { } close)
+                failures.Add(FormattableString.Invariant($"{close.Gap:0.0} m outside hostile pool {close.Pool}'s circle at ({close.At.X:0.0}, {close.At.Y:0.0})"));
+            var ground = AshenSpawnReach.Ground(desert, hostile.Select(row => row.Id));
+            foreach (var (pool, near, at) in AshenSpawnReach.Reach(AshenSpawnReach.Samples(ArrivalToKarter), ground).Where(entry => entry.Near < AshenSpawnReach.Clearance))
+                failures.Add(FormattableString.Invariant($"{near:0.0} m from pool {pool}'s ground at ({at.X:0.0}, {at.Y:0.0}, {at.Z:0.0})"));
+            Assert.IsEmpty(failures, string.Join("; ", failures));
+        }
+
+        /// <summary>
+        /// #205: each Thunderhead World migration, in order: Up, Up again, and the tables it writes are the same; Down (to the
+        /// migration before it) and they are as before the Up; Down again and they still are; Up, and they are as after the first
+        /// Up. Its operations are all plain SQL (as AshenGuardTests).
+        /// </summary>
+        [TestMethod]
+        public void EachThunderheadMigrationRunsUpTwiceAndDownTwice()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var world = harness.World;
+            var assembly = world.GetService<IMigrationsAssembly>();
+            var migrator = world.GetService<IMigrator>();
+            var ids = assembly.Migrations.Keys.OrderBy(id => id, StringComparer.Ordinal).ToList();
+            var thunderhead = ids.Where(id => id.Contains("_Thunderhead_") && string.CompareOrdinal(id, "20271115000000") >= 0).ToList();
+            Assert.IsGreaterThanOrEqualTo(1, thunderhead.Count, "the Thunderhead World migrations");
+
+            migrator.Migrate(ids[ids.IndexOf(thunderhead[0]) - 1]);
+            var written = thunderhead.SelectMany(id => Tables(assembly.CreateMigration(assembly.Migrations[id], world.Database.ProviderName)))
+                .Distinct().OrderBy(table => table, StringComparer.Ordinal).ToList();
+            using (var fresh = WildernessRuntimeTestHarness.Create(targetWorldMigration: ids[ids.IndexOf(thunderhead[0]) - 1]))
+                AssertSame(Dump(fresh.World, written), Dump(world, written), "the Downs against a database migrated to before the Thunderhead migrations");
+            foreach (var id in thunderhead)
+            {
+                var migration = assembly.CreateMigration(assembly.Migrations[id], world.Database.ProviderName);
+                var operations = migration.UpOperations.Concat(migration.DownOperations).ToList();
+                Assert.IsTrue(operations.All(operation => operation is SqlOperation), $"{id}: plain SQL only");
+                var tables = Tables(migration);
+                Assert.IsNotEmpty(tables, $"{id} writes rows");
+
+                var before = Dump(world, tables);
+                migrator.Migrate(id);
+                var after = Dump(world, tables);
+                Run(world, migration.UpOperations);
+                AssertSame(after, Dump(world, tables), $"{id}: Up twice");
+                migrator.Migrate(ids[ids.IndexOf(id) - 1]);
+                AssertSame(before, Dump(world, tables), $"{id}: Down after Up");
+                Run(world, migration.DownOperations);
+                AssertSame(before, Dump(world, tables), $"{id}: Down twice");
+                migrator.Migrate(id);
+                AssertSame(after, Dump(world, tables), $"{id}: Up after Down");
+            }
+            migrator.Migrate(ids[^1]);
+        }
+
+        /// <summary>Ligo Thunderhead's automatic pools of a hostile creature (World DB), the set's own among them.</summary>
+        internal static List<SpawnPoolEntry> HostilePools(WildernessRuntimeTestHarness harness) =>
+            harness.World.SpawnPoolEntries.AsNoTracking().Where(row => row.MapContextId == Map && row.Mode == 0).AsEnumerable()
+                .Where(row => new[] { row.Creature1Id, row.Creature2Id, row.Creature3Id, row.Creature4Id, row.Creature5Id, row.Creature6Id }
+                    .Any(id => id != 0 && CreatureManager.Instance.LoadedCreatures.TryGetValue(id, out var creature) && creature.TargetCategory == TargetCategory.Hostile))
+                .ToList();
+
+        private static string MapName(WildernessRuntimeTestHarness harness) =>
+            harness.World.MapInfoEntries.AsNoTracking().Single(map => map.Id == Map).MapName;
+
+        /// <summary>The tables a migration's plain SQL writes (Up and Down).</summary>
+        private static List<string> Tables(Migration migration) =>
+            migration.UpOperations.Concat(migration.DownOperations).OfType<SqlOperation>()
+                .SelectMany(operation => Regex.Matches(operation.Sql, @"\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(\w+)", RegexOptions.IgnoreCase))
+                .Select(match => match.Groups[1].Value).Distinct().OrderBy(table => table, StringComparer.Ordinal).ToList();
+
+        private static void Run(DbContext world, IReadOnlyList<MigrationOperation> operations)
+        {
+            var connection = world.GetService<IRelationalConnection>();
+            foreach (var command in world.GetService<IMigrationsSqlGenerator>().Generate(operations))
+                command.ExecuteNonQuery(connection);
+        }
+
+        /// <summary>Every row of each table, each value with its type, sorted (as AshenGuardTests).</summary>
+        private static Dictionary<string, string[]> Dump(DbContext world, IEnumerable<string> tables)
+        {
+            var connection = world.Database.GetDbConnection();
+            if (connection.State != System.Data.ConnectionState.Open)
+                connection.Open();
+            var dump = new Dictionary<string, string[]>();
+            foreach (var table in tables)
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = $"SELECT * FROM {table}";
+                using var reader = command.ExecuteReader();
+                var rows = new List<string>();
+                while (reader.Read())
+                    rows.Add(string.Join("|", Enumerable.Range(0, reader.FieldCount).Select(i => reader.IsDBNull(i) ? "NULL" : reader.GetValue(i) switch
+                    {
+                        double number => "R:" + number.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+                        byte[] bytes => "B:" + Convert.ToHexString(bytes),
+                        string text => "T:" + text,
+                        var value => value.GetType().Name + ":" + Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)
+                    })));
+                rows.Sort(StringComparer.Ordinal);
+                dump[table] = rows.ToArray();
+            }
+            return dump;
+        }
+
+        private static void AssertSame(Dictionary<string, string[]> expected, Dictionary<string, string[]> actual, string step)
+        {
+            foreach (var (table, rows) in expected)
+            {
+                var now = actual[table];
+                Assert.IsTrue(rows.SequenceEqual(now),
+                    $"{step}: {table} has {now.Length} rows, {rows.Length} expected; missing {string.Join(" ; ", rows.Except(now).Take(3))}; " +
+                    $"extra {string.Join(" ; ", now.Except(rows).Take(3))}");
+            }
+        }
+    }
+}
