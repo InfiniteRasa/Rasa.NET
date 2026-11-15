@@ -387,6 +387,110 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
+        /// Scientific Salvage played solo the other way round: Grundran first (1 done, 3 still closed, not done), then the black
+        /// box (the data, 3 open), then Irial's delivery: done once; Swona pays.
+        /// </summary>
+        [TestMethod]
+        public void ScientificSalvageSoloGrundranFirstThenTheBox()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, ViddiaHospital);
+            var swona = Npc(thunderhead, V.Swona);
+            var irial = Npc(thunderhead, V.Irial);
+            Accept(harness, swona, Salvage.MissionId);
+
+            Spawn(thunderhead, V.GrundranPool);
+            Kill(harness, thunderhead, V.Grundran);
+            var packets = harness.Drain();
+            Assert.AreEqual(1, packets.OfType<ObjectiveCompletedPacket>().Count(packet => packet.MissionId == Salvage.MissionId && packet.ObjectiveId == Salvage.Kill), "Grundran, once");
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete, MissionObjectiveState.Inactive),
+                (Objective(harness, Salvage.MissionId, Salvage.Kill), Objective(harness, Salvage.MissionId, Salvage.Collect), Objective(harness, Salvage.MissionId, Salvage.Deliver)),
+                "1 done, 2 open, 3 closed");
+            Assert.IsFalse(harness.Client.Player.Missions[Salvage.MissionId].Completeable, "not done before the data");
+            Assert.IsEmpty(Choices(harness, irial, Salvage.MissionId), "no delivery before the data");
+
+            var box = Box(harness, thunderhead);
+            harness.MoveTo(box.Position + new Vector3(0, 0, 1));
+            harness.Drain();
+            Use(harness, thunderhead, box, Salvage.UseArgument, recovers: true);
+            E.Tick(harness, thunderhead, 250);
+            harness.Drain();
+            Assert.AreEqual((1U, MissionObjectiveState.Incomplete), (WildernessRanjaGorgeTests.Held(harness, Salvage.DataTemplate),
+                Objective(harness, Salvage.MissionId, Salvage.Deliver)), "the data, 3 open");
+            Assert.IsFalse(harness.Client.Player.Missions[Salvage.MissionId].Completeable, "not done before the delivery");
+
+            Choose(harness, irial, Salvage.MissionId, Salvage.Deliver, Salvage.DeliverVariant, 1);
+            packets = harness.Drain();
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Salvage.DataTemplate), "Irial takes the data");
+            Assert.IsTrue(harness.Client.Player.Missions[Salvage.MissionId].Completeable, "done");
+            WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, swona, Salvage.MissionId, null, Salvage.Experience, Salvage.Credits);
+            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Salvage.MissionId), "MissionRewarded once");
+        }
+
+        /// <summary>
+        /// Scientific Salvage with a full bag: the black box's use gives no data, the box stays ready and open to use and 2 open;
+        /// with one slot free its use gives the data once.
+        /// </summary>
+        [TestMethod]
+        public void ScientificSalvageBoxWaitsForRoom()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, ViddiaHospital);
+            var swona = Npc(thunderhead, V.Swona);
+            Accept(harness, swona, Salvage.MissionId);
+            var box = Box(harness, thunderhead);
+
+            WildernessAliaBranchesTests.FillCategory(harness, MissionItemFiller, 50);
+            harness.MoveTo(box.Position + new Vector3(0, 0, 1));
+            harness.Drain();
+            var count = thunderhead.PerformRecovery.Count;
+            harness.Objects.RequestUseObjectPacket(harness.Client, new RequestUseObjectPacket
+            {
+                EntityId = box.EntityId, ActionId = ActionId.UseObject, ActionArgId = Salvage.UseArgument
+            });
+            if (thunderhead.PerformRecovery.Count > count)
+            {
+                var recovery = thunderhead.PerformRecovery.Last();
+                thunderhead.PerformRecovery.Remove(recovery);
+                ActorActionManager.Instance.PerformRecovery(thunderhead, recovery);
+            }
+            E.Tick(harness, thunderhead, 250);
+            harness.Drain();
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Salvage.DataTemplate), "no room, no data");
+            Assert.AreEqual(((UseObjectState)Salvage.ReadyState, true), (box.StateId, box.IsEnabled), "the box waits");
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Inactive),
+                (Objective(harness, Salvage.MissionId, Salvage.Collect), Objective(harness, Salvage.MissionId, Salvage.Deliver)), "2 open, 3 closed");
+
+            WildernessAliaBranchesTests.FreeOneSlot(harness, MissionItemFiller);
+            harness.Drain();
+            Use(harness, thunderhead, box, Salvage.UseArgument, recovers: true);
+            E.Tick(harness, thunderhead, 250);
+            harness.Drain();
+            Assert.AreEqual((1U, MissionObjectiveState.Completed, MissionObjectiveState.Incomplete), (WildernessRanjaGorgeTests.Held(harness, Salvage.DataTemplate),
+                Objective(harness, Salvage.MissionId, Salvage.Collect), Objective(harness, Salvage.MissionId, Salvage.Deliver)), "the data with room, 3 open");
+            Assert.AreEqual(((UseObjectState)Salvage.TakenState, false), (box.StateId, box.IsEnabled), "the box taken and closed");
+        }
+
+        /// <summary>Arming the Brann with a full bag: no accept and no crate; with one slot free the accept gives the crate once.</summary>
+        [TestMethod]
+        public void ArmingTheBrannNeedsRoomForTheCrate()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, BaseWaypoint);
+            var jacobs = Npc(thunderhead, N.Jacobs);
+            WildernessAliaBranchesTests.FillCategory(harness, MissionItemFiller, 50);
+            harness.MoveTo(jacobs.Position);
+            harness.Drain();
+            Assert.IsFalse(harness.Manager.AcceptOfferedMission(harness.Client, jacobs.EntityId, Arming.MissionId), "no room for the crate");
+            harness.Manager.Scenes.Tick(thunderhead);
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Arming.CrateTemplate), "none given");
+            Assert.IsFalse(harness.Client.Player.Missions.ContainsKey(Arming.MissionId), "not taken");
+            WildernessAliaBranchesTests.FreeOneSlot(harness, MissionItemFiller);
+            Accept(harness, jacobs, Arming.MissionId);
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, Arming.CrateTemplate), "the crate at the accept");
+        }
+
+        /// <summary>
         /// The squad shares Grundran (D13, as Showing Off's Juroaz): killed by the player, he completes a squad member's 1 too (10
         /// m off); the member's own box still gives the member the data.
         /// </summary>

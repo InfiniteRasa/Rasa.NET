@@ -49,7 +49,10 @@ namespace Rasa.Test.Missions.Plateau
             // Ashen set 19 (usabledata.lookup, 1.16.5.0): the first entry None.
             [8044] = 1,
             // Ashen set 20 (usabledata.lookup, 1.16.5.0): the first entry None.
-            [26423] = 1
+            [26423] = 1,
+            // Thunderhead set 2, 1225's female Brann corpse: usabledata.lookup[24886] = (None, None, None, None, None) (1.16.5.0,
+            // read 2026-11-15 with pyo24), so 1 (client/augmentations/usable.py, Usable.__init__).
+            [24886] = 1
         };
 
         [TestMethod]

@@ -261,6 +261,43 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
+        /// To-fix row 1 (real client, 2026-11-15): the set 1 play sheet's old legs that stopped the real client are refused by the
+        /// client-floor check (AshenFixBTests.RefusedSlopes, fix A): (684, 56) to (808, 92) over the rock ridge (stop at (753.3,
+        /// 363.5, 76.3)), and (812, 116) to (772, 252) through the slope (stop at (774.9, 401.8, 230.6)). Ligo Thunderhead's
+        /// geometry is known as the map of the three Thunderhead entries, each stop stands in one, and the legs that replaced
+        /// the old ones pass.
+        /// </summary>
+        [TestMethod]
+        public void TheRealClientsStopsOnTheWayToE104AreRefused()
+        {
+            var dataDir = F.ClientData();
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", AshenFixBTests.Thunderhead), meshes, 1);
+            Assert.AreEqual(AshenFixBTests.Thunderhead, AshenFixBTests.SlopeMapOf(geometry), "the walks' geometry is Ligo Thunderhead");
+            Assert.AreEqual(3, AshenFixBTests.RefusedSlopes.Count(entry => entry.Map == AshenFixBTests.Thunderhead), "Ligo Thunderhead's refused slopes");
+
+            var stops = new[]
+            {
+                ("the ridge leg (684, 56) to (808, 92)", new[] { V(684, 354.93, 56), V(808, 389.18, 92) }, V(753.3, 363.5, 76.3)),
+                ("the slope leg (812, 116) to (772, 252)", new[] { V(812, 395, 116), V(772, 403.2, 252) }, V(774.9, 401.8, 230.6))
+            };
+            foreach (var (name, line, stop) in stops)
+            {
+                var why = AshenFixBTests.ClientFloorLine(geometry, line, line[^1], null, HalfWidth);
+                StringAssert.Contains(why ?? "", "the real client does not climb it", $"{name}: {why}");
+                Assert.IsNotNull(AshenFixBTests.RefusedSlopeAt(AshenFixBTests.Thunderhead, stop), $"{name}: the real client's stop at {stop} in an entry");
+            }
+
+            // The legs that replaced them (fix A: round the ridge by (760, 90) and (780, 85); through by (770, 234) and (769, 242)).
+            var corners = Places.Single(place => place.Label == "Jacobs to Howry").Corners;
+            var from = Array.FindIndex(corners, at => at.X == 684 && at.Z == 56);
+            var to = Array.FindIndex(corners, at => at.X == 772 && at.Z == 252);
+            Assert.IsTrue(from >= 0 && to > from, "fix A's legs in the play sheet");
+            var now = corners[from..(to + 1)];
+            Assert.IsNull(AshenFixBTests.ClientFloorLine(geometry, now, now[^1], null, HalfWidth), "fix A's legs from (684, 56) to (772, 252) pass");
+        }
+
+        /// <summary>
         /// Spawn reach (AshenSpawnReach, fix K/M): where each hostile pool's creatures can stand on Ligo Thunderhead, drawn as its
         /// spawns draw. The set's NPCs and monitors keep AshenSpawnReach.Clearance (AggroRange and 2 m, 3D) from every pool's
         /// ground; each play-sheet walk but the travel route from the base keeps it from every pool's ground but its own.
