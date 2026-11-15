@@ -721,8 +721,10 @@ namespace Rasa.Test.Missions.Wilderness
             foreach (var row in wilderness.Concat(plateau).Concat(pools).Concat(crucible)
                 .Concat(ashen.Where(row => Rasa.Test.Missions.Ashen.AshenMissionTests.NamedMarker(row.MissionId, row.ObjectiveId) == null))
                 .Concat(marshes.Where(row => Rasa.Test.Missions.Marshes.MarshesMissionTests.NamedMarker(row.MissionId, row.ObjectiveId) == null))
-                // Ligo Thunderhead's too, but Spy On Something's four monitors 262-265 "Surveillance Monitor 'L'" .. "'O'".
-                .Concat(thunderhead.Where(row => row.MissionId != 1562 || row.ObjectiveId == 2)))
+                // Ligo Thunderhead's too, but Spy On Something's four monitors 262-265 "Surveillance Monitor 'L'" .. "'O'", Tracking
+                // Anklets' 148 "Dead Brann Soldier" and Scientific Salvage's 388 "Downed Dropship".
+                .Concat(thunderhead.Where(row => (row.MissionId != 1562 || row.ObjectiveId == 2) &&
+                    (row.MissionId, row.ObjectiveId) is not (1225, 1) and not (1884, 2))))
                 Assert.IsTrue(row.IndicatorId > Rasa.Structures.MissionIndicator.UnnamedFrom,
                     $"mission {row.MissionId} objective {row.ObjectiveId} indicator {row.IndicatorId}");
 

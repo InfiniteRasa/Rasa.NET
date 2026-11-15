@@ -381,7 +381,7 @@ namespace Rasa.Test.Missions.Thunderhead
             harness.Client.Player.Missions[mission].Objectives[objective].Counters.GetValueOrDefault(0U);
 
         /// <summary>The player kills a <paramref name="kind"/>; the squad credit is delivered to <paramref name="member"/> too.</summary>
-        private static void KillAndDeliver(WildernessRuntimeTestHarness harness, MapChannel map, uint kind, Client member)
+        internal static void KillAndDeliver(WildernessRuntimeTestHarness harness, MapChannel map, uint kind, Client member)
         {
             var at = member.Player.Position;
             Kill(harness, map, kind);
@@ -396,7 +396,7 @@ namespace Rasa.Test.Missions.Thunderhead
         /// A second member of the player's squad on Ligo Thunderhead (as AshenIndraFacilityTests.SquadMate): alive, with
         /// <c>done</c> in its history, on <c>mission</c> taken from <c>giver</c>. Disposed: out of the squad and off the map.
         /// </summary>
-        private sealed class SquadMate : IDisposable
+        internal sealed class SquadMate : IDisposable
         {
             private readonly WildernessRuntimeTestHarness _harness;
             private readonly MapChannel _map;

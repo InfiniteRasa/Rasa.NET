@@ -25,6 +25,9 @@ namespace Rasa.Test.Missions.Thunderhead
 {
     using N = ThunderheadSubstationNpcsV1;
     using Spy = ThunderheadSpyOnSomethingV1;
+    using VC = ThunderheadViddiaNpcsV1;
+    using Anklets = ThunderheadTrackingAnkletsV1;
+    using Salvage = ThunderheadScientificSalvageV1;
     using F = MarshesClientFloorTests;
 
     /// <summary>
@@ -44,13 +47,34 @@ namespace Rasa.Test.Missions.Thunderhead
         private const float HalfWidth = 0.5f;
         private const float HostileClearance = 30;
 
-        private static readonly uint[] Friends = { N.Jacobs, N.Howry, N.Dempster, N.MacGruber };
+        private static readonly uint[] Friends = { N.Jacobs, N.Howry, N.Dempster, N.MacGruber, VC.Yrun, VC.Irial, VC.Swona, VC.Cisra };
+
+        /// <summary>The set's new hostile and friendly pools (sets 1 and 2).</summary>
+        private static readonly uint[] SetPools = N.Pools.Concat(VC.Pools).ToArray();
+
+        /// <summary>The set's objects on the ground: 1562's monitors, 1225's bodies, 1884's black box.</summary>
+        private static IEnumerable<(string Label, Vector3 At)> Objects() =>
+            Spy.Discs.Select(disc => ($"monitor {disc.Letter}", new Vector3(disc.At.X, disc.At.Y, disc.At.Z)))
+                .Concat(Anklets.CorpsesAt.Select((at, index) => ($"body {index + 1}", new Vector3(at.X, at.Y, at.Z))))
+                .Append(("the black box", new Vector3(Salvage.GiverAt.X, Salvage.GiverAt.Y, Salvage.GiverAt.Z)));
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
 
         internal static readonly Vector3 Entrance = V(906, 448.4, 480.3);   // E-104's door to the valley (the probe of 2026-11-15)
         /// <summary>The valley end of the navmesh's line through E-104's door (fix A, row 1 b): the valley's walks start and end here.</summary>
         internal static readonly Vector3 DoorLine = V(856, 447.4, 482);
+
+        /// <summary>The Viddia hospital 172 (World DB).</summary>
+        internal static readonly Vector3 ViddiaHospital = V(0.25381, 337.2181, -437.22839);
+
+        /// <summary>The hospital east out of the camp and along the base road to (568, -424) (ScratchFlood A*, 2026-11-15).</summary>
+        internal static readonly Vector3[] ViddiaToBaseRoad =
+        {
+            V(0.25381, 337.2181, -437.22839), V(-6, 337.2, -434), V(-8, 337.2, -436), V(-10, 337.29, -444), V(-10, 337.57, -446), V(-4, 337.24, -450),
+            V(8, 337.24, -448), V(12, 337.2, -446), V(24, 338.6, -446), V(40, 339.26, -440), V(36, 337.29, -420), V(40, 337.69, -416), V(92, 340.88, -428),
+            V(117, 346.05, -451.6), V(124, 345.38, -444), V(272, 373.44, -432), V(400, 366.05, -454), V(408, 356.46, -440), V(500, 345.74, -440),
+            V(544, 343.64, -408), V(568, 343.33, -424)
+        };
         internal static readonly Vector3 AshenDoor = V(874.6, 427.16, 670.1);  // map link 86's arrival, to Ashen Desert
 
         /// <summary>
@@ -79,6 +103,38 @@ namespace Rasa.Test.Missions.Thunderhead
             // Fix A (row 1 a): the walk ends at (645, 525), 15 m east of Juroaz; (674, 524) was 44.5 m from him.
             ("the door line to Juroaz", new[] { DoorLine, V(822, 434.93, 490), V(834, 431.04, 500), V(754, 420.95, 520), V(674, 407.46, 524), V(645, 405.12, 525) }, true, Thrax.Append(N.JuroazPool).ToArray()),
             ("the door line to the Ashen door", new[] { DoorLine, V(874, 444, 516), V(888, 432.39, 582), V(884, 428.75, 586), V(878, 427.89, 660), AshenDoor }, true, Array.Empty<uint>()),
+            // Set 2, the Viddia Syndicate Camp (ScratchFlood A*, 2026-11-15). The camp's waypoint 88 is never gained (class 0,
+            // upstream C38, real client): the walks start at its hospital 172, where a player comes back, or at Jacobs.
+            ("the Viddia hospital to Irial", new[] { ViddiaHospital, V(-6, 337.2, -434), V(-2, 337.42, -432), V(1.9, 337.46, -428.4) }, true, Array.Empty<uint>()),
+            ("the Viddia hospital to Yrun", new[] { ViddiaHospital, V(-8, 337.2, -434), V(-6, 337.22, -426) }, true, Array.Empty<uint>()),
+            ("Irial to body 1", new[] { V(1.9, 337.46, -428.4), V(-18, 337.2, -444), V(-38, 337, -444), V(-70, 339.5, -430) }, true, Array.Empty<uint>()),
+            ("body 1 to 2", new[] { V(-70, 339.5, -430), V(-70, 339.45, -460) }, true, Array.Empty<uint>()),
+            ("body 2 to 3", new[] { V(-70, 339.45, -460), V(-92, 342.54, -470), V(-100, 343.28, -470) }, true, Array.Empty<uint>()),
+            ("body 3 to 4", new[] { V(-100, 343.28, -470), V(-110, 341.88, -440) }, true, Array.Empty<uint>()),
+            ("body 4 to 5", new[] { V(-110, 341.88, -440), V(-140, 338.39, -430) }, true, Array.Empty<uint>()),
+            ("body 5 to 6", new[] { V(-140, 338.39, -430), V(-144, 339.42, -412), V(-150, 339.42, -404), V(-150, 339.5, -400) }, true, Array.Empty<uint>()),
+            // 6 and back: from 6 to 7 a rock stands at knee height by (-154, -399).
+            ("body 5 to 7", new[] { V(-140, 338.39, -430), V(-180, 340.39, -430) }, true, Array.Empty<uint>()),
+            ("body 7 to 9", new[] { V(-180, 340.39, -430), V(-160, 339.04, -450) }, true, Array.Empty<uint>()),
+            ("body 9 to 8", new[] { V(-160, 339.04, -450), V(-174, 339.26, -446), V(-176, 339.6, -450), V(-176, 339.86, -454), V(-170, 339.4, -470) }, true, Array.Empty<uint>()),
+            ("body 8 to 10", new[] { V(-170, 339.4, -470), V(-178, 340.04, -450), V(-156, 339.09, -436), V(-144, 338.2, -434), V(-114, 342.7, -448), V(-110, 342.55, -454), V(-110, 344.99, -510) }, true, Array.Empty<uint>()),
+            ("body 10 to Irial", new[] { V(-110, 344.99, -510), V(-96, 343.39, -494), V(-68, 341.12, -486), V(-36, 337.13, -458), V(-30, 337.37, -458), V(-6, 337.2, -434), V(-2, 337.42, -432), V(1.9, 337.46, -428.4) }, true, Array.Empty<uint>()),
+            ("the Viddia hospital to the black box", ViddiaToBaseRoad.Concat(new[] { V(556, 345.62, -404), V(548, 343.14, -364), V(560, 348.11, -312), V(584, 353.43, -152), V(572, 345.29, -95) }).ToArray(), true, new[] { VC.GrundranPool }),
+            ("the black box to Grundran", new[] { V(572, 345.29, -95), V(535, 337.46, -95) }, true, new[] { VC.GrundranPool }),
+            // A travel route, one way (1898: Jacobs sends the player to Swona): the base road west, by (400, 366, -454) and the gully
+            // at (117, 345.6, -451.6) (real client: the base to Viddia walk stuck on the ridge at (125.7, 352.5, -463.2)).
+            ("Jacobs to the Viddia hospital", new[] { V(700, 339.27, -475), V(708, 339.25, -484), V(704, 339.2, -492), V(688, 339.26, -508), V(640, 340.62, -492) }
+                .Concat(ViddiaToBaseRoad.Reverse()).ToArray(), false, null),
+            // A travel route, one way (1898: Swona sends the player to Cisra): west to the Larai tower's foot and onto lift 576.
+            ("the Viddia hospital to the Larai lift", new[]
+            {
+                ViddiaHospital, V(-6, 337.2, -434), V(-18, 337.2, -444), V(-38, 337, -444), V(-70, 339.5, -430), V(-156, 339.12, -428), V(-268, 337.13, -356),
+                V(-308, 335.18, -296), V(-372, 343.55, -296), V(-392, 356.47, -308), V(-396, 360.8, -296), V(-404, 358.11, -288), V(-436, 364.94, -292),
+                V(-484, 368.1, -304), V(-532, 365.52, -296), V(-532, 365.54, -248), V(-528, 366.22, -228), V(-536, 366.45, -216), V(-536, 367.2, -210),
+                V(-536.0039, 367, -202.75781)
+            }, false, null),
+            // From the edge of lift 847's pad: the pad is an object (class 29648), the map's deck has a hole under it.
+            ("the Larai deck to Cisra", new[] { V(-534.7, 380.45, -200.7), V(-533.9, 380.45, -199.4) }, true, Array.Empty<uint>()),
             ("Jacobs to Howry", new[]
             {
                 // Fix A (to-fix row 1, real client 2026-11-15): round the rock ridge by (760, 90) and (780, 85), through the slope
@@ -106,7 +162,7 @@ namespace Rasa.Test.Missions.Thunderhead
             var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
             var hostiles = HostilePools(harness);
             Assert.IsGreaterThan(20, hostiles.Count, "Ligo Thunderhead's hostile pools");
-            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).All(pool => hostiles.Any(row => row.Id == pool)), "Juroaz's and the Thrax pools among them");
+            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).Append(VC.GrundranPool).All(pool => hostiles.Any(row => row.Id == pool)), "Juroaz's, the Thrax and Grundran's pools among them");
             foreach (var id in Friends)
             {
                 var npc = SpawnPoolManager.Instance.LoadedSpawnPools.Values.Single(pool => pool.DbId == id);
@@ -138,12 +194,12 @@ namespace Rasa.Test.Missions.Thunderhead
             var dataDir = F.ClientData();
             using var harness = WildernessRuntimeTestHarness.Create();
             var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
-            var places = Friends.Select(id => ($"pool {id}", V(N.At(id).X, N.At(id).Y, N.At(id).Z), F.Walkable, F.MaxOver))
-                .Concat(Spy.Discs.Select(disc => ($"monitor {disc.Letter}", new Vector3(disc.At.X, disc.At.Y, disc.At.Z), F.NotVertical, F.MaxOver)))
+            var places = Friends.Select(id => ($"pool {id}", V(VC.At(id).X, VC.At(id).Y, VC.At(id).Z), F.Walkable, F.MaxOver))
+                .Concat(Objects().Select(item => (item.Label, item.At, F.NotVertical, F.MaxOver)))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == ThunderheadMissionDataV1.Revision && entry.MissionId != 1566).AsEnumerable()
                     .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
                 .ToList();
-            Assert.HasCount(Friends.Length + Spy.Discs.Length + ThunderheadMissionTests.Indicators - 1, places);
+            Assert.HasCount(Friends.Length + Objects().Count() + ThunderheadMissionTests.Indicators - 1, places);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
             var (floors, ceilings) = F.Surfaces(geometry, places.Select(place => (place.Item2, place.Item3)).ToList());
@@ -196,7 +252,7 @@ namespace Rasa.Test.Missions.Thunderhead
                 }
                 // A travel route (own null) passes upstream's camps but keeps HostileClearance from the set's own new pools (fix A,
                 // to-fix row 2: 1560's way ran past 1564's pool 800003).
-                var others = own != null ? hostile.Where(row => !own.Contains(row.Id)).ToList() : hostile.Where(row => N.Pools.Contains(row.Id)).ToList();
+                var others = own != null ? hostile.Where(row => !own.Contains(row.Id)).ToList() : hostile.Where(row => SetPools.Contains(row.Id)).ToList();
                 if (AshenWhiteOasisTests.Clearance(corners.ToList(), others) is { } close)
                     failures.Add(FormattableString.Invariant($"{label}: {close.Gap:0.0} m outside hostile pool {close.Pool}'s circle at ({close.At.X:0.0}, {close.At.Y:0.0})"));
             }
@@ -216,10 +272,10 @@ namespace Rasa.Test.Missions.Thunderhead
             var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
             var hostile = HostilePools(harness).Select(row => row.Id).ToHashSet();
             var ground = AshenSpawnReach.Ground(thunderhead, hostile);
-            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).All(ground.ContainsKey), "the set's hostile pools are drawn");
+            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).Append(VC.GrundranPool).All(ground.ContainsKey), "the set's hostile pools are drawn");
             var failures = new List<string>();
-            var places = Friends.Select(id => ($"pool {id}", V(N.At(id).X, N.At(id).Y, N.At(id).Z)))
-                .Concat(Spy.Discs.Select(disc => ($"monitor {disc.Letter}", new Vector3(disc.At.X, disc.At.Y, disc.At.Z))));
+            var places = Friends.Select(id => ($"pool {id}", V(VC.At(id).X, VC.At(id).Y, VC.At(id).Z)))
+                .Concat(Objects());
             foreach (var (label, at) in places)
                 foreach (var (pool, near, _) in AshenSpawnReach.Reach(new[] { at }, ground).Where(entry => entry.Near < AshenSpawnReach.Clearance))
                     failures.Add(FormattableString.Invariant($"{label}: {near:0.0} m from pool {pool}'s ground"));

@@ -1,6 +1,6 @@
 # Ligo Thunderhead missions: sources (cross-reference)
 
-The 5 missions of the Ligo Thunderhead quest PR, taken from the full mission cross-reference of the 1.16.5.0
+The 9 missions of the Ligo Thunderhead quest PR, taken from the full mission cross-reference of the 1.16.5.0
 client. For each mission: the client text and objectives, the sources found (TaRapedia, TR MMO DB, Ellatha,
 Ten Ton Hammer, archived fan and official pages, patch notes) and a rebuild summary with the source of each
 value. Values without a source are marked ESTIMATE. "This PR" rows (where present) show the data this PR adds.
@@ -9,9 +9,46 @@ Playtest status and the deviations from the original game: `docs/thunderhead-pla
 
 | Zone | Missions |
 | --- | ---: |
-| Thunderhead | 5 |
+| Thunderhead | 9 |
 
 ## Thunderhead
+
+### 1225 — Tracking Anklets
+
+
+- **Rebuild summary:**
+  - level ESTIMATE from zone: the Thunderhead zone level range is 42-44 — source: [Ellatha map: Thunderhead](https://www.ellatha.com/tr/mapsview.asp?key=Ligo+Thunderhead) (a zone range, not this mission's own level)
+  - reward: 100000 XP; 6450 credits — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Tracking_Anklets)
+  - drops / mission items: not found (not critical, or not a collect mission)
+  - location: zone Thunderhead only
+- **Client:** Collect Tracking Anklets for Scientist Irial in Thunderhead
+  - objectives (client): Collect Tracking Anklets — Scientist Irial wants you to use the Anklet Tracker to collect the tracking devices from the bodies of dead Brann Soldiers.
+- **TaRapedia** [Tracking Anklets](https://tabularasa.fandom.com/wiki/Tracking_Anklets): giver: Scientist Irial; at: Viddia Camp; zone: Thunderhead; requires: Help You to Help Us; follow-up: Bait and Destroy; XP: 100000; credits: 6450; reward from: Scientist Irial
+  - overview: Objectives: • Collect 10 Tracking Anklets
+  - objectives: • Collect 10 Tracking Anklets
+- **TaRapedia mission list** [Viddia Camp mission list](https://tabularasa.fandom.com/wiki/Viddia_Camp_mission_list): zone Thunderhead, area Viddia Camp, given by Scientist Irial
+
+- **Chain** (explicit prerequisite links): Help You to Help Us chain (5 missions), step 2
+  - Requires: Help You to Help Us (id 1226) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Help_You_to_Help_Us), [TaRapedia](https://tabularasa.fandom.com/wiki/Tracking_Anklets)
+  - Leads to: Bait and Destroy (id 1227) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Bait_and_Destroy), [TaRapedia](https://tabularasa.fandom.com/wiki/Tracking_Anklets)
+
+### 1226 — Help You to Help Us
+
+
+- **Rebuild summary:**
+  - level ESTIMATE from zone: the Thunderhead zone level range is 42-44 — source: [Ellatha map: Thunderhead](https://www.ellatha.com/tr/mapsview.asp?key=Ligo+Thunderhead) (a zone range, not this mission's own level)
+  - reward: 50000 XP; 4300 credits; Class VIII EMP Bomb x2; Class VIII Incendiary Grenade x4; Class VIII Armor Charger x2; Class VIII EMP Grenade x4 — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Help_You_to_Help_Us)
+  - drops / mission items: not found (not critical, or not a collect mission)
+  - location: zone Thunderhead only
+- **Client:** Speak with Scientist Irial
+  - objectives (client): Speak with Scientist Irial — Speak with Scientist Irial located within the Vidia Syndicate Oupost in Ligo Thunderhead
+- **TaRapedia** [Help You to Help Us](https://tabularasa.fandom.com/wiki/Help_You_to_Help_Us): giver: Zupa Yrun; at: Viddia Camp; zone: Thunderhead; follow-up: Tracking Anklets; XP: 50000; credits: 4300; items: Class VIII EMP Bomb x2; Class VIII Incendiary Grenade x4; Class VIII Armor Charger x2; Class VIII EMP Grenade x4; reward from: Scientist Irial
+  - overview: Objectives: • Speak with Scientist Irial
+  - objectives: • Speak with Scientist Irial
+- **TaRapedia mission list** [Viddia Camp mission list](https://tabularasa.fandom.com/wiki/Viddia_Camp_mission_list): zone Thunderhead, area Viddia Camp, given by Zupa Yrun
+
+- **Chain** (explicit prerequisite links): Help You to Help Us chain (5 missions), step 1
+  - Leads to: Tracking Anklets (id 1225) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Help_You_to_Help_Us), [TaRapedia](https://tabularasa.fandom.com/wiki/Tracking_Anklets)
 
 ### 1560 — Babysitting
 
@@ -123,4 +160,38 @@ Playtest status and the deviations from the original game: `docs/thunderhead-pla
 - **Chain** (explicit prerequisite links): Babysitting chain (5 missions), step 4
   - Requires: Spy On Something (id 1562) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Get_Out_and_Stay_Out)
   - Requires: Showing Off (id 1565) — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Get_Out_and_Stay_Out), [TaRapedia](https://tabularasa.fandom.com/wiki/Showing_Off)
+
+### 1884 — Scientific Salvage
+
+
+- **Rebuild summary:**
+  - level ESTIMATE from zone: the Thunderhead zone level range is 42-44 — source: [Ellatha map: Thunderhead](https://www.ellatha.com/tr/mapsview.asp?key=Ligo+Thunderhead) (a zone range, not this mission's own level)
+  - reward: not found (not critical)
+  - drops / mission items: not found (not critical, or not a collect mission)
+  - location: zone Thunderhead only
+- **Client:** Sigal Swona from the Viddia Outpost on Thunderhead wants you to destroy the Juggernaut named Grundran near a downed dropship to the north of the outpost. He also wants you to collect the sensor data from the downed dropship and bring it to Scientist Irial at Viddia Outpost.
+  - objectives (client): Kill Grundran — Kill the Juggernaut named Grundran near a downed dropship to the north of Viddia Outpost; Collect Sensor Data — Collect the Sensor Data from the downed dropship north of Viddia Outpost.; Deliver Sensor Data — Deliver the Dropship Sensor Data to Scientis Irial at Viddia Outpost; ItemTracker
+- **Web:** zone: Thunderhead (Ligo, Arieki) - Viddia Camp; giver: Sigal Swona — The fandom Viddia Camp mission list puts this mission under Sigal Swona at Viddia Camp, Thunderhead. The January 2008 patch notes list it as a new mission. Sources: [Viddia Camp mission list - TaRapedia](https://tabularasa.fandom.com/wiki/Viddia_Camp_mission_list), [Tabula Rasa is all patched up (Jan 29 2008 patch notes)](https://www.engadget.com/2008-01-29-tabula-rasa-is-all-patched-up.html)
+- **TaRapedia mission list** [Viddia Camp mission list](https://tabularasa.fandom.com/wiki/Viddia_Camp_mission_list): zone Thunderhead, area Viddia Camp, given by Sigal Swona
+- **PlayTR EU** [eu.rgtr.com:80/en/news_article/patch_notes_and_known_issues_17th_janua …](https://web.archive.org/web/20080122184400/http://eu.rgtr.com:80/en/news_article/patch_notes_and_known_issues_17th_january_2008_test_server): “New mission: Rock and Rumble / New mission: Supply Pass / New mission: Tough Translating / New mission: Scientific Salvage / New mission: Taking the Pills / New mission: Arming the Brann / New mission: Incursion Investigation”
+- **WarCry TR** [tr.warcry.com:80/forums/read/191.53430](https://web.archive.org/web/20080202212646/http://tr.warcry.com:80/forums/read/191.53430): “* New mission: Supply Pass / * New mission: Tough Translating / * New mission: Scientific Salvage / * New mission: Taking the Pills / * New mission: Arming the Brann”
+
+### 1898 — Arming the Brann
+
+
+- **Rebuild summary:**
+  - level ESTIMATE from zone: the Thunderhead zone level range is 42-44 — source: [Ellatha map: Thunderhead](https://www.ellatha.com/tr/mapsview.asp?key=Ligo+Thunderhead) (a zone range, not this mission's own level)
+  - reward: 55,000 XP; 2,200 credits; Class IX Advanced Med Pack x2; Class IX Concussion Grenade x4; Class IX Armor Charger x2; Class IX Fragmentation Grenade x4 — source: [TaRapedia](https://tabularasa.fandom.com/wiki/Arming_the_Brann)
+  - drops / mission items: not found (not critical, or not a collect mission)
+  - location: NPC Captain Jacobs: Thunderhead, Thunderhead Base — source: [TaRapedia NPC](https://tabularasa.fandom.com/wiki/Captain_Jacobs)
+- **Client:** Captain Jacobs wants you do deliver a supply of armaments to the Brann.
+  - objectives (client): Deliver Arms to Viddia — Deliver the Brann Armaments to Sigal Swona at the Viddia Outpost; Deliver Arms to Larai — Deliver the Brann Armaments to Sigal Cisra at the Larai Outpost on Thunderhead; Item Tracker
+- **TaRapedia** [Arming the Brann](https://tabularasa.fandom.com/wiki/Arming_the_Brann): giver: Captain Jacobs; at: Thunderhead Base; zone: Thunderhead; XP: 55,000; credits: 2,200; items: Class IX Advanced Med Pack x2; Class IX Concussion Grenade x4; Class IX Armor Charger x2; Class IX Fragmentation Grenade x4; reward from: Sigal Cisra
+  - overview: Objectives: • Deliver Arms to Viddia. • Deliver Arms to Larai.
+  - objectives: • Deliver Arms to Viddia. • Deliver Arms to Larai.
+- **TaRapedia mission list** [Thunderhead Base mission list](https://tabularasa.fandom.com/wiki/Thunderhead_Base_mission_list): zone Thunderhead, area Thunderhead Base, given by Captain Jacobs
+- **PlayTR EU** [eu.rgtr.com:80/en/news_article/patch_notes_and_known_issues_17th_janua …](https://web.archive.org/web/20080122184400/http://eu.rgtr.com:80/en/news_article/patch_notes_and_known_issues_17th_january_2008_test_server): “New mission: Tough Translating / New mission: Scientific Salvage / New mission: Taking the Pills / New mission: Arming the Brann / New mission: Incursion Investigation / Powers/Abilities: / The skill ‘Training: Tools’ now has the same icon for the pump points as the primary icon.”
+- **RGTR official site** [www.rgtr.com/news/patch_notes/patch_notes_and_known_issues_0.html](https://web.archive.org/web/20081117172617/http://www.rgtr.com/news/patch_notes/patch_notes_and_known_issues_0.html): “New mission: Scientific Salvage / New mission: Taking the Pills / New mission: Arming the Brann / New mission: Incursion Investigation / Reflective Armor tooltip has been changed. RA now reflects all damage types.”
+- **NPCs (TaRapedia NPC pages):**
+  - [Captain Jacobs](https://tabularasa.fandom.com/wiki/Captain_Jacobs): Thunderhead, Thunderhead Base (named as giver/receiver)
 
