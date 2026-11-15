@@ -39,18 +39,21 @@ namespace Rasa.Test.Missions.Thunderhead
         private const string FixA = "20271115000100_Thunderhead_fix_a";
         private const string ViddiaCamp = "20271115000200_Thunderhead_viddia_camp";
         private const string ViddiaChain = "20271115000300_Thunderhead_viddia_chain";
+        private const string Latest = "20271115000400_Thunderhead_base_and_larai";
 
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
         private const uint Yrun = 800006, Grundran = 800007, Irial = 510045, Swona = 510048, Cisra = 510047;
         private const uint Nuren = 800009, Abomination = 800010, Dyro = 510049;
+        private const uint Tonnes = 800012, Hank = 800013, BrimstoneLasher = 800014, VashtarLasher = 800015, Esoobac = 800016, Eiserloh = 510044, Bonree = 510042;
 
-        internal static readonly uint[] MissionIds = { 1560, 1562, 1564, 1565, 1566, 1225, 1226, 1884, 1898, 1227, 1228, 1230, 1233 };
+        internal static readonly uint[] MissionIds = { 1560, 1562, 1564, 1565, 1566, 1225, 1226, 1884, 1898, 1227, 1228, 1230, 1233, 1570, 1571, 1883, 1882, 1573 };
 
         /// <summary>
         /// The markers: 1560's three, 1564's three, 1565's one, 1562's five, 1566's one (on Ashen Desert); 1226's one, 1225's one,
-        /// 1898's two, 1884's three; 1227's one, 1228's three, 1230's one, 1233's five.
+        /// 1898's two, 1884's three; 1227's one, 1228's three, 1230's one, 1233's five; 1570's six, 1571's two, 1883's four, 1882's
+        /// two, 1573's three.
         /// </summary>
-        internal const int Indicators = 3 + 3 + 1 + 5 + 1 + 1 + 1 + 2 + 3 + 1 + 3 + 1 + 5;
+        internal const int Indicators = 3 + 3 + 1 + 5 + 1 + 1 + 1 + 2 + 3 + 1 + 3 + 1 + 5 + 6 + 2 + 4 + 2 + 3;
 
         [TestMethod]
         public void TheMissionsAreEnabledOperationalAndGivenByTheirNpcs()
@@ -62,7 +65,9 @@ namespace Rasa.Test.Missions.Thunderhead
                 // Set 2: TaRapedia's givers; the receivers of 1226, 1898 and 1884 by their turn-in texts (ESTIMATE).
                 (1226, Yrun, Irial), (1225, Irial, Irial), (1898, Jacobs, Cisra), (1884, Swona, Swona),
                 // Set 3: TaRapedia's givers and reward givers; 1233's receiver by its turn-in text (ESTIMATE).
-                (1227, Irial, Irial), (1228, Irial, Yrun), (1230, Yrun, Dyro), (1233, Dyro, Dyro)
+                (1227, Irial, Irial), (1228, Irial, Yrun), (1230, Yrun, Dyro), (1233, Dyro, Dyro),
+                // Set 4: TaRapedia's givers and reward givers; 1883's receiver by its texts (Eiserloh takes the supplies).
+                (1570, Tonnes, Hank), (1571, Hank, Hank), (1883, Jacobs, Eiserloh), (1882, Eiserloh, Eiserloh), (1573, Bonree, Bonree)
             };
             using var harness = WildernessRuntimeTestHarness.Create();
             var enabled = harness.World.MissionContentDefinitionEntries.AsNoTracking()
@@ -173,6 +178,46 @@ namespace Rasa.Test.Missions.Thunderhead
             // Set 3 audit, item 3: each of the client's packages 1378 (Yrun) and 1377 (Nuren) on one NPC only.
             Assert.AreEqual(Yrun, world.NpcPackageEntries.AsNoTracking().Single(row => row.PackageId == 1378).Id, "only Yrun has 1378");
             Assert.AreEqual(Nuren, world.NpcPackageEntries.AsNoTracking().Single(row => row.PackageId == 1377).Id, "only Nuren has 1377");
+
+            // Set 4: Tonnes (creaturenamelanguage 9757) and Hank (9780) copies of Harris' AFS row as Jacobs, packages server-only;
+            // the Lashers copies of the Crucible's 770008 (class 7477, level 40), one row per area; Esoobac (9758) the client's
+            // Lasher boss class 10331, hostile, level 44; Eiserloh keeps upstream's row and the client's 2350 (1882,1 / 1883,1).
+            foreach (var (id, name) in new[] { (Tonnes, 9757U), (Hank, 9780U) })
+            {
+                var npc = world.CreatureEntries.AsNoTracking().Single(row => row.Id == id);
+                Assert.AreEqual((name, 45U, 1U, 3846U, 0U, 0U), (npc.NameId, npc.Level, npc.Faction, npc.ClassId, npc.RunSpeed, npc.WalkSpeed), $"{id}");
+                Assert.AreEqual(id, world.NpcPackageEntries.AsNoTracking().Single(row => row.Id == id).PackageId, $"{id}'s package");
+                var npcStat = world.CreatureStatEntries.AsNoTracking().Single(row => row.Id == id);
+                Assert.AreEqual((4500, 300), (npcStat.Health, npcStat.Armor), $"{id}'s stats");
+                Assert.IsTrue(world.CreatureAppearanceEntries.AsNoTracking().Any(row => row.Id == id), $"{id} has a look");
+            }
+            foreach (var id in new[] { BrimstoneLasher, VashtarLasher })
+            {
+                var lasher = world.CreatureEntries.AsNoTracking().Single(row => row.Id == id);
+                Assert.AreEqual((7477U, 40U, 8470U), (lasher.ClassId, lasher.Level, lasher.MaxHitPoints), $"Lasher {id}");
+                Assert.AreNotEqual(1U, lasher.Faction, $"Lasher {id} is not friendly");
+            }
+            var esoobac = world.CreatureEntries.AsNoTracking().Single(row => row.Id == Esoobac);
+            Assert.AreEqual((9758U, 44U, 10331U, 12000U), (esoobac.NameId, esoobac.Level, esoobac.ClassId, esoobac.MaxHitPoints), "Esoobac");
+            Assert.AreNotEqual(1U, esoobac.Faction, "Esoobac is not friendly");
+            var esoobacStat = world.CreatureStatEntries.AsNoTracking().Single(row => row.Id == Esoobac);
+            Assert.AreEqual((12000, 300), (esoobacStat.Health, esoobacStat.Armor), "Esoobac's stats");
+            Assert.AreEqual(2350U, world.NpcPackageEntries.AsNoTracking().Single(row => row.Id == Eiserloh).PackageId, "Eiserloh's package");
+            Assert.IsFalse(world.NpcPackageEntries.AsNoTracking().Any(row => row.Id == Bonree), "Bonree: no package (upstream)");
+            foreach (var (pool, creature, count, respawn) in new (uint, uint, byte, int)[]
+            {
+                (800012, Tonnes, 1, 20), (800013, Hank, 1, 20), (800017, Esoobac, 1, 3000),
+                (800018, 540029, 3, 1200), (800019, 540029, 3, 1200),
+                (800020, BrimstoneLasher, 3, 1200), (800021, BrimstoneLasher, 3, 1200), (800022, BrimstoneLasher, 3, 1200),
+                (800023, VashtarLasher, 3, 1200), (800024, VashtarLasher, 3, 1200), (800025, VashtarLasher, 3, 1200),
+                (800026, 531098, 3, 1200), (800027, 531099, 3, 1200), (800028, 531098, 3, 1200)
+            })
+            {
+                var row = world.SpawnPoolEntries.AsNoTracking().Single(entry => entry.Id == pool);
+                Assert.AreEqual((Map, creature, count, count, respawn), (row.MapContextId, row.Creature1Id, row.Creature1MinCount, row.Creature1MaxCount, (int)row.RespawnTime), $"pool {pool}");
+            }
+            var tonnesPool = world.SpawnPoolEntries.AsNoTracking().Single(entry => entry.Id == 800012);
+            Assert.IsLessThan(0.01, System.Math.Abs(tonnesPool.PosX - 616) + System.Math.Abs(tonnesPool.PosY - 369.08) + System.Math.Abs(tonnesPool.PosZ + 640), "Tonnes at TaRapedia's (616, 369, -640)");
         }
 
         /// <summary>
@@ -209,7 +254,17 @@ namespace Rasa.Test.Missions.Thunderhead
                     (1, 9822, 9823, null), (2, 9824, 9825, null), (3, 9827, 9828, null), (4, 9830, 9831, null), (5, 18514, 18515, null), (6, 9822, 9823, null),
                     // The set 3 follow-up's hidden 7 (server only, 1's texts): 6 done opens 5.
                     (7, 9822, 9823, null)
-                })
+                }),
+                // Set 4. 1570's 2 (the client's tracker) and its server-only 5 (2's texts) hidden.
+                (1570, 14350, new (uint, uint, uint, uint?)[]
+                {
+                    (1, 14485, 14486, 14487), (2, 14488, 14489, 14490), (3, 14491, 14492, null), (4, 14493, 14494, 14495), (5, 14488, 14489, null)
+                }),
+                (1571, 14355, new (uint, uint, uint, uint?)[] { (1, 14496, 14497, null), (2, 14498, 14499, null) }),
+                // 1883's 3 "Tracker" (19455/19456) and 1882's 2-8 (the client's page counters) are left out.
+                (1883, 19284, new (uint, uint, uint, uint?)[] { (1, 19448, 19449, null), (2, 19452, 19453, 19454) }),
+                (1882, 19233, new (uint, uint, uint, uint?)[] { (1, 19238, 19239, 19240), (9, 19407, 19408, null) }),
+                (1573, 14365, new (uint, uint, uint, uint?)[] { (1, 14645, 14646, null) })
             };
             using var harness = WildernessRuntimeTestHarness.Create();
             foreach (var (mission, title, objectives) in expected)
@@ -233,13 +288,19 @@ namespace Rasa.Test.Missions.Thunderhead
             var talks = harness.World.Set<MissionTriggerEntry>().AsNoTracking()
                 .Where(entry => entry.ContentRevision == Revision && entry.Kind == MissionTriggerKind.Conversation)
                 .AsEnumerable().Select(entry => (entry.MissionId, entry.ObjectiveId, entry.NpcPackageId, entry.PlayerFlagId))
-                .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ToArray();
+                .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ThenBy(entry => entry.PlayerFlagId).ToArray();
+            // Set 4: 1882,1 Eiserloh 2350, each quiz page 836-841 twice (the right and the wrong answers), 842 and 843; 1883,1
+            // Eiserloh 2350 variants 1 and 850.
+            var quiz = Enumerable.Range(836, 6).SelectMany(variant => new (uint, uint, uint?, uint?)[] { (1882, 1, 2350, (uint)variant), (1882, 1, 2350, (uint)variant) })
+                .Concat(new (uint, uint, uint?, uint?)[] { (1882, 1, 2350, 842), (1882, 1, 2350, 843), (1883, 1, 2350, 1), (1883, 1, 2350, 850) });
             CollectionAssert.AreEqual(new (uint, uint, uint?, uint?)[]
             {
                 (1226, 1, 1379, 1), (1228, 3, 1379, 1), (1230, 1, 1380, 1), (1233, 2, 1378, 1), (1233, 3, 1377, 1), (1233, 4, 1379, 1),
-                (1233, 5, 1380, 1), (1560, 1, 1395, 1), (1560, 2, 1393, 1), (1560, 4, 1396, 1), (1566, 1, 1413, 1),
+                (1233, 5, 1380, 1), (1560, 1, 1395, 1), (1560, 2, 1393, 1), (1560, 4, 1396, 1), (1566, 1, 1413, 1)
+            }.Concat(quiz).Concat(new (uint, uint, uint?, uint?)[]
+            {
                 (1884, 3, 1379, 851), (1898, 1, 2354, 1), (1898, 2, 1390, 1)
-            }, talks);
+            }).ToArray(), talks);
 
             // The kills (CreatureKilled, counter 0): 1564 twelve Thrax Soldier Mark VI 531101, 1565 Juroaz once. 1562's monitors:
             // each letter its own scene result of scenario 1, 2 all four (counter 1). 1225's hidden 2: ten bodies' results (counter
@@ -262,6 +323,11 @@ namespace Rasa.Test.Missions.Thunderhead
                 (1562, 1, scene, 1, 1, null), (1562, 2, scene, 1, 1, 4), (1562, 2, scene, 2, 1, 4), (1562, 2, scene, 3, 1, 4), (1562, 2, scene, 4, 1, 4),
                 (1562, 3, scene, 2, 1, null), (1562, 4, scene, 3, 1, null), (1562, 5, scene, 4, 1, null),
                 (1564, 1, killed, 531101, 0, 12), (1565, 1, killed, Juroaz, 0, 1),
+                // Set 4: 1570 eight Flaregashers 540029 and twelve Brimstone Lashers; 1571 the Telemetry Matrix held (26479), 2 the
+                // console's result; 1573 fifteen Male Atta Glands held (26488); 1883 twelve Vashtar Pass Lashers.
+                (1570, 1, killed, 540029, 0, 8), (1570, 4, killed, BrimstoneLasher, 0, 12),
+                (1571, 1, held, 26479, null, 1), (1571, 2, scene, 1, 1, null), (1573, 1, held, 26488, null, 15),
+                (1883, 2, killed, VashtarLasher, 0, 12),
                 (1884, 1, killed, Grundran, 0, 1), (1884, 2, scene, 1, 1, null)
             }).ToArray(), progress);
         }
@@ -281,7 +347,8 @@ namespace Rasa.Test.Missions.Thunderhead
             var kind = MissionPrerequisiteKind.MissionCompleted;
             CollectionAssert.AreEqual(new (uint, MissionPrerequisiteKind, uint?, byte?)[]
             {
-                (1225, kind, 1226, done), (1227, kind, 1225, done), (1228, kind, 1227, done), (1230, kind, 1228, done), (1562, kind, 1560, done), (1564, kind, 1560, done), (1565, kind, 1564, done), (1566, kind, 1562, done), (1566, kind, 1565, done)
+                (1225, kind, 1226, done), (1227, kind, 1225, done), (1228, kind, 1227, done), (1230, kind, 1228, done), (1562, kind, 1560, done), (1564, kind, 1560, done), (1565, kind, 1564, done), (1566, kind, 1562, done), (1566, kind, 1565, done),
+                (1571, kind, 1570, done), (1882, kind, 1883, done)
             }, prerequisites);
             Assert.IsFalse(harness.World.Set<MissionRepeatPolicyEntry>().AsNoTracking().Any(entry => entry.ContentRevision == Revision));
         }
@@ -326,7 +393,16 @@ namespace Rasa.Test.Missions.Thunderhead
                 // 41-45), Leech Gun (LeechGun_Physical 39-43), Cryogenic RPG Launcher (GrenadeLauncher_Ice 40-44).
                 (1227, 100000, 6450, new (uint, uint)[] { (11957, 1), (12129, 1), (45763, 1), (47948, 1) }),
                 // Photonic Shotgun (Shotgun_v1_Laser 42-46), Photonic Blade (Blade_Laser 41-45), Incendiary Staff (Staff_Fire 40-44).
-                (1230, 120000, 6750, new (uint, uint)[] { (11983, 1), (12105, 1), (49496, 1) })
+                (1230, 120000, 6750, new (uint, uint)[] { (11983, 1), (12105, 1), (49496, 1) }),
+                // Set 4, the lowest template of TaRapedia's kind and version in the band of level 42 (ESTIMATE): Graviton V02 Vest,
+                // Mech V04 Legs, Stealth V02 Vest, Bio V04 Vest.
+                (1570, 90000, 6150, new (uint, uint)[] { (24086, 1), (34374, 1), (39340, 1), (46037, 1) }),
+                // Rifle Physical 41-45, Virulent Disperser 42-46, EMP Torqueshell 38-42, Area Repair Tool 40-44 (all Uncommon).
+                (1571, 90000, 6150, new (uint, uint)[] { (11937, 1), (12077, 1), (49596, 1), (119334, 1) }),
+                // Hazmat V01 Legs and Reflective V01 Legs (Common: the version's only), Motor Assist V06 Legs, Mech V04 Vest.
+                (1573, 120000, 6750, new (uint, uint)[] { (12932, 1), (13433, 1), (30628, 1), (34503, 1) }),
+                // Virulent Disperser, Electric Pistol 40-44, EMP Torqueshell, Area Repair Tool.
+                (1882, 90000, 6150, new (uint, uint)[] { (12077, 1), (14534, 1), (49596, 1), (119334, 1) })
             })
             {
                 var reward = harness.World.Set<MissionRewardDefinitionEntry>().AsNoTracking()
@@ -340,8 +416,8 @@ namespace Rasa.Test.Missions.Thunderhead
             var salvage = harness.World.Set<MissionRewardDefinitionEntry>().AsNoTracking().Single(entry => entry.MissionId == 1884 && entry.ContentRevision == Revision);
             Assert.AreEqual((90000U, 6150U, (byte)0), (salvage.Experience, salvage.Credits, salvage.SelectionCount), "1884");
             Assert.IsFalse(harness.World.MissionRewardItemEntries.AsNoTracking().Any(entry => entry.MissionId == 1884 && entry.ContentRevision == Revision), "1884 items");
-            // 1228: TaRapedia's XP and credits, no items; 1233: no source (ESTIMATE: Bait and Destroy's), no items.
-            foreach (var (mission, experience, credits) in new (uint, uint, uint)[] { (1228, 240000, 9000), (1233, 100000, 6450) })
+            // 1228: TaRapedia's XP and credits, no items; 1233: no source (ESTIMATE: Bait and Destroy's), no items; 1883: no source (as 1884).
+            foreach (var (mission, experience, credits) in new (uint, uint, uint)[] { (1228, 240000, 9000), (1233, 100000, 6450), (1883, 90000, 6150) })
             {
                 var reward = harness.World.Set<MissionRewardDefinitionEntry>().AsNoTracking().Single(entry => entry.MissionId == mission && entry.ContentRevision == Revision);
                 Assert.AreEqual((experience, credits, (byte)0), (reward.Experience, reward.Credits, reward.SelectionCount), $"{mission}");
@@ -362,7 +438,7 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.HasCount(Indicators, indicators);
             var catalog = new MissionContentCatalog(harness, new Dictionary<uint, Mission>(), null);
             catalog.Load();
-            var named = new Dictionary<(uint, uint), uint> { [(1562, 1)] = 262, [(1562, 3)] = 263, [(1562, 4)] = 264, [(1562, 5)] = 265, [(1225, 1)] = 148, [(1884, 2)] = 388, [(1228, 1)] = 149 };
+            var named = new Dictionary<(uint, uint), uint> { [(1562, 1)] = 262, [(1562, 3)] = 263, [(1562, 4)] = 264, [(1562, 5)] = 265, [(1225, 1)] = 148, [(1884, 2)] = 388, [(1228, 1)] = 149, [(1570, 3)] = 268, [(1571, 2)] = 321, [(1882, 9)] = 384 };
             foreach (var row in indicators)
             {
                 Assert.AreEqual(row.MissionId == 1566 ? Ashen : Map, MissionMarkerProjection.ResolveMap(catalog, row.MissionId, row.ObjectiveId,
@@ -375,9 +451,10 @@ namespace Rasa.Test.Missions.Thunderhead
             var marked = indicators.Select(row => (row.MissionId, row.ObjectiveId)).ToHashSet();
             var objectives = harness.World.MissionObjectiveDefinitionEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision)
                 .AsEnumerable().Select(entry => (entry.MissionId, entry.ObjectiveId)).ToArray();
-            Assert.HasCount(3 + 1 + 1 + 5 + 1 + 1 + 2 + 2 + 3 + 1 + 3 + 3 + 7, objectives, "the objectives are read");
-            // Not marked: the hidden ones (1225's 2, 1230's 2 and 3, 1233's 6 and 7).
-            var missing = objectives.Where(key => !marked.Contains(key) && key is not (1225, 2) and not (1230, 2) and not (1230, 3) and not (1233, 6) and not (1233, 7)).ToArray();
+            Assert.HasCount(3 + 1 + 1 + 5 + 1 + 1 + 2 + 2 + 3 + 1 + 3 + 3 + 7 + 5 + 2 + 2 + 2 + 1, objectives, "the objectives are read");
+            // Not marked: the hidden ones (1225's 2, 1230's 2 and 3, 1233's 6 and 7, 1570's 2 and 5).
+            var missing = objectives.Where(key => !marked.Contains(key) && key is not (1225, 2) and not (1230, 2) and not (1230, 3) and not (1233, 6) and not (1233, 7)
+                and not (1570, 2) and not (1570, 5)).ToArray();
             Assert.IsEmpty(missing, string.Join(", ", missing));
         }
 
@@ -393,7 +470,7 @@ namespace Rasa.Test.Missions.Thunderhead
         {
             using var harness = WildernessRuntimeTestHarness.Create();
             var scenes = Scenes(harness);
-            CollectionAssert.AreEquivalent(new uint[] { 1560, 1562, 1564, 1565, 1566, 1225, 1884, 1898, 1227, 1228, 1230, 1233 },
+            CollectionAssert.AreEquivalent(new uint[] { 1560, 1562, 1564, 1565, 1566, 1225, 1884, 1898, 1227, 1228, 1230, 1233, 1570, 1571, 1883, 1882, 1573 },
                 scenes.Select(scene => scene.MissionId).ToArray(), "the scenes (1564 and 1565: fix A's squad credit; 1226 none)");
             // 1566's scene holds only its marker's map: Karter's marker on Ashen Desert (ThunderheadMissionDataV1.Enable).
             var report = scenes.Single(entry => entry.MissionId == 1566).Scene;
@@ -443,7 +520,8 @@ namespace Rasa.Test.Missions.Thunderhead
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).AsEnumerable().Select(entry => entry.Comment))
                 .ToArray();
             // The set 3 follow-up: 1233's five scenarios (2 texts each) and four steps out, its objective 7 in.
-            Assert.HasCount(2 * (3 + 8) + (4 + 10 + 1 + 1 + 3 + 4) + (11 + 8 + 13) + 13 + Indicators - 2 * 5 - 4 + 1, texts, "the texts are read");
+            // Set 4: 1571's scenario (2 texts) and its step, twelve objectives, five missions.
+            Assert.HasCount(2 * (3 + 8) + (4 + 10 + 1 + 1 + 3 + 4) + (11 + 8 + 13) + 13 + Indicators - 2 * 5 - 4 + 1 + 2 * 1 + 1 + 12 + 5, texts, "the texts are read");
             foreach (var text in texts)
                 Assert.IsLessThanOrEqualTo(64, text?.Length ?? 0, text);
         }
@@ -468,7 +546,7 @@ namespace Rasa.Test.Missions.Thunderhead
                 (int)world.NpcPackageEntries.AsNoTracking().Single(row => row.Id == Karter).PackageId);
             var appearances = Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id IN (800000, 800001)");
             Assert.IsGreaterThan(0, appearances);
-            var up = (2, 2, 1, 9, Indicators, 13, 1413);
+            var up = (2, 2, 1, 23, Indicators, 18, 1413);
             Assert.AreEqual(up, All());
 
             world.GetService<IMigrator>().Migrate(Rasa.Test.Missions.Crucible.CrucibleMissionTests.Previous(world, Substation));
@@ -480,7 +558,7 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.IsTrue(world.MissionContentDefinitionEntries.Any(entry => entry.MissionId == AshenEyesOnTheGroundV1.MissionId &&
                 entry.ContentRevision == AshenMissionDataV1.Revision), "the Ashen missions stay");
 
-            world.GetService<IMigrator>().Migrate(ViddiaChain);
+            world.GetService<IMigrator>().Migrate(Latest);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(appearances, Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id IN (800000, 800001)"));
@@ -506,7 +584,7 @@ namespace Rasa.Test.Missions.Thunderhead
             var loaded = harness.Manager.LoadedMissions;
             foreach (var id in MissionIds)
                 foreach (var objective in loaded[id].Objectives.Values)
-                    Assert.AreEqual(id is 1564 or 1565 or 1884 && objective.ObjectiveId == 1 ? Rasa.Missions.Runtime.MissionCreditMode.NearbyParty : Rasa.Missions.Runtime.MissionCreditMode.Personal,
+                    Assert.AreEqual(id is 1564 or 1565 or 1884 && objective.ObjectiveId == 1 || id == 1570 && objective.ObjectiveId is 1 or 4 || id == 1883 && objective.ObjectiveId == 2 ? Rasa.Missions.Runtime.MissionCreditMode.NearbyParty : Rasa.Missions.Runtime.MissionCreditMode.Personal,
                         objective.CreditPolicy.Mode, $"{id}.{objective.ObjectiveId}");
             Assert.AreEqual(200f, loaded[1564].Objectives[1].CreditPolicy.Radius);
             var salvage = scenes.Single(entry => entry.MissionId == 1884).Scene.Credit.Single();
@@ -614,7 +692,7 @@ namespace Rasa.Test.Missions.Thunderhead
                 Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id IN (800006, 800007, 800008)"),
                 Count("SELECT COUNT(*) AS Value FROM mission_content_definition WHERE content_revision = 'thunderhead_1_16_5' AND mission_id IN (1225, 1226, 1884, 1898)"),
                 Count("SELECT COUNT(*) AS Value FROM mission_content_definition WHERE content_revision = 'thunderhead_1_16_5'"));
-            var up = (2, 5, 1, 1, 2, 4, 13);
+            var up = (2, 5, 1, 1, 2, 4, 18);
             Assert.AreEqual(up, All());
             world.GetService<IMigrator>().Migrate(FixA);
             world.ChangeTracker.Clear();
@@ -622,7 +700,7 @@ namespace Rasa.Test.Missions.Thunderhead
             foreach (var table in new[] { "mission_evidence", "mission_reward_item", "mission_objective_definition", "mission_trigger", "mission_scene_binding", "mission_prerequisite", "mission_indicator", "mission_scenario" })
                 Assert.AreEqual(0, Count($"SELECT COUNT(*) AS Value FROM {table} WHERE content_revision = 'thunderhead_1_16_5' AND mission_id IN (1225, 1226, 1884, 1898)"), table);
             Assert.AreEqual(3, Count("SELECT COUNT(*) AS Value FROM creature WHERE id IN (510045, 510047, 510048)"), "Irial, Cisra and Swona stay");
-            world.GetService<IMigrator>().Migrate(ViddiaChain);
+            world.GetService<IMigrator>().Migrate(Latest);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
         }
@@ -712,7 +790,7 @@ namespace Rasa.Test.Missions.Thunderhead
                 world.NpcPackageEntries.AsNoTracking().Single(row => row.Id == Yrun).PackageId,
                 world.SpawnPoolEntries.AsNoTracking().Where(row => row.Id == Yrun).AsEnumerable()
                     .Select(row => (System.Math.Round(row.PosX, 2), System.Math.Round(row.PosY, 2), System.Math.Round(row.PosZ, 2))).Single());
-            var up = (2, 5, 1, 1, 2, 4, 13, 1378U, (-12.0, 337.25, -428.0));
+            var up = (2, 5, 1, 1, 2, 4, 18, 1378U, (-12.0, 337.25, -428.0));
             Assert.AreEqual(up, All());
             world.GetService<IMigrator>().Migrate(ViddiaCamp);
             world.ChangeTracker.Clear();
@@ -720,7 +798,7 @@ namespace Rasa.Test.Missions.Thunderhead
             foreach (var table in new[] { "mission_evidence", "mission_reward_item", "mission_objective_definition", "mission_trigger", "mission_scene_binding", "mission_prerequisite", "mission_indicator", "mission_scenario", "mission_area" })
                 Assert.AreEqual(0, Count($"SELECT COUNT(*) AS Value FROM {table} WHERE content_revision = 'thunderhead_1_16_5' AND mission_id IN (1227, 1228, 1230, 1233)"), table);
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM creature WHERE id = 510049"), "Dyro stays");
-            world.GetService<IMigrator>().Migrate(ViddiaChain);
+            world.GetService<IMigrator>().Migrate(Latest);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
         }

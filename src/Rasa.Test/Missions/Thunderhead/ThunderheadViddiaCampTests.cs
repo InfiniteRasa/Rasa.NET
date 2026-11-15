@@ -576,7 +576,7 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>Choice <paramref name="choice"/> of the topic (objective, variant <paramref name="flag"/>) at <paramref name="npc"/> (as CrucibleHybridArcTests).</summary>
-        private static void Choose(WildernessRuntimeTestHarness harness, Creature npc, uint mission, uint objective, uint flag, uint choice)
+        internal static void Choose(WildernessRuntimeTestHarness harness, Creature npc, uint mission, uint objective, uint flag, uint choice)
         {
             var npcs = new NpcManager(harness, harness.Manager);
             harness.MoveTo(npc.Position + new Vector3(2, 0, 0));
@@ -590,7 +590,7 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>The choice topics (objective, variant) of <paramref name="mission"/> that <paramref name="npc"/> offers now.</summary>
-        private static (uint, uint)[] Choices(WildernessRuntimeTestHarness harness, Creature npc, uint mission)
+        internal static (uint, uint)[] Choices(WildernessRuntimeTestHarness harness, Creature npc, uint mission)
         {
             harness.MoveTo(npc.Position + new Vector3(2, 0, 0));
             harness.Drain();

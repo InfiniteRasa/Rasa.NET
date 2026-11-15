@@ -31,6 +31,7 @@ namespace Rasa.Test.Missions.Thunderhead
     using Chain = ThunderheadViddiaChainNpcsV1;
     using Core = ThunderheadCoreOfTheProblemV1;
     using F = MarshesClientFloorTests;
+    using B = ThunderheadBaseNpcsV1;
 
     /// <summary>
     /// The Marshes, Crucible and Ashen playtest lessons held for Ligo Thunderhead set 1:
@@ -49,17 +50,26 @@ namespace Rasa.Test.Missions.Thunderhead
         private const float HalfWidth = 0.5f;
         private const float HostileClearance = 30;
 
-        private static readonly uint[] Friends = { N.Jacobs, N.Howry, N.Dempster, N.MacGruber, VC.Yrun, VC.Irial, VC.Swona, VC.Cisra, Chain.Nuren, Chain.Dyro };
+        private static readonly uint[] Friends = { N.Jacobs, N.Howry, N.Dempster, N.MacGruber, VC.Yrun, VC.Irial, VC.Swona, VC.Cisra, Chain.Nuren, Chain.Dyro,
+            B.Tonnes, B.Hank, B.Eiserloh, B.Bonree };
 
-        /// <summary>The set's new hostile and friendly pools (sets 1 and 2).</summary>
-        private static readonly uint[] SetPools = N.Pools.Concat(VC.Pools).Concat(Chain.Pools).ToArray();
+        /// <summary>A friendly NPC's place: set 4's (ThunderheadBaseNpcsV1) or the earlier sets'.</summary>
+        private static Vector3 At(uint pool)
+        {
+            var at = pool is B.Tonnes or B.Hank or B.Eiserloh or B.Bonree ? B.At(pool) : Chain.At(pool);
+            return V(at.X, at.Y, at.Z);
+        }
 
-        /// <summary>The set's objects on the ground: 1562's monitors, 1225's bodies, 1884's black box.</summary>
+        /// <summary>The set's new hostile and friendly pools (sets 1 to 4).</summary>
+        private static readonly uint[] SetPools = N.Pools.Concat(VC.Pools).Concat(Chain.Pools).Concat(B.Pools).ToArray();
+
+        /// <summary>The set's objects on the ground: 1562's monitors, 1225's bodies, 1884's black box, 1228's terminal, 1571's console.</summary>
         private static IEnumerable<(string Label, Vector3 At)> Objects() =>
             Spy.Discs.Select(disc => ($"monitor {disc.Letter}", new Vector3(disc.At.X, disc.At.Y, disc.At.Z)))
                 .Concat(Anklets.CorpsesAt.Select((at, index) => ($"body {index + 1}", new Vector3(at.X, at.Y, at.Z))))
                 .Append(("the black box", new Vector3(Salvage.GiverAt.X, Salvage.GiverAt.Y, Salvage.GiverAt.Z)))
-                .Append(("the Brann terminal", new Vector3(Core.TerminalAt.X, Core.TerminalAt.Y, Core.TerminalAt.Z)));
+                .Append(("the Brann terminal", new Vector3(Core.TerminalAt.X, Core.TerminalAt.Y, Core.TerminalAt.Z)))
+                .Append(("the waypoint console", new Vector3(B.ConsoleAt.X, B.ConsoleAt.Y, B.ConsoleAt.Z)));
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
 
@@ -137,11 +147,13 @@ namespace Rasa.Test.Missions.Thunderhead
                 .Concat(ViddiaToBaseRoad.Reverse()).ToArray(), false, null),
             // A travel route (1898: Swona sends the player to Cisra; 1230: Yrun sends the player to Dyro): west to the Larai tower's
             // foot and onto lift 576 (real client 2026-11-15: lift 576 PASS both ways). Both ways since set 3 (1233: Dyro sends the
-            // player to Viddia). 1230's ambush area is on it at (-268, -356).
+            // player to Viddia). 1230's ambush area is on it at (-268, -356). Set 4 (real client 2026-11-15, 3 of 3): set 3's (-393.2,
+            // -293.7) -> (-398, -289.3) stopped at (-396.8, 359.4, -293.8) on the hump there (now a refused slope); round its foot
+            // by (-395, 354.79, -287) and (-398, 355.7, -284) (ScratchTh4Probe, both ways).
             ("the Viddia hospital to the Larai lift", new[]
             {
                 ViddiaHospital, V(-6, 337.2, -434), V(-18, 337.2, -444), V(-38, 337, -444), V(-70, 339.5, -430), V(-156, 339.12, -428), V(-268, 337.13, -356),
-                V(-308, 335.18, -296), V(-372, 343.55, -296), V(-392, 356.47, -308), V(-393.2, 356.4, -293.67), V(-398, 356.6, -289.27), V(-412.4, 361, -288.87),
+                V(-308, 335.18, -296), V(-372, 343.55, -296), V(-392, 356.47, -308), V(-393.2, 356.4, -293.67), V(-395, 354.79, -287), V(-398, 355.7, -284), V(-412.4, 361, -288.87),
                 V(-419.2, 363.6, -288.87), V(-424.4, 363.8, -289.27), V(-436, 364.94, -292),
                 V(-484, 368.1, -304), V(-532, 365.52, -296), V(-532, 365.54, -248), V(-528, 366.22, -228), V(-536, 366.45, -216), V(-536, 367.2, -210),
                 V(-536.0039, 367, -202.75781)
@@ -158,16 +170,35 @@ namespace Rasa.Test.Missions.Thunderhead
                 ViddiaHospital, V(-6, 337.2, -434), V(-18, 337.2, -444), V(-38, 337, -444), V(-70, 339.5, -430), V(-156, 339.12, -428),
                 V(-277.2, 341, -409.27), V(-284.4, 340.8, -409.27), V(-311.6, 339.4, -415.27), V(-420, 350.68, -450)
             }, true, new[] { Chain.AbominationPool }),
-            // Set 3, 1228: on west and up to the Warden Bot facility (two corners moved off the navmesh's line: a 1.11 m step at
-            // (-536.3, -440.7) and a 1.1 m climb at (-716.7, -471.1)), past upstream's Warden Bot pool 540001 at its door (the client
-            // text's "deep within the Warden Bot controlled territory"; a documented break, docs/thunderhead-playtest.md) and the
-            // Flaregashers 540127 on the rock 26 m over the corridor, into the east corridor to the terminal.
-            ("the Abomination to the Brann terminal", new[]
+            // Set 3, 1228, the way back down only (to-fix row 14, real client 2026-11-15): the climb west of the Abomination works
+            // going down and stops the real client going up (the stops (-514.4, 391.1, -447.3), (-510.5, 386.5, -448.3); now a
+            // refused slope, TheAbominationClimbIsRefusedGoingUp). The walk check had passed it: its 47-51 degree ground is under the
+            // 55 degree rule and each rise under 1.1 m per metre. Two corners off the navmesh's line (a 1.11 m step at (-536.3,
+            // -440.7), a 1.1 m climb at (-716.7, -471.1)); past upstream's Warden Bot pool 540001 at the facility's door (the
+            // client text's "deep within the Warden Bot controlled territory"; a documented break) and the Flaregashers 540127 on
+            // the rock 26 m over the corridor.
+            ("the Brann terminal to the Abomination", new[]
             {
-                V(-420, 350.68, -450), V(-436.4, 353.8, -446.47), V(-507.2, 388.2, -445.27), V(-536, 400, -446), V(-579.2, 419.6, -434.07),
-                V(-595.2, 420.6, -433.67), V(-596, 420.2, -433.67), V(-716, 411.81, -476), V(-745.6, 413, -480.07), V(-783.2, 411.4, -486.47),
-                V(-783.6, 411.4, -494.47), V(-785, 411.45, -552)
-            }, true, new[] { Chain.AbominationPool, Chain.WardenBot, FacilityFlaregashers }),
+                V(-785, 411.45, -552), V(-783.6, 411.4, -494.47), V(-783.2, 411.4, -486.47), V(-745.6, 413, -480.07), V(-716, 411.81, -476),
+                V(-596, 420.2, -433.67), V(-595.2, 420.6, -433.67), V(-579.2, 419.6, -434.07), V(-536, 400, -446), V(-507.2, 388.2, -445.27),
+                V(-436.4, 353.8, -446.47), V(-420, 350.68, -450)
+            }, false, new[] { Chain.AbominationPool, Chain.WardenBot, FacilityFlaregashers }),
+            // 1228 going up (to-fix row 14): from the Larai tower's foot by the tester's route (real client 2026-11-15 16:53, PASS),
+            // the ridge at (-742, -433) passed by (-739, 422.09, -440) and (-745, 422.7, -446) (TheFacilityRidgeStopIsRefused), the
+            // 1.1 m drop at (-745.4, -479.4) by (-743.5, 417.43, -474.2), a knee-high rock at (-541.6, -294.9) by (-540.8, -293.5) and
+            // (-542.5, -296.5). One way (the way back is the slope above). ScratchTh4Probe,
+            // navmesh corners on the client floor, 2026-11-15.
+            ("the Larai foot to the Brann terminal", new[]
+            {
+                V(-532, 365.54, -248), V(-541, 365.84, -253), V(-541.2, 366.4, -289.7), V(-540.8, 366.41, -293.5), V(-542.5, 365.62, -296.5),
+                V(-545.7, 366.58, -298.9), V(-550, 366.2, -295), V(-569.2, 366, -294.1), V(-579.2, 367.2, -287.7), V(-595, 371.41, -285),
+                V(-607.6, 374, -280.9), V(-610.8, 375, -279.7), V(-612.8, 375.2, -278.1), V(-630, 375.39, -256), V(-636.8, 374.2, -244.9),
+                V(-650.8, 374.4, -240.5), V(-656, 374.6, -238.9), V(-672, 379.93, -238), V(-679.2, 383.8, -237.7), V(-684, 385, -237.7),
+                V(-698.4, 382.8, -245.7), V(-709, 388.97, -263), V(-712.4, 394, -268.9), V(-712.8, 394.6, -269.7), V(-714, 397.2, -274.9),
+                V(-722, 410.33, -315), V(-733, 413.8, -370), V(-743, 424.8, -420), V(-739, 422.09, -440), V(-745, 422.7, -446),
+                V(-743, 420.21, -467), V(-743.5, 417.43, -474.2), V(-746, 412.2, -481), V(-783, 411.4, -485), V(-785, 411.4, -538),
+                V(-785, 411.45, -552)
+            }, false, new[] { Chain.WardenBot, FacilityFlaregashers }),
             ("Jacobs to Howry", new[]
             {
                 // Fix A (to-fix row 1, real client 2026-11-15): round the rock ridge by (760, 90) and (780, 85), through the slope
@@ -177,8 +208,97 @@ namespace Rasa.Test.Missions.Thunderhead
                 V(548, 343.14, -364), V(560, 348.11, -312), V(584, 353.43, -152), V(600, 344.13, 0), V(684, 354.93, 56), V(760, 369.3, 90), V(780, 375.3, 85),
                 V(808, 389.18, 92), V(812, 395, 116), V(784, 394.55, 192), V(768, 397.82, 228), V(770, 398.72, 234), V(769, 400.4, 242), V(772, 402.77, 252),
                 V(786, 431.47, 332), V(806, 437.41, 410), V(816, 442.59, 444), DoorLine, V(936, 443.95, 474), V(948, 440.6, 472), V(950, 440.6, 470), V(955.3, 440.6, 455.2)
-            }, false, null)
+            }, false, null),
+            // Set 4 (ScratchTh4Probe: navmesh corners on the client floor, 2026-11-15).
+            // 1570: waypoint 85 west by the base road (Jacobs to Viddia's (568, -424), (544, -408), (500, -440)), then the navmesh's way
+            // up the south-west climb to Tonnes at the Brimstone Cavern's mouth (its own corner (544.8, -411.7) has a knee-high rock).
+            ("waypoint 85 to Tonnes", new[]
+            {
+                V(679.3, 339.2, -521.4), V(643.2, 339.2, -493.3), V(568, 343.33, -424), V(544, 343.64, -408), V(500, 345.74, -440), V(486, 348.4, -456.1), V(484, 350.4, -455.7),
+                V(477.2, 355.8, -453.3), V(475.2, 357.2, -454.1), V(458, 364.4, -470.9), V(452, 364.6, -474.9), V(418.8, 372.2, -493.7), V(417.6, 373, -494.9),
+                V(417.6, 373.4, -496.1), V(418.8, 374.6, -498.9), V(479.2, 375.4, -523.7), V(555.2, 371.4, -582.9), V(561.2, 370.4, -586.9), V(563.2, 370.4, -586.9),
+                V(565.6, 369.6, -586.5), V(594, 368.4, -578.9), V(595.6, 368.4, -578.9), V(598, 368.4, -581.7), V(604.4, 368.8, -598.1), V(616, 369.08, -640)
+            }, true, null),
+            // 1570 / 1571: Tonnes through the cavern's passage and along the lake past the Flaregasher and Lasher pools (the client's
+            // "blocking the passage": the leg's own, with upstream's Silver Barb Ticks 540124 and 540125 on the lake, a documented
+            // break, and upstream's floating Flaregasher pool 540126), round the ABV box at (792, -748) where the real client's walk
+            // stuck for good (scout 2026-11-15, at (794.9, 365.8, -747.5)) onto the ledge at y 369, along it to the ramps and up to
+            // Hank on the walkway by waypoint 87 (its pad is not reached on the client floor). Four legs, each both ways.
+            ("Tonnes to the lake", new[]
+            {
+                V(616, 369.08, -640), V(610.8, 369.2, -642.6), V(613, 369.27, -648), V(612.8, 370.8, -651.7), V(612, 369, -675.7), V(611.2, 365, -685.3),
+                V(620, 366.2, -702.1), V(629.2, 365.4, -725.7), V(627.2, 365.4, -738.9), V(630.4, 367.4, -746.1), V(634, 367.2, -748.1), V(652.4, 363.6, -751.7),
+                V(666.8, 366.4, -750.5)
+            }, true, CavernPools),
+            ("the lake to the ledge", new[]
+            {
+                V(666.8, 366.4, -750.5), V(720, 367.6, -749.8), V(780, 369.63, -749), V(790, 368.4, -760), V(786, 369.74, -753), V(790.7, 369.2, -749.1),
+                V(796.8, 369.2, -748.9)
+            }, true, CavernPools),
+            ("the ledge to the ramps", new[] { V(796.8, 369.2, -748.9), V(882.4, 377.2, -747.7), V(896.4, 378.8, -746.9), V(897.6, 380.07, -746.3) }, true, CavernPools),
+            // Up the ramps by their west bend (904.8, -720.5) to (904.8, -726.5): the straight line (902, -741.7) to (905.2, -714.5)
+            // drops more than a step coming down at (904.7, -718.7).
+            ("the ramps to Hank", new[]
+            {
+                V(897.6, 380.07, -746.3), V(898.8, 381.4, -745.7), V(902, 382.99, -741.7), V(904.8, 382.8, -726.5), V(904.8, 386.2, -720.5), V(905.2, 387.2, -714.5),
+                V(906.4, 387.4, -713.3), V(918, 392.2, -711.3), V(921, 392.2, -710)
+            }, true, CavernPools),
+            // 1883: Jacobs to Eiserloh in Vashtar Pass, one
+            // way: fix A's way to (808, 92), then the navmesh's (the tester's route ends so; 44.9 m and more from every pool).
+            ("Jacobs to Eiserloh", new[]
+            {
+                V(700, 339.27, -475), V(708, 339.25, -484), V(704, 339.2, -492), V(688, 339.26, -508), V(640, 340.62, -492), V(568, 343.33, -424), V(556, 345.62, -404),
+                V(548, 343.14, -364), V(560, 348.11, -312), V(584, 353.43, -152), V(600, 344.13, 0), V(684, 354.93, 56), V(760, 369.3, 90), V(780, 375.3, 85),
+                V(808, 389.18, 92), V(771.2, 380.8, -46.1), V(770.8, 381.6, -51.7), V(771.2, 381, -54.5), V(773.6, 380.4, -56.9), V(779.6, 379.8, -58.9),
+                V(788, 380.8, -58.9), V(796.8, 380.8, -56.5), V(802, 380.6, -54.9), V(842.4, 392.2, -32.9), V(856, 395.2, -24.9), V(856.4, 395.4, -24.1),
+                V(856.8, 396.6, -22.1), V(873, 386.35, 73)
+            }, false, null),
+            // 1883 / 1882: Eiserloh up the pass past the three Vashtar Lasher pools (the leg's own) to 1882's area at the chamber
+            // corridor's foot (920, 427.6, 262.3) r15; three legs (each passes both ways; as one line the carried floor height fails).
+            // The corridor's last climb past x 928 fails (a 57 degree band at (951.6, 258.8)): the area is at its foot.
+            ("Eiserloh to the pass's first bend", new[]
+            {
+                V(873, 386.35, 73), V(876.8, 390.8, 87.9), V(878.4, 392, 90.7), V(882, 393.8, 93.5), V(886.8, 394.4, 95.5), V(917.2, 397, 101.9),
+                V(918.4, 397.8, 101.5), V(920.4, 398.6, 100.3), V(927.2, 400.8, 97.9), V(929.6, 402.6, 97.5), V(930.8, 403, 97.5), V(943.6, 405.8, 101.5),
+                V(947.2, 404.6, 102.7), V(946.8, 404, 105.1), V(945.6, 405.4, 111.1), V(944.4, 404.8, 113.5), V(926.4, 410.6, 116.3), V(925.2, 411, 116.3),
+                V(908.4, 412.2, 111.5), V(899.2, 413.4, 112.3), V(889.6, 413.4, 115.1), V(885.2, 415.6, 116.7), V(881.6, 418, 121.1), V(879.6, 418.2, 125.1),
+                V(879.2, 418.4, 125.9), V(877.2, 420.6, 143.9), V(877.2, 420.4, 145.5), V(885.6, 420.6, 161.5), V(886, 421.6, 164.7), V(884, 422.4, 170.7),
+                V(876, 421, 204.7), V(877.2, 427, 217.5), V(875.6, 429.8, 231.1), V(872.8, 431.4, 237.1), V(871.6, 431.4, 239.1), V(870.4, 431.6, 239.5),
+                V(857.2, 429, 243.9), V(856.8, 430.27, 246.1), V(854.8, 429, 247.1), V(853.2, 428, 252.7), V(852.8, 428.4, 254.7), V(855.2, 429.2, 256.7),
+                V(864.4, 430, 259.5), V(871.6, 431.4, 262.7), V(872.4, 431.4, 263.5), V(877.2, 435, 289.5), V(878, 437.6, 308.7), V(876, 438.4, 314.7)
+            }, true, VashtarPools),
+            // By (877.6, 438, 318.5): the navmesh's (875.4, 321.2) crosses a gap in the client floor at (875.7, 317.5).
+            ("the pass's first bend to the second", new[] { V(876, 438.4, 314.7), V(877.6, 438, 318.5), V(876.8, 435.8, 327.5), V(878, 436.63, 331.1), V(880.8, 437.2, 333.5), V(883.2, 437.8, 335.5) }, true, VashtarPools),
+            ("the pass's second bend to the chamber corridor's foot", new[]
+            {
+                V(883.2, 437.8, 335.5), V(884.4, 438.2, 335.5), V(888, 436.4, 333.1), V(890.4, 435.8, 327.9), V(891.2, 436, 325.9), V(901.2, 438.2, 307.9),
+                V(909.2, 435, 289.5), V(909.2, 434.4, 288.3), V(908, 430.2, 278.3), V(910, 429.2, 270.7)
+            }, true, VashtarPools),
+            // 1571: Hank on the walkway by waypoint 87 down to the ramps' foot and Esoobac.
+            ("Hank to Esoobac", new[]
+            {
+                V(921, 392.2, -710), V(918, 392.2, -711.3), V(906.4, 387.4, -713.3), V(905.2, 387.2, -714.5), V(904.8, 386.2, -720.5), V(904.8, 382.8, -726.5),
+                V(906.4, 382.2, -726.9), V(910.7, 382.35, -720.8), V(916.4, 382.4, -716.1), V(912, 384.62, -695)
+            }, true, new[] { B.EsoobacPool }),
+            ("the ramps' foot to Esoobac", new[] { V(912, 384.62, -695), V(905, 383.43, -675) }, true, new[] { B.EsoobacPool }),
+            // 1573: Bonree on the Larai deck, the lift down (the deck's pad 1510), the Larai lift walk back to (-372, -296), then south
+            // up the rise to the Atta pools (the leg's own).
+            ("the Larai lift to Atta pool 800027", new[]
+            {
+                V(-536.0039, 367, -202.75781), V(-536, 367.2, -210), V(-536, 366.45, -216), V(-528, 366.22, -228), V(-532, 365.54, -248), V(-532, 365.52, -296),
+                V(-484, 368.1, -304), V(-436, 364.94, -292), V(-424.4, 363.8, -289.27), V(-419.2, 363.6, -288.87), V(-412.4, 361, -288.87), V(-398, 355.7, -284),
+                V(-395, 354.79, -287), V(-393.2, 356.4, -293.67), V(-392, 356.47, -308), V(-372, 343.55, -296), V(-370, 339.48, -307.9), V(-370, 337.1, -320), V(-364.8, 343.44, -337.5), V(-356.4, 346.6, -336.5),
+                V(-354.8, 347.6, -336.5), V(-353.2, 349.8, -340.1), V(-350, 355.74, -350)
+            }, true, AttaPools),
+            ("Atta pool 800027 to 800026", new[] { V(-350, 355.74, -350), V(-380, 355.7, -360) }, true, AttaPools),
+            ("Atta pool 800027 to 800028", new[] { V(-350, 355.74, -350), V(-340, 352.24, -352), V(-330, 348.2, -350) }, true, AttaPools)
         };
+
+        /// <summary>1570's pools on the way from Tonnes to Hank, upstream's Silver Barb Ticks on the lake and its floating Flaregashers.</summary>
+        private static uint[] CavernPools => B.FlaregasherPools.Select(pool => pool.Pool).Concat(B.BrimstoneLasherPools.Select(pool => pool.Pool))
+            .Concat(new uint[] { 540124, 540125, 540126 }).ToArray();
+        private static uint[] VashtarPools => B.VashtarLasherPools.Select(pool => pool.Pool).ToArray();
+        private static uint[] AttaPools => B.AttaPools.Select(pool => pool.Pool).ToArray();
 
         private static readonly float[] StartShifts = { 0, 0.13f, 0.27f, 0.4f };
 
@@ -198,7 +318,7 @@ namespace Rasa.Test.Missions.Thunderhead
             var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
             var hostiles = HostilePools(harness);
             Assert.IsGreaterThan(20, hostiles.Count, "Ligo Thunderhead's hostile pools");
-            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).Append(VC.GrundranPool).All(pool => hostiles.Any(row => row.Id == pool)), "Juroaz's, the Thrax and Grundran's pools among them");
+            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).Append(VC.GrundranPool).Concat(B.HostilePools.Select(pool => pool.Pool)).All(pool => hostiles.Any(row => row.Id == pool)), "Juroaz's, the Thrax, Grundran's and set 4's pools among them");
             foreach (var id in Friends)
             {
                 var npc = SpawnPoolManager.Instance.LoadedSpawnPools.Values.Single(pool => pool.DbId == id);
@@ -210,6 +330,10 @@ namespace Rasa.Test.Missions.Thunderhead
                 }
                 foreach (var slot in npc.SpawnSlot)
                     Assert.IsTrue(BehaviorManager.NeverMoves(CreatureManager.Instance.LoadedCreatures[slot.CreatureId]), $"{slot.CreatureId} stands still");
+                // Upstream's Eiserloh stands 0.73 m under the navmesh (386.35, its usual offset on a slope); his client floor is
+                // EveryPlaceStandsOnAClientFloor's. Upstream's place, not moved.
+                if (id == B.Eiserloh)
+                    continue;
                 var over = thunderhead.NavMesh.GroundHeight(npc.Position + new Vector3(0, 2.5f, 0));
                 Assert.IsNotNull(over, $"navmesh at {id}");
                 Assert.IsLessThan(0.5f, over.Value - npc.Position.Y, $"{id} at {npc.Position}: no floor over its head ({over})");
@@ -230,7 +354,7 @@ namespace Rasa.Test.Missions.Thunderhead
             var dataDir = F.ClientData();
             using var harness = WildernessRuntimeTestHarness.Create();
             var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
-            var places = Friends.Select(id => ($"pool {id}", V(Chain.At(id).X, Chain.At(id).Y, Chain.At(id).Z), F.Walkable, F.MaxOver))
+            var places = Friends.Select(id => ($"pool {id}", At(id), F.Walkable, F.MaxOver))
                 .Concat(Objects().Select(item => (item.Label, item.At, F.NotVertical, F.MaxOver)))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == ThunderheadMissionDataV1.Revision && entry.MissionId != 1566).AsEnumerable()
                     .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
@@ -384,7 +508,7 @@ namespace Rasa.Test.Missions.Thunderhead
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", AshenFixBTests.Thunderhead), meshes, 1);
             Assert.AreEqual(AshenFixBTests.Thunderhead, AshenFixBTests.SlopeMapOf(geometry), "the walks' geometry is Ligo Thunderhead");
-            Assert.AreEqual(3, AshenFixBTests.RefusedSlopes.Count(entry => entry.Map == AshenFixBTests.Thunderhead), "Ligo Thunderhead's refused slopes");
+            Assert.AreEqual(5, AshenFixBTests.RefusedSlopes.Count(entry => entry.Map == AshenFixBTests.Thunderhead), "Ligo Thunderhead's refused slopes (rows 1, 1 b, 14, the Larai hump)");
 
             var stops = new[]
             {
@@ -429,6 +553,62 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
+        /// To-fix row 14 (real client, 2026-11-15): set 3's 1228 climb west of the Warden Abomination fails going up and works
+        /// down only: the leg (-507.2, 388.2, -445.27) to (-536, 400, -446) stopped at (-514.4, 391.1, -447.3) and (-510.5, 386.5,
+        /// -448.3); the line (-518, 392.9, -444) to (-554, 408.6, -438) failed going up; (-554, -438) to (-483, -447) works down.
+        /// The ground there is 47-51 degrees (under the 55 degree rule, each rise under 1.1 m per metre): the walk check passed the
+        /// climb, as rows 1 and 10 (three passes of a climb the client refuses). Now a refused slope (AshenFixBTests.RefusedSlopes):
+        /// both climbs are refused going up at the real client's stops, the way down still passes; the play sheet goes up by the
+        /// Larai way (the tester's route) and comes back down the slope.
+        /// </summary>
+        [TestMethod]
+        public void TheAbominationClimbIsRefusedGoingUp()
+        {
+            var dataDir = F.ClientData();
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", AshenFixBTests.Thunderhead), meshes, 1);
+            var climb = new[] { V(-436.4, 353.8, -446.47), V(-507.2, 388.2, -445.27), V(-536, 400, -446), V(-579.2, 419.6, -434.07) };
+            var why = AshenFixBTests.ClientFloorLine(geometry, climb, climb[^1], null, HalfWidth);
+            StringAssert.Contains(why ?? "", "the real client does not climb it", $"set 3's climb up: {why}");
+            var down = climb.Reverse().ToArray();
+            Assert.IsNull(AshenFixBTests.ClientFloorLine(geometry, down, down[^1], null, HalfWidth), "the way down passes (it works in the real client)");
+            foreach (var stop in new[] { V(-514.4, 391.1, -447.3), V(-510.5, 386.5, -448.3) })
+                Assert.IsNotNull(AshenFixBTests.RefusedSlopeAt(AshenFixBTests.Thunderhead, stop), $"the real client's stop at {stop} in the entry");
+        }
+
+        /// <summary>
+        /// To-fix row 11 (real-client scout, 2026-11-15): the navmesh's way from the Larai ground north-west to upstream's Atta pool
+        /// 531693 goes down by (-638, 369.7, -229) and (-638, 362.8, -185) into a lava pocket at about (-644..-635, 359.8,
+        /// -201..-189), by the lava fall (-618.7, 338, -198.9): fire damage every 3 s and no way out (7 replans, steps in 8
+        /// directions). No play-sheet walk comes within LavaClearance (2D) of the pocket, and no Atta pool of 1573 is past it.
+        /// </summary>
+        [TestMethod]
+        public void NoWalkGoesNearTheLavaPocket()
+        {
+            const float LavaClearance = 30;
+            var (low, high) = (new Vector2(-644, -201), new Vector2(-635, -189));
+            float Gap(Vector3 at) => Vector2.Distance(new(at.X, at.Z), Vector2.Clamp(new(at.X, at.Z), low, high));
+            var failures = new List<string>();
+            foreach (var (label, corners, _, _) in Places)
+                for (var i = 1; i < corners.Length; i++)
+                {
+                    var steps = Math.Max(1, (int)Vector3.Distance(corners[i - 1], corners[i]));
+                    for (var step = 0; step <= steps; step++)
+                    {
+                        var at = Vector3.Lerp(corners[i - 1], corners[i], step / (float)steps);
+                        if (Gap(at) < LavaClearance)
+                        {
+                            failures.Add(FormattableString.Invariant($"{label}: {Gap(at):0.0} m from the pocket at ({at.X:0.0}, {at.Z:0.0})"));
+                            break;
+                        }
+                    }
+                }
+            foreach (var (pool, _, at) in B.AttaPools)
+                Assert.IsGreaterThan(LavaClearance * 4, Gap(V(at.X, at.Y, at.Z)), $"Atta pool {pool} far from the pocket");
+            Assert.IsEmpty(failures, string.Join("; ", failures));
+        }
+
+        /// <summary>
         /// Spawn reach (AshenSpawnReach, fix K/M): where each hostile pool's creatures can stand on Ligo Thunderhead, drawn as its
         /// spawns draw. The set's NPCs and monitors keep AshenSpawnReach.Clearance (AggroRange and 2 m, 3D) from every pool's
         /// ground; each play-sheet walk but the travel route from the base keeps it from every pool's ground but its own.
@@ -440,9 +620,9 @@ namespace Rasa.Test.Missions.Thunderhead
             var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness);
             var hostile = HostilePools(harness).Select(row => row.Id).ToHashSet();
             var ground = AshenSpawnReach.Ground(thunderhead, hostile);
-            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).Append(VC.GrundranPool).All(ground.ContainsKey), "the set's hostile pools are drawn");
+            Assert.IsTrue(N.Pools.Where(pool => pool != N.Jacobs).Append(VC.GrundranPool).Concat(B.HostilePools.Select(pool => pool.Pool)).All(ground.ContainsKey), "the set's hostile pools are drawn");
             var failures = new List<string>();
-            var places = Friends.Select(id => ($"pool {id}", V(Chain.At(id).X, Chain.At(id).Y, Chain.At(id).Z)))
+            var places = Friends.Select(id => ($"pool {id}", At(id)))
                 .Concat(Objects());
             foreach (var (label, at) in places)
                 foreach (var (pool, near, _) in AshenSpawnReach.Reach(new[] { at }, ground).Where(entry => entry.Near < AshenSpawnReach.Clearance))

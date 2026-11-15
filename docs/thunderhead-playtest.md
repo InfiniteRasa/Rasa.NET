@@ -119,9 +119,10 @@ Sigal Cisra 510047 (package 1390) on the Larai tower deck (-533.9, 380.45, -199.
   -364), (560, 348.11, -312), (584, 353.43, -152), the black box (572, 345.29, -95); Grundran 37 m west at (535, -95); and
   the same way back.
 - Larai (1898, one way): the hospital, (-6, -434), (-18, -444), (-38, -444), (-70, -430), (-156, -428), (-268, -356), (-308,
-  -296), (-372, -296), (-392, -308), (-393.2, -293.7), (-398, -289.3), (-412.4, -288.9), (-419.2,
-  -288.9), (-424.4, -289.3), (-436, -292) (to-fix row 9: (-396, -296) -> (-404, -288) stopped the real client at (-397, 359.2,
-  -293.5)), (-484, -304), (-532, -296), (-532, -248),
+  -296), (-372, -296), (-392, -308), (-393.2, -293.7), (-395, 354.79, -287), (-398, 355.7, -284), (-412.4, -288.9),
+  (-419.2, -288.9), (-424.4, -289.3), (-436, -292) (to-fix row 9: (-396, -296) -> (-404, -288) stopped the real client at
+  (-397, 359.2, -293.5); set 3's (-393.2, -293.7) -> (-398, -289.3) stopped it at (-396.8, 359.4, -293.8), 3 of 3: a 42-58
+  degree hump, now a refused slope of the walk check; set 4 goes round its foot by (-395, -287) and (-398, -284)), (-484, -304), (-532, -296), (-532, -248),
   (-528, -228), (-536, -216), (-536, -210), lift 576 (-536, 367, -202.76); on the deck from lift 847's arrival (-536.0, 380.6, -202.6) to (-534.8, -203.5), then
   (-533.6, 380.46, -205.0), and talk to Cisra from there (from the arrival she is not in sight: pm 274, to-fix row 9). Down:
   step back onto pad 1510 by key (5 of 5); a navmesh goto onto it failed once.
@@ -159,10 +160,19 @@ upstream's 510049 (package 1380) on the Larai tower deck (-533.9, 380.6, -206.4)
 - Abomination (1227, 1233): the hospital, (-6, -434), (-18, -444), (-38, -444), (-70, 339.5, -430), (-156, 339.12, -428),
   (-277.2, 341, -409.27), (-284.4, 340.8, -409.27), (-311.6, 339.4, -415.27), the Abomination (-420, 350.68, -450); fight
   it from about 20 m. The same way back.
-- Terminal (1228): the Abomination's place (kill it again if it is back: it stands at the foot of the only climb west),
-  (-436.4, 353.8, -446.47), (-507.2, 388.2, -445.27), (-536, 400, -446), (-579.2, 419.6, -434.07), (-595.2, 420.6,
-  -433.67), (-596, 420.2, -433.67), (-716, 411.81, -476), (-745.6, 413, -480.07), (-783.2, 411.4, -486.47), (-783.6, 411.4,
-  -494.47), the terminal (-785, 411.45, -552). The same way back. Two corners are off the navmesh's own line (a 1.11 m step
+- Terminal (1228), going up (set 4 correction, to-fix row 14): from the Larai tower's foot (-532, 365.54, -248), (-541,
+  -253), (-541.2, -289.7), (-540.8, -293.5), (-542.5, -296.5), (-545.7, -298.9), (-550, -295), (-569.2, -294.1), (-579.2, -287.7), (-595, 371.41, -285), (-612.8,
+  -278.1), (-630, 375.39, -256), (-650.8, -240.5), (-672, 379.93, -238), (-684, 385, -237.7), (-698.4, -245.7), (-709, 388.97,
+  -263), (-714, 397.2, -274.9), (-722, 410.33, -315), (-733, 413.8, -370), (-743, 424.8, -420), (-739, 422.09, -440), (-745,
+  422.7, -446), (-743, 420.21, -467), (-743.5, 417.43, -474.2), (-746, 412.2, -481), (-783, 411.4, -485), (-785, 411.4,
+  -538), the terminal (-785, 411.45, -552) (the tester's route, worked; checked one way on the client floor). Do not go up
+  the climb west of the Abomination: it stops the real client at (-514.4, 391.1, -447.3) and (-510.5, 386.5, -448.3) (row
+  14). The walk check had passed it (47-51 degree ground, under its 55 degree rule; each rise under 1.1 m per metre), the
+  third such pass after rows 1 and 10; it is now a refused slope going up. Keep clear of the lava pocket north-west of the
+  Larai foot at about (-644..-635, -201..-189) (row 11): no walk of the sheet comes within 30 m of it.
+- Terminal (1228), coming back down (one way): the terminal, (-783.6, 411.4, -494.47), (-783.2, 411.4, -486.47), (-745.6,
+  413, -480.07), (-716, 411.81, -476), (-596, 420.2, -433.67), (-595.2, 420.6, -433.67), (-579.2, 419.6, -434.07), (-536,
+  400, -446), (-507.2, 388.2, -445.27), (-436.4, 353.8, -446.47), the Abomination's place (-420, 350.68, -450). Two corners are off the navmesh's own line (a 1.11 m step
   at (-536.3, -440.7), a 1.1 m climb at (-716.7, -471.1)). Breaks of the 30 m rule (by design): upstream's Warden Bot pool
   540001 (5 Clavigers, r30) stands at the facility's door; upstream's Flaregasher pool 540127 is about 26 m above the
   corridor. Fight through 540001 or go immune in the fight. Real-client scout (15:0x): Clavigers (class 6961) attacked at
@@ -173,6 +183,82 @@ upstream's 510049 (package 1380) on the Larai tower deck (-533.9, 380.6, -206.4)
   -436.1) (a 3 m side step got round it); on by (-745, -446), (-743, -467), (-746, -481), (-783, -485), (-785, -538).
 - Larai (1230, 1233): set 2's Larai route; it enters the ambush area at (-268, -356). On the deck Dyro is talked to from lift
   847's arrival (-536, 380.6, -202.6) (real client 14:55; also from (-536.0, -207.15)). Lift 576 both ways: real client PASS 2026-11-15.
+
+Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_and_larai`). New rows: Junior Officer Tonnes
+800012, Handyman Hank 800013 (pools 800012, 800013), the Brimstone Lasher 800014, the Vashtar Pass Lasher 800015, Esoobac
+800016 (pool 800017), Flaregasher pools 800018-800019, Brimstone Lasher pools 800020-800022, Vashtar Lasher pools
+800023-800025, Atta pools 800026-800028; next free id 800029. Field Sgt. Eiserloh (510044, package 2350) and Enforcer Bonree
+(510042) are upstream's. All five missions level 42 (ESTIMATE, D3). The pools: three creatures each, radius 0, 120 s
+(Esoobac alone, 300 s).
+
+- [ ] 1570 Cleaning Crew (Ligo Thunderhead): Tonnes (new, at the Brimstone Cavern's mouth (616, 369.08, -640)) offers it,
+  no requirement. Kill 8 Flaregashers (the World DB's 540029; two new pools 800018 (629.2, 365.4, -725.7), 800019 (720,
+  367.6, -749.8); upstream's 540126 counts too) and 12 Brimstone Lashers (800014; pools 800020 (666.8, 366.4, -750.5),
+  800021 (760, 369.21, -749), 800022 (805, 363.59, -760)), any order, markers r20 on each pool; squad credit (200 m). When
+  both are done, 3 opens: a marker "Brimstone Water Treatment Facility" (268) at Hank (921, 392.2, -710, on the walkway by
+  waypoint 87). Turn in at Hank: 90000 XP, 6150 credits, one of 46037, 34374, 24086, 39340. Look: 3 shows only after both
+  counts, Hank's look (Harris' copy) and name.
+- [ ] 1571 Warped Waypoint (Ligo Thunderhead): Hank offers it after 1570. Kill Esoobac (new 800016, Lasher boss class
+  10331, level 44, 12000 HP, at the ramps' foot (905, 383.43, -675), marker r30) and pick up the "Telemetry Matrix" (111216)
+  from his corpse (100 %, while 1 is open). Then use the personal console "Brimstone Lake Waypoint Control" (class 9478,
+  name 187, marker "Broken Console" 321) on the walkway (925.5, 392.2, -707.5): it takes the matrix and turns on. Turn in at
+  Hank: 90000 XP, 6150 credits, one of 119334, 11937, 12077, 49596. Look: the console's name, the use bar, the matrix gone,
+  a second use does nothing; abandon with the matrix held, take 1571 again: 1 is done at once.
+- [ ] 1883 Supply Pass (Ligo Thunderhead): Jacobs offers it, no requirement. The "Vashtar Supply Package" (119008) comes at
+  the accept. Kill 12 Vashtar Pass Lashers (800015; pools 800023 (885.6, 420.6, 161.5), 800024 (876, 421, 204.7), 800025
+  (877.2, 435, 289.5), up the pass behind Eiserloh; squad credit) and give the package to Eiserloh (873, 385.62, 73) in
+  either order: before the Lashers he says the client's 19450 ("... what I'm really worried about are these Lashers!"),
+  after them 19451 ("Way to clear the way ..."). Turn in at Eiserloh: 90000 XP, 6150 credits, no items. Look: both texts
+  (take it twice: deliver first, then kill first), the package gone.
+- [ ] 1882 Tough Translating (Ligo Thunderhead): Eiserloh offers it after 1883. Walk up the pass to the chamber corridor's
+  foot (920, 427.6, 262.3) (area r15, marker "Eloh Chamber" 384); then Eiserloh's quiz opens (marker on him): six pages, one
+  talk each (the talk ends after each answer; open him again). The right answers spell "Everyone Plant Love Seeds Or
+  Disperse": choice 1, 3, 3, 2, 1, 1. All right: his 842 "That's it! You've translated it!" completes 1. One wrong: after
+  page 6 his 843 "That can't be right. ..." and "Let's try again." start page 1 again. Turn in at Eiserloh: 90000 XP,
+  6150 credits, one of 119334, 49596, 14534, 12077. Look: the page order, one wrong answer then the retry, the turn-in text.
+- [ ] 1573 Atta Boy (Ligo Thunderhead): Bonree (upstream 510042, on the Larai deck by Cisra and Dyro) offers it, no
+  requirement. Collect 15 "Male Atta Gland" (111217): a 75 % drop of Atta Soldiers (531098) and Harvesters (531099) while 1
+  is open; three new pools on the rise south-east of the Larai tower's foot: 800026 Soldiers (-380, 355.7, -360), 800027
+  Harvesters (-350, 355.74, -350), 800028 Soldiers (-330, 348.2, -350), markers r20. Turn in at Bonree (he takes the 15):
+  120000 XP, 6750 credits, one of 34503, 30628, 12932, 13433. Look: the count n/15, the glands gone.
+
+### Play sheet, set 4
+
+- Waypoint 85 to Tonnes (the base road west, then the navmesh's way up the south-west climb; both ways): waypoint 85
+  (679.3, 339.2, -521.4), (643.2, -493.3), (568, 343.33, -424), (544, 343.64, -408), (500, 345.74, -440), (486, 348.4, -456.1), (477.2, 355.8, -453.3), (458, 364.4, -470.9),
+  (452, -474.9), (418.8, 372.2, -493.7), (417.6, 373.4, -496.1), (418.8, 374.6, -498.9), (479.2, 375.4, -523.7), (555.2,
+  371.4, -582.9), (565.6, 369.6, -586.5), (594, 368.4, -578.9), (598, -581.7), (604.4, 368.8, -598.1), Tonnes (616, 369.08,
+  -640).
+- Tonnes to Hank (1570, both ways): Tonnes, (610.8, 369.2, -642.6), (613, -648), (612.8, 370.8, -651.7), the passage
+  (612, 369, -675.7), (611.2, 365, -685.3), (620, 366.2, -702.1), Flaregasher pool 800018 (629.2, -725.7), (627.2, -738.9),
+  (630.4, 367.4, -746.1), (634, -748.1), (652.4, 363.6, -751.7), Lasher pool 800020 (666.8, -750.5); the lake (720, 367.6,
+  -749.8) (pool 800019), (780, 369.63, -749) (pool 800021 at 760), (790, 368.4, -760), (786, 369.74, -753), (790.7, 369.2,
+  -749.1), the ledge (796.8, 369.2, -748.9) (round the ABV box at (792, -748): the scout's walk stuck for good beside it at
+  (794.9, 365.8, -747.5); stay on the ledge's top, y 369), along the ledge to (882.4, 377.2, -747.7), (896.4, 378.8, -746.9),
+  (897.6, 380.07, -746.3), up the ramps (898.8, 381.4, -745.7), (902, 383, -741.7), (904.8, 382.8, -726.5), (904.8, 386.2,
+  -720.5), (905.2, 387.2, -714.5), (906.4, 387.4, -713.3), (918, 392.2, -711.3), Hank (921, 392.2, -710). The Flaregasher and Lasher pools are on the way by design (the
+  client: they block the passage); upstream's Silver Barb Ticks 540124 and 540125 on the lake are a documented break. The
+  ramp from the lake straight up at (876, -748) has a knee-high step: going up it fails, use the ledge.
+- Hank to Esoobac (1571, both ways): Hank, (918, -711.3), (906.4, -713.3), (905.2, -714.5), (904.8, 386.2, -720.5), (904.8,
+  382.8, -726.5), (906.4, 382.2, -726.9), (910.7, -720.8), (916.4, 382.4, -716.1), (912, 384.62, -695), Esoobac (905, 383.43, -675). The console is 5 m from Hank on the walkway.
+- Jacobs to Eiserloh (1883, one way): the base to E-104 route to (808, 389.18, 92), then (771.2, 380.8, -46.1), (770.8,
+  -51.7), (771.2, -54.5), (773.6, 380.4, -56.9), (779.6, 379.8, -58.9), (788, 380.8, -58.9), (796.8, -56.5), (802, 380.6,
+  -54.9), (842.4, 392.2, -32.9), (856, 395.2, -24.9), (856.8, 396.6, -22.1), Eiserloh (873, 385.62, 73).
+- Eiserloh to the chamber corridor's foot (1883, 1882; both ways): Eiserloh, (876.8, 390.8, 87.9), (882, 393.8, 93.5),
+  (886.8, 394.4, 95.5), (917.2, 397, 101.9), (920.4, 398.6, 100.3), (927.2, 400.8, 97.9), (930.8, 403, 97.5), (943.6,
+  405.8, 101.5), (947.2, 404.6, 102.7), (945.6, 405.4, 111.1), (944.4, 404.8, 113.5), (926.4, 410.6, 116.3), (908.4, 412.2,
+  111.5), (899.2, 413.4, 112.3), (889.6, 413.4, 115.1), (881.6, 418, 121.1), (879.2, 418.4, 125.9), (877.2,
+  420.6, 143.9), pool 800023 (885.6, 420.6, 161.5), (884, 422.4, 170.7), pool 800024 (876, 421, 204.7), (877.2, 427, 217.5), (875.6,
+  429.8, 231.1), (871.6, 431.4, 239.1), (857.2, 429, 243.9), (854.8, 247.1), (852.8, 428.4, 254.7), (855.2, 256.7), (864.4,
+  430, 259.5), (872.4, 431.4, 263.5), pool 800025 (877.2, 435, 289.5), (878, 437.6, 308.7), (876, 438.4, 314.7), (877.6, 438, 318.5),
+  (876.8, 435.8, 327.5), (880.8, 437.2, 333.5), (884.4, 438.2, 335.5), (888, 436.4, 333.1), (891.2, 436, 325.9), (901.2, 438.2,
+  307.9), (909.2, 435, 289.5), (908, 430.2, 278.3), (910, 429.2, 270.7): inside 1882's area. The corridor on east climbs a
+  57 degree band at (951.6, 258.8): do not go on.
+- Bonree to the Atta pools (1573, both ways): the lift down from the deck, set 2's Larai route back to (-372, 343.55, -296),
+  then (-370, 339.48, -307.9), (-370, 337.1, -320), (-364.8, 343.44, -337.5), (-356.4, 346.6, -336.5), (-353.2, 349.8,
+  -340.1), pool 800027 (-350, 355.74, -350); pool 800026 (-380, 355.7, -360) straight west; pool 800028 by (-340, 352.24,
+  -352) to (-330, 348.2, -350). Do not take the navmesh's way to upstream's Atta pool 531693: it drops into the lava pocket
+  (row 11).
 
 ## Deviations (client/server limits)
 
@@ -212,9 +298,31 @@ upstream's 510049 (package 1380) on the Larai tower deck (-533.9, 380.6, -206.4)
 - 1233: Enforcer Rein is not built (the client gives no row or place). The reward has no source (ESTIMATE).
 - 1227, 1230: the weapons are the client's UNC classes of the level-42 band by TaRapedia's names (ESTIMATE classes).
 
+- 1570, 1571: Tonnes and Hank are new (the World DB has neither): copies of Captain Flynn Harris' row and look. Hank stands
+  on the walkway by waypoint 87, not on its pad (the pad is not reached on the client floor, scout and walk check). The
+  Flaregasher and Lasher pools are new (ESTIMATE places) on the way from Tonnes to Hank. 1570's client tracker (2) is a
+  hidden tally; 3 is a guide marker to Hank.
+- 1571: the map has no named console by waypoint 87 (scout: nothing within 80 m): the console is the player's own personal
+  object (human computer 9478) under the client's name 187. Esoobac stands (radius 0) at the ramps' foot; TaRapedia says he
+  hovers on the ramps.
+- 1883: the client's objective 3 "Tracker" is left out (D5). The reward has no source (ESTIMATE, as D17).
+- 1882: the area of 9 is at the foot of the chamber's corridor, 70 m west of the gate: the gate's Logos lock (Night, Place,
+  Hold) is not built (no server object takes Logos), the corridor's last climb fails the walk check and the chamber floor is
+  not on the navmesh. The client's hidden page counters 2-8 are server flags. The quiz is one talk per page (the server's
+  choice topics end the talk).
+- 1573: the three Atta pools are new (ESTIMATE places); upstream's only Atta pool on the map (531693) is past the lava
+  pocket (row 11).
+- 1570 (upstream, not changed): the Brimstone Cavern lies under the map's cover-file terrain (as C35's 1988): the readiness
+  check finds 43-93 % of the short same-floor sight lines round the cavern's pools "behind cover" (Cover.Modifier: player
+  shots cut, creatures may not shoot). Look in the real client at the damage on the cavern's Flaregashers and Lashers. Esoobac
+  (now 21 %) and Vashtar pool 800023 (16 %) were moved off such spots; the pass's other pools measure 9-10 %.
+
 ## Server data that differs from the sources (not changed)
 
 - The E-104 NPCs (Howry, MacGruber, Dempster) are level 10 with 1000 HP in upstream's rows.
+- Upstream's Flaregasher pool 540126 in the Brimstone Cavern floats about 18 m over the ground (scout 2026-11-15):
+  set 4 does not use it (its kills count for 1570).
+- Upstream's Silver Barb Tick pools 540124 and 540125 stand on the cavern's lake, on 1570's way (a documented break).
 
 ## Fix A (migration `20271115000100_Thunderhead_fix_a`)
 
@@ -239,9 +347,9 @@ upstream's 510049 (package 1380) on the Larai tower deck (-533.9, 380.6, -206.4)
 
 ## Set 3 follow-up (migration `20271115000350_Thunderhead_set3_follow_up`)
 
-- 1233: the hidden tally 6 counts the four clues as an objective aggregation (1-4 done), and a new hidden 7 opens 5. Set 3's
+- 1233 (to-fix row 12): the hidden tally 6 counts the four clues as an objective aggregation (1-4 done), and a new hidden 7 opens 5. Set 3's
   tally by scene results made a retake fail when the player abandoned with Rein's anklet held (the anklet is the player's own
   and stays at an abandon): the accept was refused and 1233 could never be taken again. Check: pick up the anklet, abandon,
   take 1233 again at Dyro: 1 is done at once; the three talks open 5.
-- 1230 (engine finding, not changed): after an abandon (or a fail) the three Beam Mantas of the ambush stay and fight on; the
+- 1230 (to-fix row 13; engine finding, not changed): after an abandon (or a fail) the three Beam Mantas of the ambush stay and fight on; the
   Decrypted Core goes. Kill them or walk away.

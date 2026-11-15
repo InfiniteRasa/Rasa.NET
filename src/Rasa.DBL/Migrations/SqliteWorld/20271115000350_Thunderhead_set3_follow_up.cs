@@ -7,8 +7,8 @@ using Rasa.Services.Preloader.Missions.Thunderhead;
 namespace Rasa.Migrations.SqliteWorld
 {
     /// <summary>
-    /// Ligo Thunderhead set 3 follow-up (the set 3 audit): Where's Rein? (1233) takes Enforcer Rein's anklet away at an abandon, so
-    /// the mission can be taken again (ThunderheadSet3FollowUpV1). Data only, plain SQL.
+    /// Ligo Thunderhead set 3 follow-up (the set 3 audit, to-fix row 12): Where's Rein? (1233) counts its four clues as an objective
+    /// aggregation, so the mission can be taken again with Enforcer Rein's anklet held (ThunderheadSet3FollowUpV1). Data only, plain SQL.
     /// </summary>
     public partial class Thunderhead_set3_follow_up : Migration
     {
