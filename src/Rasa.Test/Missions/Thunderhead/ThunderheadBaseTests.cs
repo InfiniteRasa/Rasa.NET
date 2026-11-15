@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Rasa.Data;
 using Rasa.Game;
@@ -39,6 +40,7 @@ namespace Rasa.Test.Missions.Thunderhead
     [DoNotParallelize]
     public class ThunderheadBaseTests
     {
+        private const uint MissionItemFiller = 11519;      // as PlateauCampResistanceTests (inventory category 4)
         private const uint GearFiller = 3869;              // inventory category 1, the weapons' and armour's (quest-test-pattern)
 
         private static Vector3 At((double X, double Y, double Z) at) => new((float)at.X, (float)at.Y, (float)at.Z);
@@ -169,8 +171,30 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete),
                 (Objective(harness, Waypoint.MissionId, Waypoint.Find), Objective(harness, Waypoint.MissionId, Waypoint.Replace)), "the matrix: 1 done, 2 open");
 
+            WildernessRanjaGorgeTests.Reload(harness);
+            harness.Drain();
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete, 1U),
+                (Objective(harness, Waypoint.MissionId, Waypoint.Find), Objective(harness, Waypoint.MissionId, Waypoint.Replace),
+                 WildernessRanjaGorgeTests.Held(harness, Waypoint.MatrixTemplate)), "kept at a reload");
+            console = Console(harness, thunderhead);
+
             harness.MoveTo(console.Position + new Vector3(0, 0, 1.5f));
             harness.Drain();
+            // A save that fails at the use: the matrix stays, the console stays off and open, 2 stays open; the next use works.
+            harness.Context.BeforeSave = _ => throw new Microsoft.EntityFrameworkCore.DbUpdateException("Injected 1571 console failure.");
+            try
+            {
+                Use(harness, thunderhead, console, Waypoint.UseArgument, recovers: true);
+                E.Tick(harness, thunderhead, 250);
+            }
+            finally
+            {
+                harness.Context.BeforeSave = null;
+            }
+            harness.Drain();
+            Assert.AreEqual((MissionObjectiveState.Incomplete, 1U), (Objective(harness, Waypoint.MissionId, Waypoint.Replace),
+                WildernessRanjaGorgeTests.Held(harness, Waypoint.MatrixTemplate)), "a failed save: 2 open, the matrix kept");
+            console = Console(harness, thunderhead);
             Use(harness, thunderhead, console, Waypoint.UseArgument, recovers: true);
             var packets = E.Tick(harness, thunderhead, 250).Cast<object>().ToList();
             packets.AddRange(harness.Drain());
@@ -182,6 +206,7 @@ namespace Rasa.Test.Missions.Thunderhead
             FullBagWaits(harness, hank, Waypoint.MissionId, 0, GearFiller);
             FailedTurnInPaysNothing(harness, hank, Waypoint.MissionId, 0);
             WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, hank, Waypoint.MissionId, 0, Waypoint.Experience, Waypoint.Credits);
+            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Waypoint.MissionId), "MissionRewarded once");
             Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, offer.SelectableReward[0].ItemTemplateId), "the item chosen");
             Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, hank, Waypoint.MissionId), "done once");
         }
@@ -239,6 +264,7 @@ namespace Rasa.Test.Missions.Thunderhead
 
             FailedTurnInPaysNothing(harness, eiserloh, Pass.MissionId, null);
             WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, eiserloh, Pass.MissionId, null, Pass.Experience, Pass.Credits);
+            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Pass.MissionId), "MissionRewarded once");
             Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, jacobs, Pass.MissionId), "done once");
             Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, eiserloh, Translating.MissionId), "Tough Translating now");
         }
@@ -326,8 +352,10 @@ namespace Rasa.Test.Missions.Thunderhead
             AshenFormalComplaintsTestsSay(harness, eiserloh, Translating.MissionId, Translating.Translate, Translating.Translated);
             Assert.IsTrue(harness.Client.Player.Missions[Translating.MissionId].Completeable, "to be turned in");
 
+            FullBagWaits(harness, eiserloh, Translating.MissionId, 0, GearFiller);
             FailedTurnInPaysNothing(harness, eiserloh, Translating.MissionId, 0);
             WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, eiserloh, Translating.MissionId, 0, Translating.Experience, Translating.Credits);
+            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Translating.MissionId), "MissionRewarded once");
             Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, eiserloh, Translating.MissionId), "done once");
         }
 
@@ -380,8 +408,205 @@ namespace Rasa.Test.Missions.Thunderhead
             FullBagWaits(harness, bonree, Atta.MissionId, 0, GearFiller);
             FailedTurnInPaysNothing(harness, bonree, Atta.MissionId, 0);
             WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, bonree, Atta.MissionId, 0, Atta.Experience, Atta.Credits);
+            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Atta.MissionId), "MissionRewarded once");
             Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Atta.GlandTemplate), "Bonree takes the fifteen");
             Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, bonree, Atta.MissionId), "done once");
+        }
+
+        /// <summary>Cleaning Crew abandoned with kills on both counts: taken again, both counts start at 0 and the guide waits.</summary>
+        [TestMethod]
+        public void CleaningCrewAbandonedStartsTheCountsAgain()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, At(B.TonnesAt));
+            var tonnes = Npc(thunderhead, B.Tonnes);
+            Accept(harness, tonnes, Crew.MissionId);
+            Spawn(thunderhead, B.FlaregasherPools.Select(pool => pool.Pool).Concat(B.BrimstoneLasherPools.Select(pool => pool.Pool)).ToArray());
+            Kill(harness, thunderhead, B.Flaregasher);
+            Kill(harness, thunderhead, B.BrimstoneLasher);
+            harness.Drain();
+            Assert.AreEqual((1U, 1U), (Kills(harness, Crew.MissionId, Crew.Flaregashers), Kills(harness, Crew.MissionId, Crew.Lashers)), "one of each");
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Crew.MissionId));
+            harness.Drain();
+            Assert.IsFalse(harness.Client.Player.Missions.ContainsKey(Crew.MissionId), "abandoned");
+            Accept(harness, tonnes, Crew.MissionId);
+            harness.Drain();
+            Assert.AreEqual((0U, 0U, MissionObjectiveState.Inactive), (Kills(harness, Crew.MissionId, Crew.Flaregashers), Kills(harness, Crew.MissionId, Crew.Lashers),
+                Objective(harness, Crew.MissionId, Crew.ReportToHank)), "the counts start again, the guide waits");
+        }
+
+        /// <summary>
+        /// 1570's objectives in the client's order (missionobjective 1, 2, 3, 4 = Flaregashers, Tracker, Report to Hank, Lashers; the
+        /// set 4 follow-up): the ordinal is the objective's number less one, so the log lists 1, 3, 4; the hidden 5 last.
+        /// </summary>
+        [TestMethod]
+        public void CleaningCrewsObjectivesComeInTheClientsOrder()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var ordinals = harness.World.Set<Rasa.Structures.World.MissionObjectiveDefinitionEntry>().AsNoTracking()
+                .Where(row => row.MissionId == Crew.MissionId && row.ContentRevision == ThunderheadMissionDataV1.Revision)
+                .OrderBy(row => row.ObjectiveId).AsEnumerable().Select(row => (row.ObjectiveId, row.Ordinal)).ToArray();
+            CollectionAssert.AreEqual(new[] { (1U, 0U), (2U, 1U), (3U, 2U), (4U, 3U), (5U, 4U) }, ordinals, "1570's ordinals");
+            var thunderhead = EnterThunderhead(harness, At(B.TonnesAt));
+            Accept(harness, Npc(thunderhead, B.Tonnes), Crew.MissionId);
+            Spawn(thunderhead, B.FlaregasherPools.Select(pool => pool.Pool).Concat(B.BrimstoneLasherPools.Select(pool => pool.Pool)).ToArray());
+            KillTo(harness, thunderhead, Crew.MissionId, Crew.Flaregashers, B.Flaregasher, Crew.FlaregasherKills, B.FlaregasherPools.Select(pool => pool.Pool).ToArray());
+            KillTo(harness, thunderhead, Crew.MissionId, Crew.Lashers, B.BrimstoneLasher, Crew.LasherKills, B.BrimstoneLasherPools.Select(pool => pool.Pool).ToArray());
+            var shown = harness.Manager.BuildStatusSnapshot(harness.Client.Player)[Crew.MissionId].ObjectivesList.Select(objective => objective.ObjectiveId).ToArray();
+            CollectionAssert.AreEqual(new[] { Crew.Flaregashers, Crew.ReportToHank, Crew.Lashers }, shown, "the log: 1, 3, 4");
+        }
+
+        /// <summary>
+        /// The console's lock is the matrix's (KeyItemTemplateId): with 2 open and the matrix gone from the bag, a use is refused and
+        /// changes nothing.
+        /// </summary>
+        [TestMethod]
+        public void TheWaypointConsoleRefusesAUseWithoutTheMatrix()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, Crew.MissionId);
+            var thunderhead = EnterThunderhead(harness, At(B.HankAt));
+            Accept(harness, Npc(thunderhead, B.Hank), Waypoint.MissionId);
+            Spawn(thunderhead, B.EsoobacPool);
+            PickUp(harness, Kill(harness, thunderhead, B.Esoobac));
+            harness.Drain();
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Waypoint.MissionId, Waypoint.Replace), "2 open");
+            var console = Console(harness, thunderhead);
+            Assert.AreEqual(Waypoint.MatrixTemplate, console.Lock?.KeyItemTemplateId ?? 0, "locked to the matrix");
+            Assert.IsTrue(console.Lock.IsLockedIn(console.StateId), "locked in its off state");
+            InventoryManager.Instance.RemoveItemsByClass(harness.Client, (EntityClasses)Waypoint.MatrixClass, 1);
+            harness.Drain();
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Waypoint.MatrixTemplate), "the matrix gone");
+            harness.MoveTo(console.Position + new Vector3(0, 0, 1.5f));
+            harness.Drain();
+            Use(harness, thunderhead, console, Waypoint.UseArgument, recovers: false);
+            harness.Drain();
+            Assert.AreEqual(((UseObjectState)Waypoint.OffState, true, MissionObjectiveState.Incomplete),
+                (console.StateId, console.IsEnabled, Objective(harness, Waypoint.MissionId, Waypoint.Replace)), "refused without the matrix");
+        }
+
+        /// <summary>Supply Pass: with no room in the bag for the package the accept is refused and nothing is given; with one slot it goes.</summary>
+        [TestMethod]
+        public void SupplyPassWaitsForRoomForThePackage()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, At(B.EiserlohAt));
+            var jacobs = Npc(thunderhead, N.Jacobs);
+            WildernessAliaBranchesTests.FillCategory(harness, MissionItemFiller, 50);
+            harness.MoveTo(jacobs.Position);
+            harness.Drain();
+            Assert.IsFalse(harness.Manager.AcceptOfferedMission(harness.Client, jacobs.EntityId, Pass.MissionId), "no room for the package");
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Pass.PackageTemplate), "none given");
+            Assert.IsFalse(harness.Client.Player.Missions.ContainsKey(Pass.MissionId), "not taken");
+            WildernessAliaBranchesTests.FreeOneSlot(harness, MissionItemFiller);
+            Accept(harness, jacobs, Pass.MissionId);
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, Pass.PackageTemplate), "the package");
+        }
+
+        /// <summary>The patch note's group credit for 1883: a Vashtar Pass Lasher killed by the player counts for a squad member on 1883 10 m off.</summary>
+        [TestMethod]
+        public void TheSquadSharesSupplyPassKills()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, At(B.EiserlohAt));
+            var jacobs = Npc(thunderhead, N.Jacobs);
+            Accept(harness, jacobs, Pass.MissionId);
+            using var mate = new SquadMate(harness, thunderhead, jacobs, Pass.MissionId, new uint[0]);
+            Spawn(thunderhead, B.VashtarLasherPools.Select(pool => pool.Pool).ToArray());
+            var one = Alive(thunderhead).First(creature => creature.DbId == B.VashtarLasher && creature.Npc == null && B.Pools.Contains(creature.SpawnPool?.DbId ?? 0));
+            mate.Beside(one.Position + new Vector3(0, 0, 10));
+            KillAndDeliver(harness, thunderhead, B.VashtarLasher, mate.Client);
+            Assert.AreEqual((1U, 1U), (Kills(harness, Pass.MissionId, Pass.Lashers), mate.Kills(Pass.MissionId, Pass.Lashers)), "both count it");
+        }
+
+        /// <summary>
+        /// Tough Translating abandoned on page 2: taken again, the quiz's flags are reset at the accept, the chamber's area opens 1
+        /// again, and Eiserloh starts at page 1.
+        /// </summary>
+        [TestMethod]
+        public void ToughTranslatingAbandonedStartsTheQuizAgain()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, Pass.MissionId);
+            var thunderhead = EnterThunderhead(harness, At(B.EiserlohAt));
+            var eiserloh = Npc(thunderhead, B.Eiserloh);
+            Accept(harness, eiserloh, Translating.MissionId);
+            var chamber = At(Translating.ChamberAt);
+            E.WalkTo(harness, thunderhead, chamber, new List<PythonPacket>());
+            E.Tick(harness, thunderhead, 250);
+            harness.Drain();
+            var (first, right) = Translating.Quiz[0];
+            ThunderheadViddiaCampTests.Choose(harness, eiserloh, Translating.MissionId, Translating.Translate, first, (uint)right);
+            CollectionAssert.AreEqual(new[] { (Translating.Translate, Translating.Quiz[1].Variant) }, ThunderheadViddiaCampTests.Choices(harness, eiserloh, Translating.MissionId), "page 2");
+
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Translating.MissionId));
+            harness.Drain();
+            Accept(harness, eiserloh, Translating.MissionId);
+            harness.Drain();
+            Assert.AreEqual(MissionObjectiveState.Inactive, Objective(harness, Translating.MissionId, Translating.Translate), "1 waits for the chamber again");
+            Assert.IsEmpty(ThunderheadViddiaCampTests.Choices(harness, eiserloh, Translating.MissionId), "no page before the chamber");
+            E.WalkTo(harness, thunderhead, new Vector3(901.2f, 438.2f, 307.9f), new List<PythonPacket>());   // out of the area, down the pass (ThunderheadGuardTests.Places)
+            E.WalkTo(harness, thunderhead, chamber, new List<PythonPacket>());
+            E.Tick(harness, thunderhead, 250);
+            harness.Drain();
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Translating.MissionId, Translating.Translate), "the chamber opens 1");
+            CollectionAssert.AreEqual(new[] { (Translating.Translate, first) }, ThunderheadViddiaCampTests.Choices(harness, eiserloh, Translating.MissionId), "page 1 again");
+        }
+
+        /// <summary>
+        /// Atta Boy abandoned with glands held: they stay (the player's own, Retain); taken again they count at once (5 of 15 held,
+        /// 1 open), and ten more complete 1.
+        /// </summary>
+        [TestMethod]
+        public void AttaBoyAbandonedKeepsTheGlandsAndCountsThemAtTheRetake()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(lootRoll: (minimum, maximum) => minimum);
+            var thunderhead = EnterThunderhead(harness, At(B.BonreeAt));
+            var bonree = Npc(thunderhead, B.Bonree);
+            Accept(harness, bonree, Atta.MissionId);
+            var pools = B.AttaPools.Select(pool => pool.Pool).ToArray();
+            Spawn(thunderhead, pools);
+            CollectGlands(harness, thunderhead, pools, 5);
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Atta.MissionId));
+            harness.Drain();
+            Assert.AreEqual(5U, WildernessRanjaGorgeTests.Held(harness, Atta.GlandTemplate), "kept at the abandon");
+            Accept(harness, bonree, Atta.MissionId);
+            harness.Drain();
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Atta.MissionId, Atta.Collect), "5 of 15: 1 open");
+            CollectGlands(harness, thunderhead, pools, 10);
+            Assert.AreEqual((15U, MissionObjectiveState.Completed), (WildernessRanjaGorgeTests.Held(harness, Atta.GlandTemplate), Objective(harness, Atta.MissionId, Atta.Collect)),
+                "the held five count: ten more complete 1");
+        }
+
+        /// <summary>The glands' 75 % drop on both sides of the boundary: a roll of 74 drops a gland, a roll of 75 none (QUEST-RULES Tests 5).</summary>
+        [TestMethod]
+        public void AttaBoysGlandDropsBelowSeventyFive()
+        {
+            foreach (var (roll, drops) in new[] { (Atta.Chance - 1, true), (Atta.Chance, false) })
+            {
+                using var harness = WildernessRuntimeTestHarness.Create(lootRoll: (minimum, maximum) => maximum == 100 ? roll : minimum);
+                var thunderhead = EnterThunderhead(harness, At(B.BonreeAt));
+                Accept(harness, Npc(thunderhead, B.Bonree), Atta.MissionId);
+                var pools = B.AttaPools.Select(pool => pool.Pool).ToArray();
+                Spawn(thunderhead, pools);
+                var one = Alive(thunderhead).First(creature => creature.Npc == null && pools.Contains(creature.SpawnPool?.DbId ?? 0));
+                var loot = Kill(harness, thunderhead, one.DbId);
+                Assert.AreEqual(drops, Holds(loot, Atta.GlandTemplate), $"roll {roll}");
+            }
+        }
+
+        /// <summary>Kills Atta of the set's pools and picks up their glands until <paramref name="count"/> more are held.</summary>
+        private static void CollectGlands(WildernessRuntimeTestHarness harness, MapChannel map, uint[] pools, uint count)
+        {
+            var start = WildernessRanjaGorgeTests.Held(harness, Atta.GlandTemplate);
+            while (WildernessRanjaGorgeTests.Held(harness, Atta.GlandTemplate) < start + count)
+            {
+                if (!Alive(map).Any(creature => creature.Npc == null && pools.Contains(creature.SpawnPool?.DbId ?? 0)))
+                    Respawn(map, pools);
+                var one = Alive(map).First(creature => creature.Npc == null && pools.Contains(creature.SpawnPool?.DbId ?? 0));
+                PickUp(harness, Kill(harness, map, one.DbId));
+                harness.Drain();
+            }
         }
 
         /// <summary>The count on a kill objective's counter 0 (none yet: 0).</summary>

@@ -39,7 +39,9 @@ namespace Rasa.Test.Missions.Thunderhead
         private const string FixA = "20271115000100_Thunderhead_fix_a";
         private const string ViddiaCamp = "20271115000200_Thunderhead_viddia_camp";
         private const string ViddiaChain = "20271115000300_Thunderhead_viddia_chain";
-        private const string Latest = "20271115000400_Thunderhead_base_and_larai";
+        private const string BaseAndLarai = "20271115000400_Thunderhead_base_and_larai";
+        private const string Set4FollowUp = "20271115000450_Thunderhead_set4_follow_up";
+        private const string Latest = Set4FollowUp;
 
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
         private const uint Yrun = 800006, Grundran = 800007, Irial = 510045, Swona = 510048, Cisra = 510047;
@@ -801,6 +803,96 @@ namespace Rasa.Test.Missions.Thunderhead
             world.GetService<IMigrator>().Migrate(Latest);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
+        }
+
+        private const string Set3FollowUp = "20271115000350_Thunderhead_set3_follow_up";
+
+        /// <summary>
+        /// SHA-256 of 1233's mission_scene_binding.bindings as set 3 wrote it, read from the live World DB (server-ashen38, migrated to
+        /// 20271115000300, 2026-11-15): the follow-up's UPDATE is guarded on this text, so a change to ThunderheadWheresReinV1.Scene()
+        /// would make the Up a silent no-op on the live DB.
+        /// </summary>
+        private const string Set3ReinSceneSha256 = "36d4e22d6665488fe8d1826986c781b8928d6fdfa94d1ff813a859f24f59c4e6";
+
+        private static string Sha256(string text) =>
+            System.Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+
+        private static string ReinScene(Microsoft.EntityFrameworkCore.DbContext world) => world.Set<MissionSceneBindingEntry>().AsNoTracking()
+            .Single(entry => entry.MissionId == 1233 && entry.ContentRevision == Revision).Bindings;
+
+        /// <summary>
+        /// 1233's scene JSON pinned: the stored scene is the follow-up's (SceneNow); set 3's (SceneBefore) is the live DB's text (its
+        /// hash); and the two differ only in what the follow-up names: hidden 6 and 7, 6 the aggregation of 1-4, no clue sequences 11-14.
+        /// </summary>
+        [TestMethod]
+        public void TheSet3FollowUpPinsWheresReinsScene()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var stored = ReinScene(harness.World);
+            Assert.AreEqual(ThunderheadSet3FollowUpV1.SceneNow(), stored, "the follow-up's scene");
+            Assert.AreEqual(Set3ReinSceneSha256, Sha256(ThunderheadSet3FollowUpV1.SceneBefore()), "set 3's scene, as the live DB holds it");
+            var scene = System.Text.Json.JsonSerializer.Deserialize<Rasa.Missions.Content.MissionSceneDefinition>(stored, Rasa.Missions.Content.MissionContentCodec.Options);
+            CollectionAssert.AreEquivalent(new uint[] { 6, 7 }, scene.HiddenObjectiveIds.ToArray(), "6 and 7 hidden");
+            var aggregation = scene.ObjectiveAggregations[6];
+            CollectionAssert.AreEqual(new uint[] { 1, 2, 3, 4 }, aggregation.ChildObjectiveIds.ToArray(), "6 counts 1-4");
+            Assert.AreEqual(4U, aggregation.TargetCount, "all four");
+            Assert.IsFalse(scene.Sequences.Keys.Any(id => id is >= 11 and <= 14), "no clue sequences");
+
+            scene.HiddenObjectiveIds = new() { 6 };
+            scene.ObjectiveAggregations = null;
+            foreach (var clue in new uint[] { 1, 2, 3, 4 })
+                scene.Sequences[10 + clue] = new Rasa.Missions.Content.SceneSequenceDefinition { Signals = { new Rasa.Missions.Scenes.SceneMissionSignal(1233, 1, clue) } };
+            Assert.AreEqual(ThunderheadSet3FollowUpV1.SceneBefore(), System.Text.Json.JsonSerializer.Serialize(scene, Rasa.Missions.Content.MissionContentCodec.Options),
+                "set 3's but the follow-up's three changes");
+        }
+
+        /// <summary>
+        /// 20271115000350 alone, baselined at its own migration: Down gives back set 3's 1233 (its scene, scenarios 1 and 11-14, the
+        /// four StartScenario actions, 6's transition and four triggers, no objective 7) and nothing else; Up again, the follow-up's.
+        /// </summary>
+        [TestMethod]
+        public void TheSet3FollowUpRollsBackAlone()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: Set3FollowUp);
+            var world = harness.World;
+            int Count(string sql) => world.Database.SqlQueryRaw<int>(sql).AsEnumerable().Single();
+            const string Where = "content_revision = 'thunderhead_1_16_5' AND mission_id = 1233";
+            (string, int, int, int, int, int, int, int) All() => (
+                Sha256(ReinScene(world)),
+                Count($"SELECT COUNT(*) AS Value FROM mission_scenario WHERE {Where}"),
+                Count($"SELECT COUNT(*) AS Value FROM mission_scenario_step WHERE {Where}"),
+                Count($"SELECT COUNT(*) AS Value FROM mission_action WHERE {Where} AND kind = {(byte)MissionActionKind.StartScenario}"),
+                Count($"SELECT COUNT(*) AS Value FROM mission_trigger WHERE {Where} AND objective_id = 6"),
+                Count($"SELECT COUNT(*) AS Value FROM mission_objective_definition WHERE {Where} AND objective_id = 7"),
+                Count($"SELECT COUNT(*) AS Value FROM mission_trigger WHERE {Where} AND objective_id = 7"),
+                Count("SELECT COUNT(*) AS Value FROM mission_content_definition WHERE content_revision = 'thunderhead_1_16_5'"));
+            var others = Count("SELECT COUNT(*) AS Value FROM mission_trigger WHERE content_revision = 'thunderhead_1_16_5' AND mission_id <> 1233");
+            var now = (Sha256(ThunderheadSet3FollowUpV1.SceneNow()), 0, 0, 0, 0, 1, 1, 13);
+            Assert.AreEqual(now, All(), "the follow-up's 1233");
+            world.GetService<IMigrator>().Migrate(ViddiaChain);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual((Set3ReinSceneSha256, 5, 4, 4, 4, 0, 0, 13), All(), "set 3's 1233");
+            Assert.AreEqual(others, Count("SELECT COUNT(*) AS Value FROM mission_trigger WHERE content_revision = 'thunderhead_1_16_5' AND mission_id <> 1233"), "the other missions untouched");
+            world.GetService<IMigrator>().Migrate(Set3FollowUp);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(now, All(), "Up again");
+        }
+
+        /// <summary>The set 4 follow-up rolls back alone: 1570's ordinals 0, 2, 3, 1, 4 (set 4's) and back to 0, 1, 2, 3, 4.</summary>
+        [TestMethod]
+        public void TheSet4FollowUpRollsBackAlone()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: Set4FollowUp);
+            var world = harness.World;
+            string Ordinals() => string.Join(",", world.Set<MissionObjectiveDefinitionEntry>().AsNoTracking()
+                .Where(row => row.MissionId == 1570 && row.ContentRevision == Revision).OrderBy(row => row.ObjectiveId).Select(row => row.Ordinal).ToList());
+            Assert.AreEqual("0,1,2,3,4", Ordinals());
+            world.GetService<IMigrator>().Migrate(BaseAndLarai);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual("0,2,3,1,4", Ordinals(), "set 4's");
+            world.GetService<IMigrator>().Migrate(Set4FollowUp);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual("0,1,2,3,4", Ordinals(), "Up again");
         }
 
         internal static List<(uint MissionId, Rasa.Missions.Content.MissionSceneDefinition Scene)> Scenes(WildernessRuntimeTestHarness harness) =>

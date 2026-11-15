@@ -220,7 +220,8 @@ Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_an
   requirement. Collect 15 "Male Atta Gland" (111217): a 75 % drop of Atta Soldiers (531098) and Harvesters (531099) while 1
   is open; three new pools on the rise south-east of the Larai tower's foot: 800026 Soldiers (-380, 355.7, -360), 800027
   Harvesters (-350, 355.74, -350), 800028 Soldiers (-330, 348.2, -350), markers r20. Turn in at Bonree (he takes the 15):
-  120000 XP, 6750 credits, one of 34503, 30628, 12932, 13433. Look: the count n/15, the glands gone.
+  120000 XP, 6750 credits, one of 34503, 30628, 12932, 13433. Look: the glands gone (the client's objective has no counter
+  text, so the log shows no n/15).
 
 ### Play sheet, set 4
 
@@ -304,7 +305,9 @@ Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_an
   hidden tally; 3 is a guide marker to Hank.
 - 1571: the map has no named console by waypoint 87 (scout: nothing within 80 m): the console is the player's own personal
   object (human computer 9478) under the client's name 187. Esoobac stands (radius 0) at the ramps' foot; TaRapedia says he
-  hovers on the ramps.
+  hovers on the ramps. The matrix drops for the killer only on the open map (MissionLootSharers shares mission loot only in a
+  squad's instance); the 2007-11-13 patch note says it drops for the whole group. TaRapedia's "Watch out for the Thrax that
+  spawns in the teleporter once you've fixed the waypoint console" is not built.
 - 1883: the client's objective 3 "Tracker" is left out (D5). The reward has no source (ESTIMATE, as D17).
 - 1882: the area of 9 is at the foot of the chamber's corridor, 70 m west of the gate: the gate's Logos lock (Night, Place,
   Hold) is not built (no server object takes Logos), the corridor's last climb fails the walk check and the chamber floor is
@@ -316,6 +319,13 @@ Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_an
   check finds 43-93 % of the short same-floor sight lines round the cavern's pools "behind cover" (Cover.Modifier: player
   shots cut, creatures may not shoot). Look in the real client at the damage on the cavern's Flaregashers and Lashers. Esoobac
   (now 21 %) and Vashtar pool 800023 (16 %) were moved off such spots; the pass's other pools measure 9-10 %.
+
+## Set 4 follow-up (migration `20271115000450_Thunderhead_set4_follow_up`)
+
+- 1570: the objective ordinals in the client's order. Set 4 gave the objectives 1-5 the ordinals 0, 2, 3, 1, 4, so the log
+  showed 1, 4, 3 (Flaregashers, Lashers, Report to Hank); now 0, 1, 2, 3, 4 (the objective's number less one, as every other
+  Thunderhead mission), so the log shows 1, 3, 4 as the client numbers them. Each update is guarded on the old ordinal; Down
+  puts set 4's back. Look: the order in the mission log.
 
 ## Server data that differs from the sources (not changed)
 
@@ -351,5 +361,7 @@ Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_an
   tally by scene results made a retake fail when the player abandoned with Rein's anklet held (the anklet is the player's own
   and stays at an abandon): the accept was refused and 1233 could never be taken again. Check: pick up the anklet, abandon,
   take 1233 again at Dyro: 1 is done at once; the three talks open 5.
+- A 1233 that is ACTIVE when 000350 is deployed is cleared at the player's next login (its rows changed under it): the progress
+  is lost, Rein's anklet is kept, and the retake works (1 is done at once from the held anklet).
 - 1230 (to-fix row 13; engine finding, not changed): after an abandon (or a fail) the three Beam Mantas of the ambush stay and fight on; the
   Decrypted Core goes. Kill them or walk away.
