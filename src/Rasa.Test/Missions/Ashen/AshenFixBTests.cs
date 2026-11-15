@@ -558,8 +558,23 @@ namespace Rasa.Test.Missions.Ashen
         /// </summary>
         internal static readonly (string Map, string Name, Vector2 Lo, Vector2 Hi, float Bottom, float Top)[] RefusedSlopes =
         {
-            (IndraCaverns, "the landing pad pit's north-east slope (Indra Caverns, row 50)", new(-345, -279), new(-337.5f, -268), 170, 175.5f)
+            (IndraCaverns, "the landing pad pit's north-east slope (Indra Caverns, row 50)", new(-345, -279), new(-337.5f, -268), 170, 175.5f),
+            // Thunderhead to-fix row 1 (real client, 2026-11-15): 1560's walk from the base to E-104 stopped twice on terrain the
+            // 55 degree rule passes. The rock ridge east of (684, 56): 38-48 degrees from (751.2, 75.5) to (757.5, 77.3), 1 m up per
+            // metre for 5 m, stop at (753.3, 363.5, 76.3) (the client went round by (760, 90) and (780, 85)). The slope south of
+            // (772, 252): 51-55 degrees from (780.1, 224.6) to (777.5, 233.2), stop at (774.9, 401.8, 230.6) (through by (770, 234)
+            // and (769, 242)). Measured on this heightmap 2026-11-15 (ScratchRidge).
+            (Thunderhead, "the rock ridge east of (684, 56) (Ligo Thunderhead, row 1)", new(750.5f, 73.5f), new(758, 79.5f), 361.4f, 367.8f),
+            (Thunderhead, "the slope south of (772, 252) (Ligo Thunderhead, row 1)", new(774, 222), new(782, 237), 401.5f, 407.8f),
+            // Row 1 (b) (real client, 2026-11-15): the walks back to E-104's door from the valley stopped three times at about
+            // (883-900, 449, 483-491), north of the door's line: there the ground rises 27-51 degrees, a hump at (883-887, 486-489)
+            // up to 449.1 and from (889, 486) to (899, 491) up to 451.2 (ScratchRidge 2026-11-15), each step under 1.1 m per metre.
+            // The door's line itself (z 474-483, the navmesh's way to Howry) is outside the box.
+            (Thunderhead, "the slope north of E-104's door line (Ligo Thunderhead, row 1 b)", new(882.5f, 484.5f), new(899.5f, 492), 447.5f, 452)
         };
+
+        /// <summary>Ligo Thunderhead (1911), the client map.</summary>
+        internal const string Thunderhead = "adv_arieki_ligo_thunderhead";
 
         /// <summary>Indra Caverns (2055), the client map of 1451/1452's squad copy.</summary>
         internal const string IndraCaverns = "adv_arieki_ligo_ashendesert_indracaverns";

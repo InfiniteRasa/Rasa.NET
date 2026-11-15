@@ -34,6 +34,8 @@ namespace Rasa.Test.Missions.Thunderhead
         private const uint Ashen = 1734;
         private const string Revision = "thunderhead_1_16_5";
         private const string Substation = "20271115000000_Thunderhead_substation_e104";
+        private const string FixA = "20271115000100_Thunderhead_fix_a";
+
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
 
         internal static readonly uint[] MissionIds = { 1560, 1562, 1564, 1565, 1566 };
@@ -96,7 +98,7 @@ namespace Rasa.Test.Missions.Thunderhead
             foreach (var (pool, creature, count, x, y, z) in new (uint, uint, byte, double, double, double)[]
             {
                 (800000, Jacobs, 1, 700, 339.27, -475), (800002, Juroaz, 1, 630, 407.9, 525),
-                (800003, 531101, 3, 795, 432.94, 420), (800004, 531101, 3, 720, 413.32, 465), (800005, 531101, 3, 690, 403.38, 405)
+                (800003, 531101, 3, 840, 444.35, 360), (800004, 531101, 3, 720, 413.32, 465), (800005, 531101, 3, 690, 403.38, 405)
             })
             {
                 var row = world.SpawnPoolEntries.AsNoTracking().Single(entry => entry.Id == pool);
@@ -274,7 +276,8 @@ namespace Rasa.Test.Missions.Thunderhead
         {
             using var harness = WildernessRuntimeTestHarness.Create();
             var scenes = Scenes(harness);
-            CollectionAssert.AreEquivalent(new uint[] { 1560, 1562, 1566 }, scenes.Select(scene => scene.MissionId).ToArray(), "the scenes");
+            CollectionAssert.AreEquivalent(new uint[] { 1560, 1562, 1564, 1565, 1566 },
+                scenes.Select(scene => scene.MissionId).ToArray(), "the scenes (1564 and 1565: fix A's squad credit)");
             // 1566's scene holds only its marker's map: Karter's marker on Ashen Desert (ThunderheadMissionDataV1.Enable).
             var report = scenes.Single(entry => entry.MissionId == 1566).Scene;
             Assert.IsEmpty(report.Items ?? new());
@@ -363,6 +366,60 @@ namespace Rasa.Test.Missions.Thunderhead
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(appearances, Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id IN (800000, 800001)"));
+        }
+
+        /// <summary>
+        /// Fix A (Thunderhead_fix_a): 1564's and 1565's scenes hold only the squad credit of their kill objective 1, NearbyParty
+        /// within 200 m (upstream's TargetsOfOpportunitySeed.SquadRadius; patch notes of 13 November 2007), and the loaded
+        /// missions carry it; every other Thunderhead objective is Personal.
+        /// </summary>
+        [TestMethod]
+        public void FeelingPressureAndShowingOffCreditTheSquad()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var scenes = Scenes(harness);
+            foreach (var mission in new uint[] { 1564, 1565 })
+            {
+                var scene = scenes.Single(entry => entry.MissionId == mission).Scene;
+                Assert.AreEqual((null, 0, 0), (scene.Script, scene.Actors.Count, scene.Sequences.Count), $"{mission}: no script, actors or sequences");
+                var credit = scene.Credit.Single();
+                Assert.AreEqual((1U, Rasa.Missions.Runtime.MissionCreditMode.NearbyParty, 200f), (credit.Key, credit.Value.Mode, credit.Value.Radius), $"{mission}'s credit");
+            }
+            var loaded = harness.Manager.LoadedMissions;
+            foreach (var id in MissionIds)
+                foreach (var objective in loaded[id].Objectives.Values)
+                    Assert.AreEqual(id is 1564 or 1565 && objective.ObjectiveId == 1 ? Rasa.Missions.Runtime.MissionCreditMode.NearbyParty : Rasa.Missions.Runtime.MissionCreditMode.Personal,
+                        objective.CreditPolicy.Mode, $"{id}.{objective.ObjectiveId}");
+            Assert.AreEqual(200f, loaded[1564].Objectives[1].CreditPolicy.Radius);
+        }
+
+        /// <summary>
+        /// Thunderhead_fix_a rolls back to Thunderhead_substation_e104: the two scenes go (the kills personal again), pool 800003 and
+        /// 1564's marker on it go back to set 1's place; Up again, all back.
+        /// </summary>
+        [TestMethod]
+        public void FixARollsBackWithItsMigration()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var world = harness.World;
+            int Scenes() => world.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM mission_scene_binding WHERE content_revision = 'thunderhead_1_16_5' " +
+                "AND mission_id IN (1564, 1565)").AsEnumerable().Single();
+            (double, double, double) Pool() => world.SpawnPoolEntries.AsNoTracking().Where(row => row.Id == 800003).AsEnumerable()
+                .Select(row => (System.Math.Round(row.PosX, 2), System.Math.Round(row.PosY, 2), System.Math.Round(row.PosZ, 2))).Single();
+            (double, double, double) Marker() => world.MissionIndicatorEntries.AsNoTracking()
+                .Where(row => row.MissionId == 1564 && row.ContentRevision == Revision && row.ObjectiveId == 1 && row.IndicatorId == MissionIndicator.UnnamedFrom + 1).AsEnumerable()
+                .Select(row => (System.Math.Round(row.PosX, 2), System.Math.Round(row.PosY, 2), System.Math.Round(row.PosZ, 2))).Single();
+            Assert.AreEqual(2, Scenes());
+            Assert.AreEqual(((840.0, 444.35, 360.0), (840.0, 444.35, 360.0)), (Pool(), Marker()), "800003 and its marker moved (row 2)");
+            world.GetService<IMigrator>().Migrate(Substation);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(0, Scenes());
+            Assert.AreEqual(((795.0, 432.94, 420.0), (795.0, 432.94, 420.0)), (Pool(), Marker()), "set 1's place back");
+            Assert.AreEqual(5, world.MissionContentDefinitionEntries.AsNoTracking().Count(entry => entry.ContentRevision == Revision), "set 1 stays");
+            world.GetService<IMigrator>().Migrate(FixA);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(2, Scenes());
+            Assert.AreEqual(((840.0, 444.35, 360.0), (840.0, 444.35, 360.0)), (Pool(), Marker()), "moved again");
         }
 
         internal static List<(uint MissionId, Rasa.Missions.Content.MissionSceneDefinition Scene)> Scenes(WildernessRuntimeTestHarness harness) =>

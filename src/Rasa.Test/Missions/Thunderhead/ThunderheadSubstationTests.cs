@@ -150,7 +150,7 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.HasCount(N.ThraxPools.Length, markers, "a marker per pool");
             var pools = N.ThraxPools.Select(pool => pool.Pool).ToArray();
             Spawn(thunderhead, pools);
-            foreach (var (poolId, at) in N.ThraxPools)
+            foreach (var (poolId, at) in ThunderheadFixAV1.ThraxPools)   // 800003 moved by fix A
             {
                 var thrax = Alive(thunderhead).Where(creature => creature.SpawnPool?.DbId == poolId).ToArray();
                 Assert.HasCount(3, thrax, $"pool {poolId}'s three Thrax");
@@ -195,8 +195,9 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
-        /// Showing Off: after Feeling Pressure, Howry's; Juroaz alone in his pool west of E-104, on the navmesh inside his
-        /// marker and walked to from E-104's entrance; a Thrax is not Juroaz; his kill completes it; an abandon drops it.
+        /// Showing Off: after Feeling Pressure, Howry's, with its four rewards (Get Out and Stay Out not yet); Juroaz alone in his
+        /// pool west of E-104, on the navmesh inside his marker, hostile; a Thrax is not Juroaz; his kill makes it done once; a
+        /// reload keeps it; a full bag waits, a failed save pays nothing; Howry pays the armour chosen; it is not offered again.
         /// </summary>
         [TestMethod]
         public void ShowingOffKillsJuroaz()
@@ -232,6 +233,266 @@ namespace Rasa.Test.Missions.Thunderhead
             WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, howry, ShowingOff.MissionId, 2, ShowingOff.Experience, ShowingOff.Credits);
             Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, offer.SelectableReward[2].ItemTemplateId), "the armour chosen");
             Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, howry, ShowingOff.MissionId), "done once");
+        }
+
+        /// <summary>
+        /// Feeling Pressure abandoned at five kills: the count goes with it; offered again by Dempster, taken again it starts at 0,
+        /// and the next Thrax counts 1.
+        /// </summary>
+        [TestMethod]
+        public void FeelingPressureAbandonedStartsAtNoKills()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            SeedCompleted(harness, Babysitting.MissionId);
+            var thunderhead = EnterThunderhead(harness);
+            var dempster = Npc(thunderhead, N.Dempster);
+            Accept(harness, dempster, Pressure.MissionId);
+            var pools = N.ThraxPools.Select(pool => pool.Pool).ToArray();
+            Spawn(thunderhead, pools);
+            for (var kill = 0; kill < 5; kill++)
+                Kill(harness, thunderhead, N.Thrax);
+            harness.Drain();
+            Assert.AreEqual(5U, Kills(harness, Pressure.MissionId, Pressure.Eliminate), "five before the abandon");
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Pressure.MissionId));
+            harness.Manager.Scenes.Tick(thunderhead);
+            harness.Drain();
+            Assert.IsFalse(harness.Client.Player.Missions.ContainsKey(Pressure.MissionId) &&
+                harness.Client.Player.Missions[Pressure.MissionId].State == MissionState.Active, "gone from the log");
+            Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, dempster, Pressure.MissionId), "offered again");
+            Accept(harness, dempster, Pressure.MissionId);
+            Assert.AreEqual((MissionObjectiveState.Incomplete, 0U), (Objective(harness, Pressure.MissionId, Pressure.Eliminate),
+                Kills(harness, Pressure.MissionId, Pressure.Eliminate)), "taken again: no kills");
+            Kill(harness, thunderhead, N.Thrax);
+            harness.Drain();
+            Assert.AreEqual(1U, Kills(harness, Pressure.MissionId, Pressure.Eliminate), "the next Thrax counts 1");
+        }
+
+        /// <summary>
+        /// Showing Off abandoned with Juroaz alive: offered again by Howry; taken again, Juroaz's kill makes it done once.
+        /// </summary>
+        [TestMethod]
+        public void ShowingOffAbandonedIsTakenAgain()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            SeedCompleted(harness, Babysitting.MissionId, Pressure.MissionId);
+            var thunderhead = EnterThunderhead(harness);
+            var howry = Npc(thunderhead, N.Howry);
+            Accept(harness, howry, ShowingOff.MissionId);
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, ShowingOff.MissionId));
+            harness.Manager.Scenes.Tick(thunderhead);
+            harness.Drain();
+            Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, howry, ShowingOff.MissionId), "offered again");
+            Accept(harness, howry, ShowingOff.MissionId);
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, ShowingOff.MissionId, ShowingOff.Kill), "Juroaz to kill again");
+            Spawn(thunderhead, N.JuroazPool);
+            Kill(harness, thunderhead, N.Juroaz);
+            var packets = harness.Drain();
+            Assert.AreEqual(1, packets.OfType<MissionCompleteablePacket>().Count(packet => packet.MissionId == ShowingOff.MissionId && packet.IsCompleteable), "Juroaz, once");
+        }
+
+        /// <summary>
+        /// Get Out and Stay Out: a reload on Ligo Thunderhead keeps it active; abandoned, Howry offers it again; taken again, its
+        /// marker is on Ashen Desert and Karter's talk there makes it done.
+        /// </summary>
+        [TestMethod]
+        public void GetOutAndStayOutSurvivesAReloadAndAnAbandon()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            SeedCompleted(harness, Babysitting.MissionId, Pressure.MissionId, ShowingOff.MissionId, Spy.MissionId);
+            var thunderhead = EnterThunderhead(harness);
+            var howry = Npc(thunderhead, N.Howry);
+            Accept(harness, howry, GetOut.MissionId);
+            WildernessRanjaGorgeTests.Reload(harness);
+            harness.Drain();
+            Assert.AreEqual((MissionState.Active, MissionObjectiveState.Incomplete),
+                (harness.Client.Player.Missions[GetOut.MissionId].State, Objective(harness, GetOut.MissionId, GetOut.Report)), "kept at a reload");
+
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, GetOut.MissionId));
+            harness.Manager.Scenes.Tick(thunderhead);
+            harness.Drain();
+            Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, howry, GetOut.MissionId), "offered again");
+            Accept(harness, howry, GetOut.MissionId);
+            var desert = AshenLeadInsTests.EnterAshen(harness);
+            var marker = harness.Manager.BuildStatusSnapshot(harness.Client.Player)[GetOut.MissionId].ObjectivesList.Single().IndicatorList.Single();
+            Assert.AreEqual(N.AshenDesert, marker.MapContextId, "the marker on Ashen Desert");
+            Talk(harness, Npc(desert, N.Karter), GetOut.MissionId, GetOut.Report);
+            Assert.IsTrue(harness.Client.Player.Missions[GetOut.MissionId].Completeable, "done after the abandon");
+        }
+
+        /// <summary>
+        /// Fix A, the squad credit (patch notes of 13 November 2007: the whole group gets the kills): with a second member of the
+        /// player's squad on 1564, a Thrax killed by the player counts for the member too (10 m off, within 200 m of the kill:
+        /// NearbyParty); a Thrax killed while the member stands 250 m off counts for the player only; a member out of the squad
+        /// gets nothing.
+        /// </summary>
+        [TestMethod]
+        public void TheSquadSharesFeelingPressuresKills()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            SeedCompleted(harness, Babysitting.MissionId);
+            var thunderhead = EnterThunderhead(harness);
+            var dempster = Npc(thunderhead, N.Dempster);
+            Accept(harness, dempster, Pressure.MissionId);
+            using var mate = new SquadMate(harness, thunderhead, dempster, Pressure.MissionId, new[] { Babysitting.MissionId });
+            var pools = N.ThraxPools.Select(pool => pool.Pool).ToArray();
+            Spawn(thunderhead, pools);
+
+            var thrax = Alive(thunderhead).First(creature => creature.DbId == N.Thrax && creature.Npc == null);
+            mate.Beside(thrax.Position + new Vector3(0, 0, 10));
+            KillAndDeliver(harness, thunderhead, N.Thrax, mate.Client);
+            Assert.AreEqual((1U, 1U), (Kills(harness, Pressure.MissionId, Pressure.Eliminate), mate.Kills(Pressure.MissionId, Pressure.Eliminate)),
+                "one Thrax: both count it");
+
+            thrax = Alive(thunderhead).First(creature => creature.DbId == N.Thrax && creature.Npc == null);
+            mate.Beside(thrax.Position + new Vector3(0, 0, 250));
+            KillAndDeliver(harness, thunderhead, N.Thrax, mate.Client);
+            Assert.AreEqual((2U, 1U), (Kills(harness, Pressure.MissionId, Pressure.Eliminate), mate.Kills(Pressure.MissionId, Pressure.Eliminate)),
+                "250 m off: the member does not count it");
+
+            mate.Leave();
+            thrax = Alive(thunderhead).First(creature => creature.DbId == N.Thrax && creature.Npc == null);
+            mate.Beside(thrax.Position + new Vector3(0, 0, 10));
+            KillAndDeliver(harness, thunderhead, N.Thrax, mate.Client);
+            Assert.AreEqual((3U, 1U), (Kills(harness, Pressure.MissionId, Pressure.Eliminate), mate.Kills(Pressure.MissionId, Pressure.Eliminate)),
+                "out of the squad: nothing for the member");
+        }
+
+        /// <summary>Fix A for Showing Off: Juroaz killed by the player completes the squad member's 1565 too (10 m off).</summary>
+        [TestMethod]
+        public void TheSquadSharesJuroazsKill()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            SeedCompleted(harness, Babysitting.MissionId, Pressure.MissionId);
+            var thunderhead = EnterThunderhead(harness);
+            var howry = Npc(thunderhead, N.Howry);
+            Accept(harness, howry, ShowingOff.MissionId);
+            using var mate = new SquadMate(harness, thunderhead, howry, ShowingOff.MissionId, new[] { Babysitting.MissionId, Pressure.MissionId });
+            Spawn(thunderhead, N.JuroazPool);
+            var juroaz = Alive(thunderhead).Single(creature => creature.DbId == N.Juroaz);
+            mate.Beside(juroaz.Position + new Vector3(0, 0, 10));
+            KillAndDeliver(harness, thunderhead, N.Juroaz, mate.Client);
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Completed),
+                (Objective(harness, ShowingOff.MissionId, ShowingOff.Kill), mate.Of(ShowingOff.MissionId, ShowingOff.Kill)), "Juroaz: both");
+            Assert.IsTrue(mate.Client.Player.Missions[ShowingOff.MissionId].Completeable, "the member's done too");
+        }
+
+        /// <summary>The count on a kill objective's counter 0 (none yet: 0).</summary>
+        private static uint Kills(WildernessRuntimeTestHarness harness, uint mission, uint objective) =>
+            harness.Client.Player.Missions[mission].Objectives[objective].Counters.GetValueOrDefault(0U);
+
+        /// <summary>The player kills a <paramref name="kind"/>; the squad credit is delivered to <paramref name="member"/> too.</summary>
+        private static void KillAndDeliver(WildernessRuntimeTestHarness harness, MapChannel map, uint kind, Client member)
+        {
+            var at = member.Player.Position;
+            Kill(harness, map, kind);
+            member.SetWorldPosition(at, 0);     // Kill moved only the player; the member keeps its place
+            harness.Manager.Credit.Deliver(member);
+            harness.Manager.Credit.Deliver(harness.Client);
+            E.Tick(harness, map, 250);
+            harness.Drain();
+        }
+
+        /// <summary>
+        /// A second member of the player's squad on Ligo Thunderhead (as AshenIndraFacilityTests.SquadMate): alive, with
+        /// <c>done</c> in its history, on <c>mission</c> taken from <c>giver</c>. Disposed: out of the squad and off the map.
+        /// </summary>
+        private sealed class SquadMate : IDisposable
+        {
+            private readonly WildernessRuntimeTestHarness _harness;
+            private readonly MapChannel _map;
+            private readonly uint _partyId;
+            internal Client Client { get; }
+
+            internal SquadMate(WildernessRuntimeTestHarness harness, MapChannel map, Creature giver, uint mission, uint[] done)
+            {
+                (_harness, _map) = (harness, map);
+                var member = Client = harness.Context.CreateAdditionalClient(2, manager: harness.Manager);
+                // The stats a share of a kill's experience updates (as AshenIndraFacilityTests.SquadMate).
+                foreach (var attribute in new[] { Attributes.Body, Attributes.Mind, Attributes.Spirit, Attributes.Chi, Attributes.Aware, Attributes.Speed, Attributes.Regen })
+                    member.Player.Attributes[attribute] = new ActorAttributes(attribute, 10, 10, 10, 0, 0);
+                member.Player.Attributes[Attributes.Health] = new ActorAttributes(Attributes.Health, 1000, 1000, 1000, 0, 0);
+                member.Player.Attributes[Attributes.Armor] = new ActorAttributes(Attributes.Armor, 100, 100, 100, 0, 0);
+                member.Player.Attributes[Attributes.Power] = new ActorAttributes(Attributes.Power, 50, 50, 50, 0, 0);
+                _partyId = PartyManager.Instance.GetPartyId;
+                PartyManager.Instance.Parties.Add(_partyId, new Party(_partyId, harness.Client.AccountEntry.Id, new List<PartyMember> { new(harness.Client), new(member) })
+                {
+                    LootMethod = PartyLootMethod.FreeForAll, LootThreshold = PartyLootThreshold.Prototype
+                });
+                harness.Client.Player.PartyId = _partyId;
+                member.Player.PartyId = _partyId;
+                CellManager.Instance.RemoveFromWorld(member);
+                member.Player.MapChannel?.ClientList.Remove(member);
+                member.Player.MapChannel = map;
+                member.Player.RuntimeMapChannel = map;
+                member.Player.MapContextId = map.MapInfo.MapContextId;
+                map.ClientList.Add(member);
+                member.SetWorldPosition(giver.Position + new Vector3(0, 0, 1), 0);
+                CellManager.Instance.AddToWorld(member);
+                lock (Server.Clients)
+                    Server.Clients.Add(member);
+                Seed(done);
+                Accept(giver, mission);
+            }
+
+            internal void Seed(params uint[] done)
+            {
+                using (var unit = _harness.CreateChar())
+                    unit.ExecuteTransaction(() =>
+                    {
+                        foreach (var history in done)
+                            unit.CharacterMissions.Runtime.Add(new CharacterMissionHistoryEntry
+                            {
+                                CharacterId = Client.Player.Id,
+                                MissionId = history,
+                                AssignmentId = Guid.NewGuid().ToString("N"),
+                                AssignmentGeneration = 1,
+                                ContentRevision = ThunderheadMissionDataV1.Revision,
+                                CompletedAtUtc = _harness.UtcNow,
+                                RewardedAtUtc = _harness.UtcNow,
+                                Outcome = (uint)MissionState.Completed,
+                                Rewarded = true
+                            });
+                    });
+                using var reader = _harness.CreateChar();
+                MissionJournalAdapter.ApplyHistory(Client.Player, reader.CharacterMissions.Runtime.History(Client.Player.Id));
+            }
+
+            internal void Accept(Creature giver, uint mission)
+            {
+                Beside(giver.Position + new Vector3(0, 0, 1));
+                Assert.IsTrue(_harness.Manager.AcceptOfferedMission(Client, giver.EntityId, mission), $"the member takes {mission}");
+                _harness.Drain();
+            }
+
+            internal void Beside(Vector3 at)
+            {
+                Client.SetWorldPosition(at, 0);
+                _harness.Drain();
+            }
+
+            internal uint Kills(uint mission, uint objective) => Client.Player.Missions[mission].Objectives[objective].Counters.GetValueOrDefault(0U);
+
+            internal MissionObjectiveState Of(uint mission, uint objective) => Client.Player.Missions[mission].Objectives[objective].State;
+
+            /// <summary>Out of the squad (still on the map).</summary>
+            internal void Leave()
+            {
+                PartyManager.Instance.Parties[_partyId].Members.RemoveAll(entry => entry.EntityId == Client.Player.EntityId);
+                Client.Player.PartyId = 0;
+            }
+
+            public void Dispose()
+            {
+                _harness.Manager.Scenes.Detach(Client, _map);
+                lock (Server.Clients)
+                    Server.Clients.Remove(Client);
+                Client.Player.PartyId = 0;
+                _harness.Client.Player.PartyId = 0;
+                PartyManager.Instance.Parties.Remove(_partyId);
+                PartyManager.Instance.FreePartyId(_partyId);
+                CellManager.Instance.RemoveFromWorld(Client);
+                _map.ClientList.Remove(Client);
+            }
         }
 
         /// <summary>

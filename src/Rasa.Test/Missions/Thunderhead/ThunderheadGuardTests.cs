@@ -49,6 +49,8 @@ namespace Rasa.Test.Missions.Thunderhead
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
 
         internal static readonly Vector3 Entrance = V(906, 448.4, 480.3);   // E-104's door to the valley (the probe of 2026-11-15)
+        /// <summary>The valley end of the navmesh's line through E-104's door (fix A, row 1 b): the valley's walks start and end here.</summary>
+        internal static readonly Vector3 DoorLine = V(856, 447.4, 482);
         internal static readonly Vector3 AshenDoor = V(874.6, 427.16, 670.1);  // map link 86's arrival, to Ashen Desert
 
         /// <summary>
@@ -60,24 +62,32 @@ namespace Rasa.Test.Missions.Thunderhead
         {
             ("waypoint 85 to Jacobs", new[] { V(679.3, 339.2, -521.4), V(680, 339.2, -516), V(708, 339.2, -488), V(704, 339.25, -480), V(700, 339.27, -475) }, true, Array.Empty<uint>()),
             ("waypoint 178 to Howry", new[] { V(984.1, 436.22, 450.1), V(990, 436.2, 472), V(986, 437.7, 474), V(960, 440.6, 472), V(958, 440.6, 470), V(955.3, 440.6, 455.2) }, true, Array.Empty<uint>()),
-            ("Howry to the entrance", new[] { V(955.3, 440.6, 455.2), V(949.2, 440.6, 471.1), V(946, 440.6, 471.9), Entrance }, true, Array.Empty<uint>()),
-            ("the entrance to monitor L", new[] { Entrance, V(882, 448.38, 488), V(840, 429.95, 540), V(840, 427.66, 555) }, true, Array.Empty<uint>()),
+            // Fix A (to-fix row 1 b, real client 2026-11-15): the valley's walks meet E-104 at DoorLine and go to Howry by the
+            // navmesh's line through the door (z 474-482): the walks back to the door from north of that line stopped on the rock
+            // at (883-900, 449, 483-491) (AshenFixBTests.RefusedSlopes). ScratchFlood A*, 2026-11-15.
+            ("Howry to the door line", new[] { V(955.3, 440.6, 455.2), V(950, 440.6, 470), V(948, 440.6, 472), V(936, 443.95, 474), DoorLine }, true, Array.Empty<uint>()),
+            ("the door line to monitor L", new[] { DoorLine, V(870, 442.49, 506), V(848, 433.51, 530), V(840, 427.66, 555) }, true, Array.Empty<uint>()),
             ("monitor L to M", new[] { V(840, 427.66, 555), V(810, 427.74, 600) }, true, Array.Empty<uint>()),
             ("monitor M to N", new[] { V(810, 427.74, 600), V(786, 421.79, 576), V(716, 415.57, 555) }, true, Array.Empty<uint>()),
             ("monitor N to O", new[] { V(716, 415.57, 555), V(765, 419.66, 515) }, true, Array.Empty<uint>()),
-            ("monitor O to the entrance", new[] { V(765, 419.66, 515), V(844, 432.92, 500), V(876, 446.48, 492), V(892, 447.86, 484), Entrance }, true, Array.Empty<uint>()),
-            ("the entrance to Thrax pool 800003", new[] { Entrance, V(856, 447.4, 482), V(816, 442.59, 444), V(806, 438.48, 414), V(795, 432.94, 420) }, true, Thrax),
-            ("Thrax pool 800003 to 800005", new[] { V(795, 432.94, 420), V(716, 403.93, 414), V(690, 403.38, 405) }, true, Thrax),
+            ("monitor O to the door line", new[] { V(765, 419.66, 515), V(822, 431.08, 496), V(824, 435.96, 490), DoorLine }, true, Array.Empty<uint>()),
+            // Fix A (to-fix row 2): pool 800003 moved off 1560's way to (840, 444.35, 360); its legs anew (ScratchFlood A*, 2026-11-15).
+            ("the door line to Thrax pool 800003", new[] { DoorLine, V(842, 446.95, 466), V(824, 440.69, 420), V(840, 444.35, 360) }, true, Thrax),
+            ("Thrax pool 800003 to 800005", new[] { V(840, 444.35, 360), V(798, 433.92, 388), V(718, 402.86, 404), V(690, 403.38, 405) }, true, Thrax),
             ("Thrax pool 800005 to 800004", new[] { V(690, 403.38, 405), V(698, 404.54, 422), V(720, 413.32, 465) }, true, Thrax),
-            ("Thrax pool 800004 to the entrance", new[] { V(720, 413.32, 465), V(800, 432.54, 478), V(874, 447.17, 482), Entrance }, true, Thrax),
-            ("the entrance to Juroaz", new[] { Entrance, V(834, 431.04, 500), V(754, 420.95, 520), V(674, 407.46, 524), V(630, 407.9, 525) }, true, Thrax.Append(N.JuroazPool).ToArray()),
-            ("the entrance to the Ashen door", new[] { Entrance, V(884, 448.29, 486), V(878, 443.64, 504), V(888, 432.39, 582), V(884, 428.75, 586), V(878, 427.89, 660), AshenDoor }, true, Array.Empty<uint>()),
-            ("Jacobs to E-104", new[]
+            ("Thrax pool 800004 to the door line", new[] { V(720, 413.32, 465), V(800, 432.54, 478), DoorLine }, true, Thrax),
+            // Fix A (row 1 a): the walk ends at (645, 525), 15 m east of Juroaz; (674, 524) was 44.5 m from him.
+            ("the door line to Juroaz", new[] { DoorLine, V(822, 434.93, 490), V(834, 431.04, 500), V(754, 420.95, 520), V(674, 407.46, 524), V(645, 405.12, 525) }, true, Thrax.Append(N.JuroazPool).ToArray()),
+            ("the door line to the Ashen door", new[] { DoorLine, V(874, 444, 516), V(888, 432.39, 582), V(884, 428.75, 586), V(878, 427.89, 660), AshenDoor }, true, Array.Empty<uint>()),
+            ("Jacobs to Howry", new[]
             {
+                // Fix A (to-fix row 1, real client 2026-11-15): round the rock ridge by (760, 90) and (780, 85), through the slope
+                // south of (772, 252) by (770, 234) and (769, 242), the client-floor heights; then (ScratchFlood A*) 45 m and more
+                // from 1564's moved pool 800003 to the door line and on through the door to Howry (row 1 b).
                 V(700, 339.27, -475), V(708, 339.25, -484), V(704, 339.2, -492), V(688, 339.26, -508), V(640, 340.62, -492), V(568, 343.33, -424), V(556, 345.62, -404),
-                V(548, 343.14, -364), V(560, 348.11, -312), V(584, 353.43, -152), V(600, 344.13, 0), V(684, 354.93, 56), V(808, 389.18, 92),
-                V(812, 395, 116), V(772, 403.2, 252), V(792, 431.89, 328), V(820, 441.25, 380), V(828, 442.86, 424), V(820, 443.81, 448),
-                V(856, 447.37, 484), Entrance
+                V(548, 343.14, -364), V(560, 348.11, -312), V(584, 353.43, -152), V(600, 344.13, 0), V(684, 354.93, 56), V(760, 369.3, 90), V(780, 375.3, 85),
+                V(808, 389.18, 92), V(812, 395, 116), V(784, 394.55, 192), V(768, 397.82, 228), V(770, 398.72, 234), V(769, 400.4, 242), V(772, 402.77, 252),
+                V(786, 431.47, 332), V(806, 437.41, 410), V(816, 442.59, 444), DoorLine, V(936, 443.95, 474), V(948, 440.6, 472), V(950, 440.6, 470), V(955.3, 440.6, 455.2)
             }, false, null)
         };
 
@@ -152,7 +162,7 @@ namespace Rasa.Test.Missions.Thunderhead
         /// <summary>
         /// The walks of the play sheet (Places) on the client's floor with a player's width, there and (but for the base to
         /// E-104) back, from the start and from the start moved StartShifts along its first stretch; each keeps HostileClearance (2D) outside every
-        /// automatic hostile pool's circle that is not its own, the base to E-104 excepted (a travel route past upstream's camps).
+        /// automatic hostile pool's circle that is not its own; the base to E-104 (a travel route past upstream's camps) outside the set's own pools.
         /// </summary>
         [TestMethod]
         public void ThePlaySheetsWalksGoOnTheClientsFloor()
@@ -184,10 +194,13 @@ namespace Rasa.Test.Missions.Thunderhead
                             failures.Add(FormattableString.Invariant($"{label} {direction} (start +{shift} m): {why}"));
                     }
                 }
-                if (own != null && AshenWhiteOasisTests.Clearance(corners.ToList(), hostile.Where(row => !own.Contains(row.Id)).ToList()) is { } close)
+                // A travel route (own null) passes upstream's camps but keeps HostileClearance from the set's own new pools (fix A,
+                // to-fix row 2: 1560's way ran past 1564's pool 800003).
+                var others = own != null ? hostile.Where(row => !own.Contains(row.Id)).ToList() : hostile.Where(row => N.Pools.Contains(row.Id)).ToList();
+                if (AshenWhiteOasisTests.Clearance(corners.ToList(), others) is { } close)
                     failures.Add(FormattableString.Invariant($"{label}: {close.Gap:0.0} m outside hostile pool {close.Pool}'s circle at ({close.At.X:0.0}, {close.At.Y:0.0})"));
             }
-            Assert.IsGreaterThanOrEqualTo(2 * Places.Length - 1, walked, "the walks are walked");
+            Assert.IsGreaterThanOrEqualTo(Places.Sum(place => place.Back ? 2 : 1), walked, "the walks are walked");
             Assert.IsEmpty(failures, $"{failures.Count}: " + string.Join("; ", failures));
         }
 
