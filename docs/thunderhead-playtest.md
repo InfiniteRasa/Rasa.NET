@@ -388,6 +388,24 @@ down to the client floor (to-fix row 5, below). All three missions level 42 (EST
   death. The places of the sectors (Foxtrot, Golf, Hotel, Lima) are ESTIMATE: the client gives none; they are the next four
   pillboxes west of the control point. The client's objective 7 "KeyTracker" is left out (D5). The reward has no source.
   Upstream's mortars on the Alpha (592270) and Lima (592260) pillboxes are a documented break (30 m rule).
+- 1886 (set 5 audit; as 1230's to-fix row 13): each guard is a hostile scene creature that attacks (QuestSceneIntents.Attack,
+  not OwnerOnly). After an abandon a guard that is still alive may stay and fight on. If it does, a retake can meet a second
+  guard next to it (the new run's). Not asserted: the harness shows the old guard gone at the abandon
+  (TakingThePillsAbandonedWithTheGuardAliveStartsAgain logs it); the real client is not yet seen.
+- 1886, abandon and retake: the guard comes at an area entry (20 m round the console). A retake while the player stands inside
+  the 20 m brings no guard: walk out past 20 m and back in.
+- 1886 watch item: one guard per key. A guard that is lost without dying (it leashes away, or it is gone at a server restart)
+  gives no key, and only an abandon and a retake bring a new guard. Watch for it in the real client.
+
+## Set 5 follow-up (tests and docs only, no migration)
+
+- The set 5 scenes are pinned to the client's literals (classes 20594, 7334, 7468, their use arguments and names, the items
+  111218, 111224, 121298-121307), and so is every usable scene object's use argument in the zone.
+- 1574: the area entries are walked in steps of 1 m. After a reload at checkpoint 4 the tame Tiamox stays gone.
+- 1575: with a full bag the head stays on the corpse. The head goes to the killer only (a deviation, listed above).
+- 1886: an abandon with the guard alive is tested, and so is a retake (a walk out and back in brings the new run's guard).
+- Squads: each member has his own tame Tiamox (1574), and his own guard and key (1886).
+- Look: 1574 the public Tiamox, hidden but still fighting, as listed; 1886 the watch items above.
 
 ## Set 4 follow-up (migration `20271115000450_Thunderhead_set4_follow_up`)
 

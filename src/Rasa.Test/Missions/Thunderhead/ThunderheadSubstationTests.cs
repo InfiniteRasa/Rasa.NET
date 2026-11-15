@@ -474,6 +474,18 @@ namespace Rasa.Test.Missions.Thunderhead
 
             internal MissionObjectiveState Of(uint mission, uint objective) => Client.Player.Missions[mission].Objectives[objective].State;
 
+            /// <summary>Templates of <paramref name="template"/> the member holds.</summary>
+            internal uint Held(uint template) => AshenIndraFacilityTests.HeldBy(_harness, Client, template);
+
+            /// <summary>The member's own living scene creature of <paramref name="role"/> (of his run of <paramref name="mission"/>).</summary>
+            internal Creature SceneCreature(uint mission, string role)
+            {
+                using var unit = _harness.CreateChar();
+                var runs = unit.CharacterMissions.Runtime.Scenes(Client.Player.Id, mission).Select(scene => scene.RunId).ToHashSet();
+                return MarshesPaludosTests.Alive(_map).SingleOrDefault(creature => creature.SpawnPool?.SceneActorRole == role &&
+                    runs.Contains(creature.SpawnPool.SceneRunId));
+            }
+
             /// <summary>Out of the squad (still on the map).</summary>
             internal void Leave()
             {

@@ -953,6 +953,70 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.AreEqual(up, All(), "Up again");
         }
 
+        /// <summary>
+        /// Set 5 audit item 1: the set 5 scenes against the client's literals, not the data constants. 1574: the Atta Musk (template
+        /// 111218, class 26490 "Atta Musk") at the accept; the tame Tiamox the friendly copy 800029, the player's own, invulnerable,
+        /// hiding upstream's 520064 while present. 1575: the generator UsableInertDestBaneGeneratorSmallV01 (20594 "Small
+        /// Generator"; usabledata None, no use) intact 110, blown 2, named 245 "Power Generator" (usablenameoverride), not
+        /// interactable; the device UsableItemAccHumBombV01 (7334 "Detonation Device"; usabledata lookup[7334] (1, 0, 0, 0, 0.0):
+        /// argument 1) ready 119, planted 121; Painrox's head (111224, class 26515) 100 % from 520063 while 2 is open. 1886: each
+        /// console UsableTwoStateBaneConsoleSwitchV01 (7468 "Switch"; lookup[7468] (1, 0, 0, 0, 0.0): argument 1), 55 then 56,
+        /// named 290-294 "Sector Alpha Data" .. "Sector Lima Data", locked to its key 121303-121307 (classes 28688-28692 "Bane
+        /// Console Key Alpha" .. "Lima"); the data 121298-121302 (28682-28686 "Bane Deployment Data Alpha" .. "Lima") counted on
+        /// its sector; each guard the Thunderhead Thrax 531101. And every usable scene object of the zone sends the client's argument.
+        /// </summary>
+        [TestMethod]
+        public void TheRimScenesUseTheClientsItemsAndObjects()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var scenes = Scenes(harness);
+            var up = scenes.Single(entry => entry.MissionId == 1574).Scene;
+            var musk = up.Items.Single();
+            Assert.AreEqual((111218U, Rasa.Missions.Scenes.MissionItemScope.AssignmentIssued, 1U), (musk.ItemTemplateId, musk.Scope, musk.MaximumQuantity), "1574: the musk");
+            var given = (Rasa.Missions.Scenes.IssueMissionItemIntent)up.AcceptanceItems.Single();
+            Assert.AreEqual((111218U, 1U), (given.ItemTemplateId, given.Quantity), "1574: the musk at the accept");
+            var tame = up.Actors.Values.Single();
+            Assert.AreEqual((Rasa.Missions.Scenes.SceneActorKind.Creature, 800029U, true, 520064U, true, true),
+                (tame.Kind, tame.TemplateId, tame.OwnerOnly, tame.ReplacesPublicSpawnId, tame.ReplaceWhilePresent, tame.GameplayPolicy.Invulnerable), "1574: the tame Tiamox");
+
+            var stand = scenes.Single(entry => entry.MissionId == 1575).Scene;
+            var generator = stand.Actors.Values.Single(actor => actor.TemplateId == 20594);
+            Assert.AreEqual((Rasa.Missions.Scenes.SceneActorKind.Object, 110U, 245U, false, 2U, (Rasa.Missions.Scenes.SceneObjectAction)null),
+                (generator.Kind, generator.InitialObjectState, generator.NameOverrideId, generator.InitiallyInteractable, generator.Destruction.DestroyedState, generator.UseAction), "1575: the generator");
+            var device = stand.Actors.Values.Single(actor => actor.TemplateId == 7334);
+            Assert.AreEqual((119U, 1U, 1575U, 1U, 0U), (device.InitialObjectState, device.UseAction.ActionArgId, device.UseAction.MissionId, device.UseAction.ObjectiveId, device.NameOverrideId), "1575: the device");
+            Assert.AreEqual(121U, stand.Sequences[device.UseAction.SequenceId].World.OfType<Rasa.Missions.Scenes.TransitionObjectStateIntent>()
+                .Single(intent => intent.Role == device.Role).State, "1575: the device planted");
+            var head = stand.Items.Single();
+            Assert.AreEqual((111224U, Rasa.Missions.Scenes.MissionItemScope.CharacterOwned, 2U, 100, Map), (head.ItemTemplateId, head.Scope, head.Drop.ObjectiveId, head.Drop.ChancePercent, head.Drop.MapContextId), "1575: the head");
+            CollectionAssert.AreEqual(new uint[] { 520063 }, head.Drop.CreatureIds.ToArray(), "1575: Painrox's");
+
+            var pills = scenes.Single(entry => entry.MissionId == 1886).Scene;
+            foreach (var (objective, name, key, data) in new (uint, uint, uint, uint)[] { (1, 290, 121303, 121298), (3, 291, 121304, 121299), (4, 292, 121305, 121300), (5, 293, 121306, 121301), (6, 294, 121307, 121302) })
+            {
+                var console = pills.Actors.Values.Single(actor => actor.UseAction?.ObjectiveId == objective);
+                Assert.AreEqual((Rasa.Missions.Scenes.SceneActorKind.Object, 7468U, 55U, name, key, 1U),
+                    (console.Kind, console.TemplateId, console.InitialObjectState, console.NameOverrideId, console.KeyItemTemplateId, console.UseAction.ActionArgId), $"1886 {objective}: the console");
+                Assert.AreEqual(56U, pills.Sequences[console.UseAction.SequenceId].World.OfType<Rasa.Missions.Scenes.TransitionObjectStateIntent>().Single().State, $"1886 {objective}: turned");
+                Assert.AreEqual(Rasa.Missions.Scenes.MissionItemScope.AssignmentIssued, pills.Items.Single(item => item.ItemTemplateId == key).Scope, $"1886 {objective}: the key");
+                Assert.AreEqual(objective, pills.Items.Single(item => item.ItemTemplateId == data).CounterObjectiveId, $"1886 {objective}: the data on its sector");
+            }
+            Assert.AreEqual(5, pills.Actors.Values.Count(actor => actor.Kind == Rasa.Missions.Scenes.SceneActorKind.Creature && actor.TemplateId == 531101), "1886: five guards 531101");
+
+            // The client's use argument of every usable scene object of the zone (usabledata lookup[class][0], 1 if None:
+            // Usable.__init__): 9478, 7928, 24886, 22105, 24980 None; 7334, 7468 (1, 0, 0, 0, 0.0).
+            var clientUseArguments = new Dictionary<uint, uint> { [9478] = 1, [7928] = 1, [24886] = 1, [22105] = 1, [24980] = 1, [7334] = 1, [7468] = 1 };
+            var used = 0;
+            foreach (var (mission, scene) in scenes)
+                foreach (var actor in scene.Actors.Values.Where(actor => actor.UseAction != null))
+                {
+                    used++;
+                    Assert.IsTrue(clientUseArguments.TryGetValue(actor.TemplateId, out var argument), $"{mission} {actor.Role}: class {actor.TemplateId} has no pinned client use argument");
+                    Assert.AreEqual(argument, actor.UseAction.ActionArgId, $"{mission} {actor.Role}: the client's argument");
+                }
+            Assert.IsGreaterThanOrEqualTo(4 + 10 + 1 + 1 + 1 + 1 + 5, used, "1562's four monitors, 1225's ten bodies, 1884's box, 1228's terminal, 1571's console, 1575's device, 1886's five consoles");
+        }
+
         internal static List<(uint MissionId, Rasa.Missions.Content.MissionSceneDefinition Scene)> Scenes(WildernessRuntimeTestHarness harness) =>
             harness.World.Set<MissionSceneBindingEntry>().AsNoTracking().Where(entry => entry.ContentRevision == Revision)
                 .ToList().Select(entry => (entry.MissionId, System.Text.Json.JsonSerializer.Deserialize<Rasa.Missions.Content.MissionSceneDefinition>(

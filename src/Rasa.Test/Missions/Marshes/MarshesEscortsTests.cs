@@ -583,10 +583,11 @@ namespace Rasa.Test.Missions.Marshes
         /// <summary>
         /// The player walks the navmesh to <paramref name="to"/> at about 5 m/s (each step a recorded movement, so areas are
         /// entered); the followers keep up. With <paramref name="arrival"/>, they are checked beside the player just before
-        /// the area of that radius, and the walk may end short of <paramref name="to"/> but inside it.
+        /// the area of that radius, and the walk may end short of <paramref name="to"/> but inside it. With <paramref name="stride"/>
+        /// under 5 each step is at most that long (one tick of 1 s each).
         /// </summary>
         internal static void WalkTo(WildernessRuntimeTestHarness harness, MapChannel marshes, Vector3 to, List<PythonPacket> log,
-            IReadOnlyList<Creature> followers = null, double? arrival = null, float stopShort = 0)
+            IReadOnlyList<Creature> followers = null, double? arrival = null, float stopShort = 0, float stride = 5)
         {
             var path = marshes.NavMesh.FindPath(harness.Client.Player.Position, to, out var complete);
             Assert.IsNotNull(path, $"a path to {to}");
@@ -597,7 +598,8 @@ namespace Rasa.Test.Missions.Marshes
             var checkedBeside = arrival == null;
             foreach (var point in path)
             {
-                var steps = System.Math.Max(1, (int)(Vector3.Distance(at, point) / 5));
+                // stride 5 (the default) as before; a shorter stride never steps longer than it (QUEST-RULES: areas in steps of 1 m or less).
+                var steps = System.Math.Max(1, stride >= 5 ? (int)(Vector3.Distance(at, point) / stride) : (int)System.MathF.Ceiling(Vector3.Distance(at, point) / stride));
                 var from = at;
                 for (var step = 1; step <= steps; step++)
                 {
