@@ -208,6 +208,77 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.IsTrue(harness.Manager.TryCompleteRadioMission(harness.Client, Sweep.MissionId, 0, null), "Headquarters by radio");
         }
 
+        /// <summary>
+        /// Set 7 follow-up: in the squad's copy the warehouses' and the stasis rooms' pools, named by 1412's and 1413's scenes, come
+        /// back on their own respawn time, not the copy's 45 min: a room cleared before the accept (set 6's 1415 route clears rooms
+        /// 01 and 02) is back for the mission. Each pool killed out: not back just before its own respawn time, back just after.
+        /// </summary>
+        [TestMethod]
+        public void TheRoomPoolsComeBackOnTheirOwnTimeInASquadsCopy()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            var copy = QT.IntoQuasso(harness);
+            Assert.IsGreaterThan(1_200_000L, copy.SquadState.RespawnMs, "the copy's own respawn is longer than the pools'");
+            foreach (var pool in Sweep.RoomPools.Concat(new[] { C.FirstWarehousePool, C.SecondWarehousePool }))
+            {
+                var entry = copy.SpawnPools.Single(candidate => candidate.DbId == pool && candidate.SceneRunId == null);
+                QT.SpawnNear(harness, copy, pool, (entry.Position.X, entry.Position.Y, entry.Position.Z));
+                foreach (var one in PoolCreatures(copy, pool))
+                {
+                    one.Attributes[Attributes.Health].Current = 0;
+                    harness.Creatures.HandleCreatureKill(copy, one, harness.Client.Player);
+                }
+                harness.Drain();
+                Assert.IsEmpty(PoolCreatures(copy, pool), $"pool {pool} killed out");
+                Assert.IsLessThan(copy.SquadState.RespawnMs, (long)entry.RespawnTime, $"pool {pool}'s own respawn under the copy's");
+                QT.OwnPass(copy, entry, (long)entry.RespawnTime - 10_000);
+                Assert.IsEmpty(PoolCreatures(copy, pool), $"pool {pool}: not back before its own respawn");
+                QT.OwnPass(copy, entry, 20_000);
+                QT.OwnPass(copy, entry, 0);
+                Assert.IsNotEmpty(PoolCreatures(copy, pool), $"pool {pool}: back after its own respawn, long before the copy's");
+            }
+        }
+
+        /// <summary>
+        /// Set 7 follow-up: the receptor's lock is the poison's (KeyItemTemplateId). With the poison taken (5 done, 6 open, the
+        /// receptor usable) and then gone from the bag, a use is refused: the receptor stays off and usable, 6 stays open; the
+        /// poison back, the same use goes through (the refusal was the lock's).
+        /// </summary>
+        [TestMethod]
+        public void TheReceptorRefusesAUseWithoutThePoison()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, Bug.MissionId, Pads.MissionId, Jugs.MissionId);
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            var copy = QT.IntoQuasso(harness);
+            TakeByRadio(harness, Sweep.MissionId);
+            P.Use(harness, copy, P.SceneObject(harness, copy, Sweep.MissionId, Sweep.PoisonRole), Sweep.UseArgument);
+            P.Tick(harness, copy, 250);
+            var receptor = P.SceneObject(harness, copy, Sweep.MissionId, Sweep.ReceptorRole);
+            Assert.AreEqual((MissionObjectiveState.Incomplete, true, Sweep.PoisonTemplate), (Objective(harness, Sweep.MissionId, Sweep.UseThePoison), receptor.IsEnabled, receptor.Lock?.KeyItemTemplateId ?? 0),
+                "6 open, the receptor usable, locked to the poison");
+            Assert.IsTrue(receptor.Lock.IsLockedIn(receptor.StateId), "locked in its off state");
+            // The poison is a protected mission item: its bag slot is emptied by hand to stand for a bag without it, given back after.
+            var bag = harness.Client.Player.Inventory.PersonalInventory;
+            var slot = bag.FindIndex(id => id != 0 && EntityManager.Instance.GetItem(id)?.ItemTemplate?.ItemTemplateId == Sweep.PoisonTemplate);
+            Assert.IsGreaterThanOrEqualTo(0, slot, "the poison in the bag");
+            var poison = bag[slot];
+            bag[slot] = 0;
+            harness.MoveTo(receptor.Position + new Vector3(0, 0, 1.5f));
+            harness.Drain();
+            Use(harness, copy, receptor, Sweep.UseArgument, recovers: false);
+            P.Tick(harness, copy, 250);
+            receptor = P.SceneObject(harness, copy, Sweep.MissionId, Sweep.ReceptorRole);
+            Assert.AreEqual(((UseObjectState)Sweep.OffState, true, MissionObjectiveState.Incomplete),
+                (receptor.StateId, receptor.IsEnabled, Objective(harness, Sweep.MissionId, Sweep.UseThePoison)), "refused without the poison");
+            bag[slot] = poison;
+            P.Use(harness, copy, receptor, Sweep.UseArgument);
+            P.Tick(harness, copy, 250);
+            Assert.AreEqual((MissionObjectiveState.Completed, 0U), (Objective(harness, Sweep.MissionId, Sweep.UseThePoison), WildernessRanjaGorgeTests.Held(harness, Sweep.PoisonTemplate)),
+                "with the poison: 6 done, the poison taken");
+        }
+
         /// <summary>The copy's spawn pass tells its players the pools that died since the last (SpawnPoolClearedProgress.Announce).</summary>
         private static void Cleared(WildernessRuntimeTestHarness harness, MapChannel copy)
         {
@@ -410,6 +481,89 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
+        /// Set 7 follow-up (set 7 audit; to-fix rows 19 and 25's lesson): each of set 7's seven usable objects (the Generator
+        /// Control Panel, the two warehouses' Kill Switches, the poison, the receptor, the prison's Kill Switch and Cell Door
+        /// Control) as the World DB's scenes place them is seen by the client's own sight rule (MarshesClientFloorTests.ClientSees,
+        /// with the station's statics) by a male and a female avatar from 2 and 4 m north, south, east and west, wherever a player
+        /// can stand there (a client floor within 1.5 m, room for him); at least StandableSpots of the eight are standable.
+        /// </summary>
+        [TestMethod]
+        public void EverySetSevenObjectIsSeenFromRoundIt()
+        {
+            const int StandableSpots = 3;
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var dataDir = F.ClientData();
+            using var meshes = new Rasa.ClientData.MeshLibrary(dataDir, F.MeshCsv());
+            var station = Rasa.ClientData.MapGeometry.Load(System.IO.Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, Q.Quasso)), meshes, 1);
+            var scenes = ThunderheadMissionTests.Scenes(harness).ToDictionary(entry => entry.MissionId, entry => entry.Scene);
+            var objects = new (string Label, uint Mission, string Role)[]
+            {
+                ("the receptor", Sweep.MissionId, Sweep.ReceptorRole),
+                ("the first warehouse's Kill Switch", Jugs.MissionId, Jugs.FirstSwitchRole), ("the second warehouse's Kill Switch", Jugs.MissionId, Jugs.SecondSwitchRole),
+                ("the Generator Control Panel", Pads.MissionId, Pads.PanelRole), ("the poison", Sweep.MissionId, Sweep.PoisonRole),
+                ("the prison's Kill Switch", Troops.MissionId, Troops.KillSwitchRole), ("the Cell Door Control", Troops.MissionId, Troops.CellDoorRole)
+            };
+            var failures = new List<string>();
+            foreach (var (label, mission, role) in objects)
+            {
+                var place = scenes[mission].Actors[role].Position;
+                var unseen = Unseen(station, new Vector3(place.X, place.Y, place.Z), out var standable);
+                System.Console.WriteLine($"{label} at ({place.X}, {place.Y}, {place.Z}): {standable} standable, unseen from [{string.Join(", ", unseen)}]");
+                if (standable < StandableSpots)
+                    failures.Add($"{label}: only {standable} standable spots round it");
+                if (unseen.Count > 0)
+                    failures.Add($"{label} unseen from {string.Join(", ", unseen)}");
+            }
+            Assert.IsEmpty(failures, string.Join("; ", failures));
+        }
+
+        /// <summary>
+        /// Where a male or a female avatar standing 2 or 4 m north, south, east or west of <paramref name="at"/> (on a client floor
+        /// within 1.5 m, with room for him) does not see a console's body there (MarshesClientFloorTests.ClientSees; the body
+        /// Capsule(0.3, 0.6) an ESTIMATE, as ThunderheadGuardTests.EveryTakingThePillsConsoleIsSeenFromRoundIt).
+        /// </summary>
+        internal static List<string> Unseen(Rasa.ClientData.MapGeometry geometry, Vector3 at, out int standable)
+        {
+            var body = new F.Capsule(0.3f, 0.6f);
+            var near = F.Near(geometry, new List<Vector3> { at }, 12)[0];
+            var unseen = new List<string>();
+            standable = 0;
+            foreach (var radius in new[] { 2f, 4f })
+                foreach (var (side, step) in new[] { ("north", Vector3.UnitZ), ("south", -Vector3.UnitZ), ("east", Vector3.UnitX), ("west", -Vector3.UnitX) })
+                {
+                    var stand = at + step * radius;
+                    if (F.FloorAt(near, stand, at.Y - 1.5f, at.Y + 1.5f) is not { } y)
+                        continue;
+                    var feet = stand with { Y = y };
+                    if (!F.Clear(near, feet + new Vector3(0, 0.05f, 0), feet + new Vector3(0, F.HumanMale.Height, 0)))
+                        continue;
+                    standable++;
+                    if (!F.ClientSees(near, feet, F.HumanMale, at, body, out _) || !F.ClientSees(near, feet, F.HumanFemale, at, body, out _))
+                        unseen.Add($"{radius} m {side}");
+                }
+            return unseen;
+        }
+
+        /// <summary>
+        /// Set 7 follow-up (set 7 audit): the walk from the top floor's console room (set 6's Tech, (-162, 24.77, 318)) to the
+        /// second warehouse's Kill Switch on its catwalk platform and back, on the client's floor (AshenFixBTests.ClientFloorWalk:
+        /// the navmesh's walk one metre at a time with the client's step and slope limits, nothing in the way).
+        /// </summary>
+        [TestMethod]
+        public void TheConsoleRoomWalksToTheSecondKillSwitch()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            var copy = QT.IntoQuasso(harness);
+            var dataDir = F.ClientData();
+            using var meshes = new Rasa.ClientData.MeshLibrary(dataDir, F.MeshCsv());
+            var station = Rasa.ClientData.MapGeometry.Load(System.IO.Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, Q.Quasso)), meshes, 1);
+            var there = AshenFixBTests.ClientFloorWalk(copy.NavMesh, station, At(Q.TechAt), At(C.SecondKillSwitchAt));
+            var back = AshenFixBTests.ClientFloorWalk(copy.NavMesh, station, At(C.SecondKillSwitchAt), At(Q.TechAt));
+            Assert.AreEqual(((string)null, (string)null), (there, back), "the console room to the second Kill Switch and back");
+        }
+
+        /// <summary>
         /// Set 7's places: label, place, the hostile pools it may stand in (none: a pool's own place, not checked for reach). The
         /// poison stands in the infirmary its Thrax keep (531751); the receptor in the tunnel its Thrax keep (531749), which Room
         /// 04's Thrax also reach (800041: the navmesh's draws go through the room's floor to the tunnel 7 m below).
@@ -420,7 +574,7 @@ namespace Rasa.Test.Missions.Thunderhead
             ("the first Kill Switch", At(C.FirstKillSwitchAt), new uint[0]), ("the second Kill Switch", At(C.SecondKillSwitchAt), new uint[0]),
             ("the poison", At(C.PoisonAt), new[] { C.PoisonGuardPool }), ("the receptor", At(C.ReceptorAt), new[] { C.ReceptorGuardPool, C.StasisRoom4Pool }),
             ("Sandra's cell", At(C.SandraAt), new uint[0]), ("Alex' cell", At(C.AlexAt), new uint[0]), ("Brown", At(C.BrownAt), new uint[0]),
-            ("the prison's Kill Switch", At(C.KillSwitchAt), new uint[0]), ("the Cell Door Control", At(C.CellDoorAt), new uint[0]),
+            ("the prison's Kill Switch", At(C.KillSwitchAt), new uint[0]), ("the Cell Door Control", At(ThunderheadSet7FollowUpV1.CellDoorNow), new uint[0]),
             ("the first warehouse's Juggernauts", At(C.FirstJuggernautsAt), null), ("the second warehouse's Juggernauts", At(C.SecondJuggernautsAt), null),
             ("Room 04's pool", At(C.StasisRoom4PoolAt), null)
         };

@@ -396,17 +396,19 @@ copied to (-376, -17.33, 309)); Lt. Brown 800042 (name 9601, Harris' look, frien
 - [ ] 1414 Missing Troops: radio after 1413, level 46. In the east prison chunnel (marker "Quasso Station Prison" 206): 1, 2
   walk to Sandra's and Alex' cells ((-359, -45.51, 188), (-359, -45.51, 194), the raised east bank; no NPC); 3 Brown's cell
   ((-359, -45.51, 200)). Then either 5 the Kill Switch (7468, name 139, (-365, -47.39, 186)): Brown dies; or 6 the Cell Door
-  Control (7468, name 140, (-362, -47.39, 198)): Brown follows, 7 walk to Lacey (arrival tunnel, (10.4, 46.17, -165), marker
+  Control (7468, name 140, (-364, -47.39, 195) since the set 7 follow-up): Brown follows, 7 walk to Lacey (arrival tunnel, (10.4, 46.17, -165), marker
   207): Brown dies there. Radio turn-in: 120000 XP, 9000 credits, one of 12111, 12047, 119102, 12057. Look: Brown's name and
   look, his follow as far as the facility's door (he cannot pass it, D56).
 
 ### Play sheet, set 7
 
 - The station's walks: as set 6 (arrival tunnel, the yard, the facility's door at x = -10). Checked on the client floor
-  (2026-11-16): the arrival to the panel; warehouse 1 to its Kill Switch; warehouse 1 to warehouse 2; Room 01 to the
-  infirmary, to Room 04, to the prison; Room 04 to the receptor; Rooms 01, 02, 03; the prison floor to the east cells. The
-  ways into and out of the warehouses cross a 0.5 m sill with a crack in the client's floor at (119, 227) and (-102, 338),
-  (-106, 374): watch for a stop there.
+  (2026-11-16): the arrival to the panel; warehouse 1 to its Kill Switch; Room 01 to the infirmary, to Room 04, to the
+  prison; Room 04 to the receptor; Rooms 01, 02, 03; the prison floor to the east cells; the top floor's console room
+  (-162, 24.77, 318) to Kill Switch 2 (-180.2, 24.71, 356) and back (set 7 follow-up). NOT passed: warehouse 1's switch to
+  warehouse 2 and warehouse 2 to its switch (the readiness walks 1412 1-2, 2-3): the ways into and out of the warehouses
+  cross a 0.5 m sill with a crack in the client's floor at (119, 227) and (-86, 361), (-102, 338), (-106, 374). Go to Kill
+  Switch 2 by the top floor (console room), not through warehouse 2; watch for a stop at a sill.
 - The station is hostile: the walks pass upstream's Thrax pools (as set 6, D65). The poison stands in the infirmary's Thrax
   ground (531751), the receptor in the tunnel's (531749) and Room 04's (800041).
 
@@ -514,6 +516,20 @@ copied to (-376, -17.33, 309)); Lt. Brown 800042 (name 9601, Harris' look, frien
   player only: Brown cannot follow through the facility's door (D56); he dies at Lacey as the client's text says.
 - 1411-1414: all places ESTIMATE (no source gives them; TaRapedia's Kill Switch places {135, 308}, {-185, 353} and the
   client map's labels used).
+
+## Set 7 follow-up (migration `20271115000750_Thunderhead_set7_follow_up`)
+
+- 1412 / 1413: the warehouses' Juggernaut pools (800039, 800040) and the stasis rooms' pools (531756, 531755, 531754, 800041)
+  are named in their missions' scenes (public-spawn actors), so in a squad's copy each comes back on its own respawn time
+  (upstream's 120 s for rooms 01-03), not after the copy's 45 min. A room or warehouse cleared before the accept (set 6's
+  1415 route clears rooms 01 and 02; 1411's way passes the warehouses) is back for the mission. Upstream rows changed in
+  behaviour: rooms 01-03 now refill on their own time in every squad copy.
+- 1414: the Cell Door Control moves from (-362, -47.39, 198) to (-364, -47.39, 195): from 4 m north the client's sight rule
+  did not see it (the cell bank's frame). Its marker moves with it. Seen from 2 and 4 m on all four sides (test
+  EverySetSevenObjectIsSeenFromRoundIt, all seven set 7 objects).
+- The Juggernaut's creature comment shortened under 50 characters.
+- The receptor's lock is proven alone (TheReceptorRefusesAUseWithoutThePoison; mutation: the lock removed, the use goes
+  through).
 
 ## Set 6 follow-up (migration `20271115000650_Thunderhead_set6_follow_up`)
 

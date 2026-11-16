@@ -46,6 +46,7 @@ namespace Rasa.Test.Missions.Thunderhead
         private const string QuassoStation = "20271115000600_Thunderhead_quasso_station";
         private const string SetSixFollowUp = "20271115000650_Thunderhead_set6_follow_up";
         private const string QuassoChain = "20271115000700_Thunderhead_quasso_chain";
+        private const string SetSevenFollowUp = "20271115000750_Thunderhead_set7_follow_up";
         private const string Latest = QuassoChain;
 
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
@@ -1420,6 +1421,54 @@ namespace Rasa.Test.Missions.Thunderhead
             world.GetService<IMigrator>().Migrate(QuassoChain);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All(), "Up again");
+        }
+
+        /// <summary>
+        /// 20271115000750 alone (set 7 follow-up): 1412's and 1413's scenes name their pools (PublicSpawn: 800039, 800040; 531756,
+        /// 531755, 531754, 800041) and 1414's Cell Door Control stands at (-364, -47.39, 195), each scene as the follow-up writes
+        /// it; 1414's door marker moves with it; the Juggernaut's comment is under 50 characters. Down (to 20271115000700) puts set
+        /// 7's exact scenes, marker and comment back and changes no other scene or marker; Up again, the follow-up's.
+        /// </summary>
+        [TestMethod]
+        public void TheSetSevenFollowUpRollsBackAlone()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: SetSevenFollowUp);
+            var world = harness.World;
+            string Bindings(uint mission) => world.Set<MissionSceneBindingEntry>().AsNoTracking()
+                .Single(entry => entry.ContentRevision == Revision && entry.MissionId == mission && entry.ScriptKey == "data.sequence").Bindings;
+            string Door()
+            {
+                var marker = world.MissionIndicatorEntries.AsNoTracking().Single(entry => entry.ContentRevision == Revision && entry.MissionId == 1414 &&
+                    entry.ObjectiveId == ThunderheadMissingTroopsV1.OpenCell && entry.IndicatorId == ThunderheadSet7FollowUpV1.CellDoorIndicator);
+                return System.FormattableString.Invariant($"({marker.PosX:0.00}, {marker.PosY:0.00}, {marker.PosZ:0.00})");
+            }
+            string Comment() => world.Database.SqlQueryRaw<string>("SELECT comment AS Value FROM creature WHERE id = 800038").AsEnumerable().Single();
+            string Others() => string.Join(";", world.Set<MissionSceneBindingEntry>().AsNoTracking().Where(entry => entry.MissionId != 1412 && entry.MissionId != 1413 && entry.MissionId != 1414)
+                .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ContentRevision).Select(entry => entry.MissionId + ":" + entry.Bindings.Length).ToList()) + "|" +
+                string.Join(";", world.MissionIndicatorEntries.AsNoTracking().Where(entry => !(entry.MissionId == 1414 && entry.ObjectiveId == ThunderheadMissingTroopsV1.OpenCell))
+                .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ThenBy(entry => entry.IndicatorId).Select(entry => entry.MissionId + "." + entry.IndicatorId + ":" + entry.PosX).ToList());
+            var scenes = ThunderheadSet7FollowUpV1.Scenes();
+            foreach (var (mission, _, now) in scenes)
+                Assert.AreEqual(now, Bindings(mission), $"{mission}: the follow-up's scene stored");
+            var named = Scenes(harness).Where(entry => entry.MissionId is 1412 or 1413).SelectMany(entry => entry.Scene.Actors.Values)
+                .Where(actor => actor.Kind == Rasa.Missions.Scenes.SceneActorKind.PublicSpawn).Select(actor => actor.TemplateId).OrderBy(id => id).ToArray();
+            CollectionAssert.AreEqual(new uint[] { 531754, 531755, 531756, 800039, 800040, 800041 }, named, "the six pools named");
+            Assert.AreEqual("(-364.00, -47.39, 195.00)", Door(), "the door marker moved");
+            Assert.AreEqual(ThunderheadSet7FollowUpV1.JuggernautComment, Comment());
+            Assert.IsLessThan(50, Comment().Length, "the comment under 50 characters");
+            var others = Others();
+            world.GetService<IMigrator>().Migrate(QuassoChain);
+            world.ChangeTracker.Clear();
+            foreach (var (mission, before, _) in scenes)
+                Assert.AreEqual(before, Bindings(mission), $"{mission}: Down, set 7's scene");
+            Assert.AreEqual("(-362.00, -47.39, 198.00)", Door(), "Down: set 7's door marker");
+            Assert.AreEqual(ThunderheadSet7FollowUpV1.OldJuggernautComment, Comment(), "Down: set 7's comment");
+            Assert.AreEqual(others, Others(), "no other scene or marker");
+            world.GetService<IMigrator>().Migrate(SetSevenFollowUp);
+            world.ChangeTracker.Clear();
+            foreach (var (mission, _, now) in scenes)
+                Assert.AreEqual(now, Bindings(mission), $"{mission}: Up again");
+            Assert.AreEqual("(-364.00, -47.39, 195.00)", Door(), "Up again");
         }
 
         /// <summary>
