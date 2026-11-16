@@ -285,7 +285,7 @@ down to the client floor (to-fix row 5, below). All three missions level 42 (EST
   player back to the collector. Turn in at Bonree (he takes the head): 120000 XP, 6750 credits, one of 49172, 12143, 11953,
   15111. Look: the generator's blown look, the device's use bar, the pad arrival 2 s wait, the way back by the pad.
 - [ ] 1886 Taking the Pills (Ligo Thunderhead): Field Sgt. Barnes (upstream 510043 at the Eastern Rim control point, 678,
-  369.85, 201.2) offers it, no requirement. Five Bane pillboxes, each with the player's own Bane console on the ground beside
+  372.05, 201.2 on the platform since 20271115000550; upstream's y 369.85) offers it, no requirement. Five Bane pillboxes, each with the player's own Bane console on the ground beside
   it (class 7468, the client's names "Sector Alpha Data" .. "Sector Lima Data" 290-294, markers "Pillbox Alpha" .. "Lima"
   398-402 r10), locked to that pillbox's key. Within 20 m of a console its guard comes (a personal Thrax Soldier 531101, at
   the player); its death gives the pillbox's key (121303-121307); the console takes the key and gives the sector's
@@ -443,6 +443,14 @@ down to the client floor (to-fix row 5, below). All three missions level 42 (EST
   upstream's height; Down puts 369.4125 back.
 - `local_teleporter_link`: upstream's teleporter 550 "Local Teleporter: Atta Collector" had no link; it now links to the new
   pad 800030 (and 800030 back to 550). Down takes out both links.
+
+## Barnes on the control point's floor (migration `20271115000550_Thunderhead_barnes_floor`, upstream row)
+
+- `spawnpool` 510043 (Field Sgt. Barnes, 1886's giver and receiver): pos_y 369.85 to 372.05, x and z kept (to-fix row 19:
+  he stood 2.2 m under the Eastern Rim control point's floor, and every use on him gave pm 274 "You cannot see your target
+  from here."). The floor is the control point's own mesh (class 3814), a dynamic object that the client map's statics, and
+  so upstream's NPC floor heights, leave out. Only where he stands at upstream's height; Down puts 369.85 back. Look: talk
+  to Barnes from north, south, east and west at about 2.5 m; he stands on the platform, not in it.
 
 ## Server data changed by set 3 (upstream and set 2 rows)
 

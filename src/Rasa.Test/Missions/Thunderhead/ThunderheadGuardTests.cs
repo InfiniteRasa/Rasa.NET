@@ -59,7 +59,7 @@ namespace Rasa.Test.Missions.Thunderhead
         /// <summary>A friendly NPC's place: set 4's (ThunderheadBaseNpcsV1) or the earlier sets'.</summary>
         private static Vector3 At(uint pool)
         {
-            var at = pool == Pills.Barnes ? Pills.BarnesAt : pool is B.Tonnes or B.Hank or B.Eiserloh or B.Bonree ? B.At(pool) : Chain.At(pool);
+            var at = pool == Pills.Barnes ? ThunderheadBarnesFloorV1.At : pool is B.Tonnes or B.Hank or B.Eiserloh or B.Bonree ? B.At(pool) : Chain.At(pool);
             return V(at.X, at.Y, at.Z);
         }
 
@@ -367,9 +367,7 @@ namespace Rasa.Test.Missions.Thunderhead
                     Assert.IsTrue(BehaviorManager.NeverMoves(CreatureManager.Instance.LoadedCreatures[slot.CreatureId]), $"{slot.CreatureId} stands still");
                 // Upstream's Eiserloh stands 0.73 m under the navmesh (386.35, its usual offset on a slope); his client floor is
                 // EveryPlaceStandsOnAClientFloor's. Upstream's place, not moved.
-                // Upstream's Barnes (set 5) too: 0.85 m under the navmesh at the Eastern Rim control point (370.70); his client floor
-                // is EveryPlaceStandsOnAClientFloor's. Upstream's place, not moved.
-                if (id == B.Eiserloh || id == Pills.Barnes)
+                if (id == B.Eiserloh)
                     continue;
                 var over = thunderhead.NavMesh.GroundHeight(npc.Position + new Vector3(0, 2.5f, 0));
                 Assert.IsNotNull(over, $"navmesh at {id}");
@@ -398,7 +396,7 @@ namespace Rasa.Test.Missions.Thunderhead
                 .ToList();
             Assert.HasCount(Friends.Length + Objects().Count() + ThunderheadMissionTests.Indicators - 1, places);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
-            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
+            var geometry = WithControlPoints(harness, MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1), meshes, Map);
             var (floors, ceilings) = F.Surfaces(geometry, places.Select(place => (place.Item2, place.Item3)).ToList());
             var failures = new List<string>();
             for (var i = 0; i < places.Count; i++)
@@ -410,6 +408,84 @@ namespace Rasa.Test.Missions.Thunderhead
                     failures.Add(FormattableString.Invariant($"{label} at ({at.X}, {at.Y}, {at.Z}): off the navmesh"));
             }
             Assert.IsEmpty(failures, string.Join("; ", failures));
+        }
+
+        /// <summary>
+        /// To-fix row 19 (real client, 2026-11-16): upstream's Field Sgt. Barnes (510043) stood 2.2 m under the Eastern Rim control
+        /// point's floor, and the client answered every use on him with pm 274. The control point's mesh (control_point, class 3814) is
+        /// a dynamic object, not in the client map's statics, so neither upstream's StandingHeights nor this set's floor checks saw it.
+        /// Every giver and receiver of the Thunderhead missions, and every friendly NPC pool of sets 1-5 (Friends), stands within NpcFloorGap of the client's floor: the highest walkable surface (the map's terrain and statics and
+        /// the control points' meshes) at most NpcHeadRoom over the pool's point. Barnes is seen (MarshesClientFloorTests.ClientSees)
+        /// from north, south, east and west at 2.5 m, as the tester stood.
+        /// </summary>
+        [TestMethod]
+        public void TheGiversAndReceiversStandOnTheClientsFloor()
+        {
+            const float NpcFloorGap = 0.5f, NpcHeadRoom = 2.5f;
+            var dataDir = F.ClientData();
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var talkers = harness.World.MissionContentDefinitionEntries.AsNoTracking()
+                .Where(entry => entry.ContentRevision == ThunderheadMissionDataV1.Revision).AsEnumerable()
+                .SelectMany(entry => new[] { entry.GiverId, entry.ReceiverId }).Where(id => id.HasValue).Select(id => id.Value)
+                .Concat(Friends).Distinct().ToList();
+            Assert.IsGreaterThanOrEqualTo(16, talkers.Count, "the givers, receivers and friends (15 and Nuren)");
+            var pools = harness.World.SpawnPoolEntries.AsNoTracking().Where(pool => talkers.Contains(pool.Id)).ToList();
+            CollectionAssert.AreEquivalent(talkers, pools.Select(pool => pool.Id).ToList(), "each a spawn pool of its own id");
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var failures = new List<string>();
+            foreach (var onMap in pools.GroupBy(pool => pool.MapContextId))
+            {
+                var mapName = harness.World.MapInfoEntries.AsNoTracking().Single(map => map.Id == onMap.Key).MapName;
+                var geometry = WithControlPoints(harness, MapGeometry.Load(Path.Combine(dataDir, "maps", mapName), meshes, 1), meshes, onMap.Key);
+                var list = onMap.ToList();
+                var near = F.Near(geometry, list.Select(pool => V(pool.PosX, pool.PosY, pool.PosZ)).ToList(), 1);
+                for (var i = 0; i < list.Count; i++)
+                {
+                    var at = V(list[i].PosX, list[i].PosY, list[i].PosZ);
+                    var floor = F.FloorAt(near[i], at, at.Y - 10, at.Y + NpcHeadRoom);
+                    if (floor is not { } y || MathF.Abs(y - at.Y) > NpcFloorGap)
+                        failures.Add(FormattableString.Invariant($"pool {list[i].Id} on map {onMap.Key} at ({at.X}, {at.Y}, {at.Z}): floor {floor}"));
+                }
+                if (onMap.Key != Map)
+                    continue;
+                var barnes = V(ThunderheadBarnesFloorV1.At.X, ThunderheadBarnesFloorV1.At.Y, ThunderheadBarnesFloorV1.At.Z);
+                var round = F.Near(geometry, new List<Vector3> { barnes }, 6)[0];
+                foreach (var (side, direction) in new[] { ("north", Vector3.UnitZ), ("south", -Vector3.UnitZ), ("east", Vector3.UnitX), ("west", -Vector3.UnitX) })
+                {
+                    var stand = barnes + direction * 2.5f;
+                    if (F.FloorAt(round, stand with { Y = barnes.Y + 1 }, barnes.Y - 1.5f, barnes.Y + 1) is not { } standY ||
+                        !F.ClientSees(round, stand with { Y = standY }, F.HumanMale, barnes, F.HumanMale, out _))
+                        failures.Add($"Barnes not seen from the {side}");
+                }
+            }
+            Assert.IsEmpty(failures, string.Join("; ", failures));
+        }
+
+        /// <summary>
+        /// The map's client geometry with each control point's collision mesh (its class's, control_point) at its place: a dynamic
+        /// object the map's statics leave out. The rotation is taken as an angle about y (ESTIMATE; the Eastern Rim's is 0).
+        /// </summary>
+        internal static MapGeometry WithControlPoints(WildernessRuntimeTestHarness harness, MapGeometry geometry, MeshLibrary meshes, uint map)
+        {
+            foreach (var point in harness.World.ControlPointEntries.AsNoTracking().Where(entry => entry.MapContextId == map).ToList())
+            {
+                var mesh = meshes.GetForClass((int)point.ClassId);
+                if (mesh == null || !mesh.HasCollision)
+                    continue;
+                var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)point.Rotation);
+                var at = V(point.PosX, point.PosY, point.PosZ);
+                var first = geometry.Vertices.Count / 3;
+                foreach (var vertex in mesh.Vertices)
+                {
+                    var p = Vector3.Transform(vertex, turn) + at;
+                    geometry.Vertices.Add(p.X);
+                    geometry.Vertices.Add(p.Y);
+                    geometry.Vertices.Add(p.Z);
+                }
+                foreach (var index in mesh.Triangles)
+                    geometry.Triangles.Add(first + index);
+            }
+            return geometry;
         }
 
         /// <summary>

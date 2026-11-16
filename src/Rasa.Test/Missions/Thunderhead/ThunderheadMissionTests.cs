@@ -42,7 +42,8 @@ namespace Rasa.Test.Missions.Thunderhead
         private const string BaseAndLarai = "20271115000400_Thunderhead_base_and_larai";
         private const string Set4FollowUp = "20271115000450_Thunderhead_set4_follow_up";
         private const string RimAndAtta = "20271115000500_Thunderhead_rim_and_atta";
-        private const string Latest = RimAndAtta;
+        private const string BarnesFloor = "20271115000550_Thunderhead_barnes_floor";
+        private const string Latest = BarnesFloor;
 
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
         private const uint Yrun = 800006, Grundran = 800007, Irial = 510045, Swona = 510048, Cisra = 510047;
@@ -1021,5 +1022,32 @@ namespace Rasa.Test.Missions.Thunderhead
             harness.World.Set<MissionSceneBindingEntry>().AsNoTracking().Where(entry => entry.ContentRevision == Revision)
                 .ToList().Select(entry => (entry.MissionId, System.Text.Json.JsonSerializer.Deserialize<Rasa.Missions.Content.MissionSceneDefinition>(
                     entry.Bindings, Rasa.Missions.Content.MissionContentCodec.Options))).ToList();
+
+        /// <summary>
+        /// 20271115000550 alone (to-fix row 19): upstream's Barnes (pool 510043) from 369.85 up to the control point's floor 372.05,
+        /// x and z kept; Down (to 20271115000500) puts him back at upstream's 369.85 and changes no other pool; Up again, 372.05.
+        /// </summary>
+        [TestMethod]
+        public void TheBarnesFloorRollsBackAlone()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: BarnesFloor);
+            var world = harness.World;
+            (double, double, double) Place()
+            {
+                var row = world.SpawnPoolEntries.AsNoTracking().Single(pool => pool.Id == Barnes);
+                return (System.Math.Round(row.PosX, 2), System.Math.Round(row.PosY, 2), System.Math.Round(row.PosZ, 2));
+            }
+            string Others() => string.Join(";", world.SpawnPoolEntries.AsNoTracking().Where(pool => pool.Id != Barnes).OrderBy(pool => pool.Id)
+                .Select(pool => pool.Id + ":" + pool.PosY).ToList());
+            Assert.AreEqual((678.0, 372.05, 201.2), Place(), "on the control point's floor");
+            var others = Others();
+            world.GetService<IMigrator>().Migrate(RimAndAtta);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual((678.0, 369.85, 201.2), Place(), "upstream's");
+            Assert.AreEqual(others, Others(), "no other pool");
+            world.GetService<IMigrator>().Migrate(BarnesFloor);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual((678.0, 372.05, 201.2), Place(), "Up again");
+        }
     }
 }
