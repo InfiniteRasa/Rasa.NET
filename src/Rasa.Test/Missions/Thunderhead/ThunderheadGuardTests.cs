@@ -35,6 +35,7 @@ namespace Rasa.Test.Missions.Thunderhead
     using R = ThunderheadRimNpcsV1;
     using Stand = ThunderheadAttaStandstillV1;
     using Pills = ThunderheadTakingThePillsV1;
+    using Q = ThunderheadQuassoNpcsV1;
 
     /// <summary>
     /// The Marshes, Crucible and Ashen playtest lessons held for Ligo Thunderhead set 1:
@@ -54,12 +55,12 @@ namespace Rasa.Test.Missions.Thunderhead
         private const float HostileClearance = 30;
 
         private static readonly uint[] Friends = { N.Jacobs, N.Howry, N.Dempster, N.MacGruber, VC.Yrun, VC.Irial, VC.Swona, VC.Cisra, Chain.Nuren, Chain.Dyro,
-            B.Tonnes, B.Hank, B.Eiserloh, B.Bonree, Pills.Barnes };
+            B.Tonnes, B.Hank, B.Eiserloh, B.Bonree, Pills.Barnes, Q.Andrews };
 
         /// <summary>A friendly NPC's place: set 4's (ThunderheadBaseNpcsV1) or the earlier sets'.</summary>
         private static Vector3 At(uint pool)
         {
-            var at = pool == Pills.Barnes ? ThunderheadBarnesFloorV1.At : pool is B.Tonnes or B.Hank or B.Eiserloh or B.Bonree ? B.At(pool) : Chain.At(pool);
+            var at = pool == Q.Andrews ? Q.AndrewsAt : pool == Pills.Barnes ? ThunderheadBarnesFloorV1.At : pool is B.Tonnes or B.Hank or B.Eiserloh or B.Bonree ? B.At(pool) : Chain.At(pool);
             return V(at.X, at.Y, at.Z);
         }
 
@@ -392,9 +393,11 @@ namespace Rasa.Test.Missions.Thunderhead
             var places = Friends.Select(id => ($"pool {id}", At(id), F.Walkable, F.MaxOver))
                 .Concat(Objects().Select(item => (item.Label, item.At, F.NotVertical, F.MaxOver)))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == ThunderheadMissionDataV1.Revision && entry.MissionId != 1566).AsEnumerable()
+                    .Where(entry => !ThunderheadMissionTests.InQuasso(entry.MissionId, entry.IndicatorId))
                     .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
                 .ToList();
-            Assert.HasCount(Friends.Length + Objects().Count() + ThunderheadMissionTests.Indicators - 1, places);
+            // Set 6's nine markers in Quasso Station (2105) are ThunderheadQuassoTests'.
+            Assert.HasCount(Friends.Length + Objects().Count() + ThunderheadMissionTests.Indicators - 1 - 9, places);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = WithControlPoints(harness, MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1), meshes, Map);
             var (floors, ceilings) = F.Surfaces(geometry, places.Select(place => (place.Item2, place.Item3)).ToList());
@@ -414,7 +417,8 @@ namespace Rasa.Test.Missions.Thunderhead
         /// To-fix row 19 (real client, 2026-11-16): upstream's Field Sgt. Barnes (510043) stood 2.2 m under the Eastern Rim control
         /// point's floor, and the client answered every use on him with pm 274. The control point's mesh (control_point, class 3814) is
         /// a dynamic object, not in the client map's statics, so neither upstream's StandingHeights nor this set's floor checks saw it.
-        /// Every giver and receiver of the Thunderhead missions, and every friendly NPC pool of sets 1-5 (Friends), stands within NpcFloorGap of the client's floor: the highest walkable surface (the map's terrain and statics and
+        /// Every giver and receiver of the Thunderhead missions, and every friendly NPC pool of sets 1-6 (Friends, Lacey, the
+        /// prisoner), stands within NpcFloorGap of the client's floor: the highest walkable surface (the map's terrain and statics and
         /// the control points' meshes) at most NpcHeadRoom over the pool's point. Barnes is seen (MarshesClientFloorTests.ClientSees)
         /// from north, south, east and west at 2.5 m, as the tester stood.
         /// </summary>
@@ -427,8 +431,8 @@ namespace Rasa.Test.Missions.Thunderhead
             var talkers = harness.World.MissionContentDefinitionEntries.AsNoTracking()
                 .Where(entry => entry.ContentRevision == ThunderheadMissionDataV1.Revision).AsEnumerable()
                 .SelectMany(entry => new[] { entry.GiverId, entry.ReceiverId }).Where(id => id.HasValue).Select(id => id.Value)
-                .Concat(Friends).Distinct().ToList();
-            Assert.IsGreaterThanOrEqualTo(16, talkers.Count, "the givers, receivers and friends (15 and Nuren)");
+                .Concat(Friends).Append(Q.Lacey).Append(Q.Prisoner).Distinct().ToList();
+            Assert.IsGreaterThanOrEqualTo(20, talkers.Count, "the givers, receivers and friends (19 and Nuren)");
             var pools = harness.World.SpawnPoolEntries.AsNoTracking().Where(pool => talkers.Contains(pool.Id)).ToList();
             CollectionAssert.AreEquivalent(talkers, pools.Select(pool => pool.Id).ToList(), "each a spawn pool of its own id");
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());

@@ -725,10 +725,13 @@ namespace Rasa.Test.Missions.Wilderness
                 // Anklets' 148 "Dead Brann Soldier", Scientific Salvage's 388 "Downed Dropship", Core of the Problem's 149 "Brann
                 // Terminal", Cleaning Crew's 268 "Brimstone Water Treatment Facility", Warped Waypoint's 321 "Broken Console" and Tough
                 // Translating's 384 "Eloh Chamber"; set 5's Up and Atta 'em 269-273 (Tiamox, the four checkpoints), Atta Standstill's
-                // 286 "Atta Collector" and 287 "Conscription Transport Terminal", Taking the Pills' 398-402 "Pillbox Alpha" .. "Lima".
+                // 286 "Atta Collector" and 287 "Conscription Transport Terminal", Taking the Pills' 398-402 "Pillbox Alpha" .. "Lima"; set 6's
+                // 198 "Bane Communications Center" and 207 "Medic Lacey" (1391, 1578), 208 "Thrax Lieutenant" (1415), 206 "Quasso
+                // Station Prison" (1454).
                 .Concat(thunderhead.Where(row => (row.MissionId != 1562 || row.ObjectiveId == 2) &&
                     (row.MissionId, row.ObjectiveId) is not (1225, 1) and not (1884, 2) and not (1228, 1) and not (1570, 3) and not (1571, 2)
-                    and not (1882, 9) && row.MissionId != 1575 && (row.MissionId != 1574 || row.ObjectiveId == 3) && (row.MissionId != 1886 || row.ObjectiveId == 2))))
+                    and not (1882, 9) && row.MissionId != 1575 && (row.MissionId != 1574 || row.ObjectiveId == 3) && (row.MissionId != 1886 || row.ObjectiveId == 2) &&
+                    (row.MissionId, row.ObjectiveId) is not (1391, 4) and not (1391, 5) and not (1578, 4) and not (1578, 5) and not (1415, 1) and not (1454, 1))))
                 Assert.IsTrue(row.IndicatorId > Rasa.Structures.MissionIndicator.UnnamedFrom,
                     $"mission {row.MissionId} objective {row.ObjectiveId} indicator {row.IndicatorId}");
 

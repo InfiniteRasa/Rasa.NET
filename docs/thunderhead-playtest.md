@@ -257,9 +257,12 @@ Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_an
   57 degree band at (951.6, 258.8): do not go on.
 - Bonree to the Atta pools (1573, both ways): the lift down from the deck, set 2's Larai route back to (-372, 343.55, -296),
   then (-370, 339.48, -307.9), (-370, 337.1, -320), (-364.8, 343.44, -337.5), (-356.4, 346.6, -336.5), (-353.2, 349.8,
-  -340.1), pool 800027 (-350, 355.74, -350); pool 800026 (-380, 355.7, -360) straight west; pool 800028 by (-340, 352.24,
-  -352) to (-330, 348.2, -350). Do not take the navmesh's way to upstream's Atta pool 531693: it drops into the lava pocket
-  (row 11).
+  -340.1), pool 800027 (-350, 355.74, -350); pool 800026 (-380, 355.7, -360) straight west; pool 800028 (-330, 348.2, -350)
+  straight east. Between the pools walk straight at each pool, with no via points (to-fix row 17: from (-374.7, 344.7,
+  -346.3) the via points (-365, 355.7, -355) and (-340, 352.24, -352) gave up twice in the real client, the direct walk to
+  the pools worked, 2026-11-16). The harness's client-floor line still sees short steep bands (58-59 degrees, under 1 m) on
+  the direct lines from (-374.7, 344.7, -346.3) to 800026 and from 800028 back to 800027: the real client walks them. Do not
+  take the navmesh's way to upstream's Atta pool 531693: it drops into the lava pocket (row 11).
 
 Set 5, the Larai Atta chain and the Eastern Rim (migration `20271115000500_Thunderhead_rim_and_atta`). New rows: the tame
 Tiamox 800029 (creature, a friendly copy of upstream's Tiamox 520064, no pool), the pad "Local Teleporter: Conscription
@@ -315,6 +318,52 @@ down to the client floor (to-fix row 5, below). All three missions level 42 (EST
   round it on the ground to the console's west side); Barnes to Foxtrot (650 m; a 56 degree band at (391, 409, 407) and
   the Foxtrot pillbox's roof); Golf to Hotel (a cliff at (57-66, 519-543): find the way down); Hotel to Lima and Lima back
   to Barnes (steep bands at (-159..-198, 498-534) and (-174..-156, 336-351), the Lima pillbox's roof).
+
+Set 6, Quasso Station (migration `20271115000600_Thunderhead_quasso_station`). Map 2105
+(`adv_arieki_ligo_thunderhead_quassostation`, a squad instance, client band 44-46), entered from Ligo Thunderhead by map link
+90 at (-104.1, 435.6, 705.5); arrival (9.85, 46.2, -197.06) in the arrival tunnel (upstream's hospital 500058 and entrance NPC
+500059 there). New rows: Communications Officer Andrews 800031 (Thunderhead Base, 4 m west of Commander Jawan 790671), Field
+Medic Lacey 800032, the Dying Forean Prisoner 800033, the Bane Communications Tech 800034 (pool 800035), Jrigarax 800036 (pool
+800037); next free id 800038. Levels 44 (1415: 45), ESTIMATE. All four scenes are bound to the squad's copy. The facility's
+door is ArchBaneIndustrialEntranceV01 at (-7, 15, 100): walk in along x = -10 (the client's floor passes there; at x = -7 a
+1.3 m step).
+
+- [ ] 1391 Bug Em (Ligo Thunderhead to Quasso Station, radio turn-in): Commander Jawan (790671, 672, 339, -527) offers it, no
+  requirement. 1 talk to Andrews (800031, 668, 339, -527): he gives the "Communications Bug" (110827). 2 "Infiltrate Quasso
+  Station": go through map link 90 into the station and through the facility's door (area r15 round (-10, 16.75, 125));
+  markers on the Thunderhead door and on the facility's door. 3 kill the Bane Communications Tech (800034, a level-44 Thrax
+  Technician copy, 11892 HP, by the consoles at (-162, 24.77, 318) on the top floor; "Bane Communications Tech" n/1). 4 the
+  player's own Bane console (7468, the client's name 120 "Communications Terminal", at (-160, 24.77, 322), marker "Bane
+  Communications Center" 198): not usable before 3, locked to the bug; its use takes the bug and completes 4. 5 talk to Lacey
+  (800032, 10.4, 46.17, -165, in the arrival tunnel; marker "Medic Lacey" 207). Then Headquarters pays by radio (from the
+  mission log): 120000 XP, 9000 credits, one of 123021, 123171, 123261, 123181. Look: the bug in the bag after Andrews, the
+  console's name and lock, the console refused before the Tech dies, the radio turn-in.
+- [ ] 1578 Help Bug Em (Quasso Station): Lacey offers it, no requirement (the client's split from 1391 is not built: a player
+  may hold both). Her own bug (110828) at the accept; 3 the Tech, 4 the player's own console (locked to her bug), 5 talk to
+  Lacey; turn in at Lacey: 120000 XP, 9000 credits (ESTIMATE), no items.
+- [ ] 1415 Kill the Crustie (Quasso Station to Ligo Thunderhead): Lacey offers it after 1391. 1 kill Jrigarax (800036, Thrax
+  boss class, level 45, 4900 HP, in the deep control room at (-424.5, -49.23, 193); marker "Thrax Lieutenant" 208 r15) and pick
+  up the "Bane Battle Plans" (110892, 100 % while 1 is open, every squad member with the mission his own). 2 take them to
+  Jawan (Thunderhead Base): his talk; turn in at Jawan: 220000 XP, 11750 credits, no items. Look: the plans on the corpse for
+  each member, Jawan's talk text 12595.
+- [ ] 1454 The Other Cell (Quasso Station to Ligo Thunderhead): the Dying Forean Prisoner (800033, in the prison chunnel at
+  (-479.2, -47.06, 172)) offers it, no requirement. 1 the player's own Bane keyboard (20631) 6 m south of him at (-479.2,
+  -47.23, 166) (marker "Quasso Station Prison" 206): its use gives a "Bane Datapad" (42418, standing in for the client's data
+  device) and opens 2. 2 talk to Andrews: he takes it; turn in at Andrews: 60000 XP, 6750 credits, one of 3x 111030, 1x 47601,
+  3x 111020, 6x 45066. Look: the prisoner's offer text 12946, the keyboard's use bar, Andrews' text 12953.
+
+### Play sheet, set 6
+
+- Into the station: through map link 90 at the Thunderhead door; from the arrival north along the arrival tunnel (x 10.4) to
+  Lacey; down the tunnel ramps to the yard (y 12-16) and to the facility's door at (-7, 15, 100): walk in at x = -10.
+- Not yet walk-checked (follow-up, over the 30-min probe rule): the facility's door to the top floor's console room (the
+  navmesh's way fails the client floor at the ramp near (-9.4, 156..166): find the stairs in the real client), the facility
+  to the deep control room (Jrigarax) and to the prison chunnel (the prisoner). The server's navmesh does not join the yard
+  and the facility at the door (D56): creatures do not follow through it.
+- Cover (day-one, upstream C35 kind): the cover file's terrain lies over the station's floors in x -250..250, z 100..300 (the
+  entrance hall and its corridor): sight lines there are cut and weapon damage drops to 10 %. The console room (-160, 322),
+  the deep control room and the prison (x < -250 or z > 300) are clear. Fights in the entrance hall may feel weak (watch;
+  a local cover fix as 1988's is recommended, not built).
 
 ## Deviations (client/server limits)
 
@@ -396,6 +445,21 @@ down to the client floor (to-fix row 5, below). All three missions level 42 (EST
   the 20 m brings no guard: walk out past 20 m and back in.
 - 1886 watch item: one guard per key. A guard that is lost without dying (it leashes away, or it is gone at a server restart)
   gives no key, and only an abandon and a retake bring a new guard. Watch for it in the real client.
+
+- 1391: the turn-in is by radio (the client's turn-in text 11936 "now we can communicate with you inside the depths of the
+  base" is Headquarters', said to a player still in the station; TaRapedia names Jawan as the giver only).
+- 1391 / 1578: the client gives 1578 (the second half of 1391) to a player who came without Bug Em; that split is not built
+  (no mission exclusion): a player may hold both, each with its own bug and console. 1578's reward has no source (ESTIMATE:
+  1391's XP and credits, no items).
+- 1391 / 1578: the console is the Bane console 7468 under the client's name 120 "Communications Terminal" (no communications
+  console class in the client); 4 "on the top floor" is the console room at (-160, 24.77, 322) (ESTIMATE).
+- 1415: TaRapedia's "several waves of assorted Bane before Jrigarax appears" is not built: Jrigarax stands in his room from
+  the start (ESTIMATE place: the deep control room). Giver Lacey (TaRapedia) although the offer text 12226 says Andrews
+  radioed the player.
+- 1454: the client has no data device item for 1454: a Bane Datapad (class 21061, template 42418) stands for it. The Bane
+  computer is the player's own keyboard 20631 by the prisoner (ESTIMATE place).
+- Quasso Station's waves, Sandra, Alex and Lt. Brown (1411-1414, Headquarters' radio chain after 1391) are not in set 6;
+  1403 Scrambled is not built (review item).
 
 ## Set 5 follow-up (tests and docs only, no migration)
 
