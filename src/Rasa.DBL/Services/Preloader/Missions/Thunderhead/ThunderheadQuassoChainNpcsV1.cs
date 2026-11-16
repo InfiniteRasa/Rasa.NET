@@ -118,7 +118,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
             yield return "INSERT INTO creature (id, comment, class_id, faction, level, max_hp, name_id, run_speed, walk_speed, " +
                          "action1, action2, action3, action4, action5, action6, action7, action8) " +
                          $"SELECT {Brown}, 'Lt. Brown - Quasso Station, the prison (1414)', class_id, {Q.Friendly}, {BrownLevel}, {Q.HitPoints}, " +
-                         $"{BrownName}, run_speed, walk_speed, action1, action2, action3, action4, action5, action6, action7, action8 " +
+                         $"{BrownName}, 7, 2, action1, action2, action3, action4, action5, action6, action7, action8 " +
                          $"FROM creature WHERE id = {Q.Harris};";
             yield return "INSERT INTO creature_appearance (id, slot_id, Class_id, color) " +
                          $"SELECT {Brown}, slot_id, Class_id, color FROM creature_appearance WHERE id = {Q.Harris};";

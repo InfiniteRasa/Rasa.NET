@@ -345,6 +345,7 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.IsNull(P.FindSceneObject(harness, copy, Troops.MissionId, Troops.KillSwitchRole), "the Kill Switch goes");
             var brown = E.Follower(harness, copy, Troops.MissionId, Troops.BrownRole);
             Assert.AreEqual((C.Brown, TargetCategory.Friendly), (brown.DbId, brown.TargetCategory), "Brown follows");
+            Assert.AreEqual((7f, 2f), (brown.RunSpeed, brown.WalkSpeed), "Brown runs and walks as every escort (Harris' 0/0 would stop him short)");
             Assert.IsFalse(harness.Client.Player.Missions[Troops.MissionId].Completeable, "not yet");
 
             var lacey = At(Q.LaceyAt);
