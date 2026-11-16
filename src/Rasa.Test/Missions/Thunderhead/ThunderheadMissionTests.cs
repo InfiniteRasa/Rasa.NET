@@ -44,13 +44,15 @@ namespace Rasa.Test.Missions.Thunderhead
         private const string RimAndAtta = "20271115000500_Thunderhead_rim_and_atta";
         private const string BarnesFloor = "20271115000550_Thunderhead_barnes_floor";
         private const string QuassoStation = "20271115000600_Thunderhead_quasso_station";
-        private const string Latest = QuassoStation;
+        private const string SetSixFollowUp = "20271115000650_Thunderhead_set6_follow_up";
+        private const string Latest = SetSixFollowUp;
 
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
         private const uint Yrun = 800006, Grundran = 800007, Irial = 510045, Swona = 510048, Cisra = 510047;
         private const uint Nuren = 800009, Abomination = 800010, Dyro = 510049;
         private const uint Tonnes = 800012, Hank = 800013, BrimstoneLasher = 800014, VashtarLasher = 800015, Esoobac = 800016, Eiserloh = 510044, Bonree = 510042;
-        private const uint Barnes = 510043, TameTiamox = 800029, TerminalPad = 800030;
+        // TerminalPad: set 5's id of the pad (000500); 929 since the set 6 follow-up (to-fix row 21).
+        private const uint Barnes = 510043, TameTiamox = 800029, TerminalPad = 800030, Pad = 929;
         private const uint Jawan = 790671, Andrews = 800031, Lacey = 800032, Prisoner = 800033, Tech = 800034, Jrigarax = 800036;
         private const uint Quasso = 2105;
 
@@ -927,6 +929,12 @@ namespace Rasa.Test.Missions.Thunderhead
         /// </summary>
         private const string Set3ReinSceneSha256 = "36d4e22d6665488fe8d1826986c781b8928d6fdfa94d1ff813a859f24f59c4e6";
 
+        /// <summary>1886's scene JSON as set 5 (20271115000500) wrote it, the text the live DB holds (row 25 audit).</summary>
+        private const string Set5PillsSceneSha256 = "8348e093afa402bd1cb73d64ea4736c6dfa8023c64eb331591eb9ead7a2a35cf";
+
+        private static string PillsScene(Microsoft.EntityFrameworkCore.DbContext world) => world.Set<MissionSceneBindingEntry>().AsNoTracking()
+            .Single(entry => entry.MissionId == 1886 && entry.ContentRevision == Revision).Bindings;
+
         private static string Sha256(string text) =>
             System.Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
 
@@ -1171,10 +1179,18 @@ namespace Rasa.Test.Missions.Thunderhead
                 Count("SELECT COUNT(*) AS Value FROM creature_stat WHERE id BETWEEN 800031 AND 800037"),
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id BETWEEN 800031 AND 800037"),
                 Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 800031 AND 800037"),
-                Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id BETWEEN 800031 AND 800037") > 0 ? 1 : 0,
+                Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id BETWEEN 800031 AND 800037"),
                 Count("SELECT COUNT(*) AS Value FROM mission_content_definition WHERE content_revision = 'thunderhead_1_16_5' AND mission_id IN (1391, 1578, 1415, 1454)"),
                 Count("SELECT COUNT(*) AS Value FROM mission_content_definition WHERE content_revision = 'thunderhead_1_16_5'"));
-            var up = (5, 5, 3, 5, 1, 4, 25);
+            // The looks: every row of Harris' (Andrews) and of Ida Hayner's (Lacey), the prisoner none (set 6 follow-up: the row
+            // count, not only that there is one).
+            var looks = Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id IN (510008, 510011)");
+            Assert.IsGreaterThan(1, looks, "Harris' and Ida Hayner's looks");
+            Assert.AreEqual(Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id = 510008"),
+                Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id = 800031"), "Andrews' look: Harris' rows");
+            Assert.AreEqual(Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id = 510011"),
+                Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id = 800032"), "Lacey's look: Ida Hayner's rows");
+            var up = (5, 5, 3, 5, looks, 4, 25);
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 790671"), "Jawan");
             world.GetService<IMigrator>().Migrate(BarnesFloor);
@@ -1213,6 +1229,77 @@ namespace Rasa.Test.Missions.Thunderhead
             world.GetService<IMigrator>().Migrate(BarnesFloor);
             world.ChangeTracker.Clear();
             Assert.AreEqual((678.0, 372.05, 201.2), Place(), "Up again");
+        }
+
+        /// <summary>
+        /// 20271115000650 alone (set 6 follow-up): 1886's "Return to Field Sgt Barnes" marker (objective 2) from set 5's 369.85 up to
+        /// Barnes' 372.05 (his pool since row 19), x, z and radius kept (Up and Down twice: ThunderheadGuardTests.EachThunderheadMigrationRunsUpTwiceAndDownTwice); Down (to 20271115000600)
+        /// puts it back at 369.85 and moves no other marker; Up again, 372.05.
+        /// </summary>
+        [TestMethod]
+        public void TheSetSixFollowUpRollsBackAlone()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: SetSixFollowUp);
+            var world = harness.World;
+            (double, double, double, double) Marker()
+            {
+                var row = world.MissionIndicatorEntries.AsNoTracking().Single(entry => entry.ContentRevision == Revision && entry.MissionId == 1886 && entry.ObjectiveId == 2);
+                return (System.Math.Round(row.PosX, 2), System.Math.Round(row.PosY, 2), System.Math.Round(row.PosZ, 2), System.Math.Round(row.Radius, 2));
+            }
+            string Others() => string.Join(";", world.MissionIndicatorEntries.AsNoTracking().Where(entry => !(entry.MissionId == 1886 && (entry.ObjectiveId == 2 || entry.ObjectiveId == 4)))
+                .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ThenBy(entry => entry.IndicatorId)
+                .Select(entry => entry.MissionId + "." + entry.ObjectiveId + "." + entry.IndicatorId + ":" + entry.PosY).ToList());
+            var barnes = world.SpawnPoolEntries.AsNoTracking().Single(pool => pool.Id == Barnes);
+            // Row 20: 1574's close area 16 m (set 5's 6 m).
+            double Close() => System.Math.Round(world.Set<MissionAreaEntry>().AsNoTracking().Single(entry => entry.ContentRevision == Revision && entry.MissionId == 1574 && entry.AreaId == 1).Radius ?? 0, 2);
+            Assert.AreEqual(16.0, Close(), "1574's close area");
+            // Row 21: the pad 929 (not 800030), its row and its two links to and from the Atta Collector 550; row 23: at (475, 392.62,
+            // 350), off the way to Painrox (Down: 800030 at set 5's (525, 391.64, 350)).
+            int Count(string sql) => world.Database.SqlQueryRaw<int>(sql).AsEnumerable().Single();
+            (int, int, int, int) Pads() => (
+                Count($"SELECT COUNT(*) AS Value FROM teleporter WHERE id = {Pad} AND type = 1 AND class_id = 29648 AND map_context_id = 1911 AND ABS(pos_x - 475) < 0.01 AND ABS(pos_y - 392.62) < 0.01 AND ABS(pos_z - 350) < 0.01 AND description = 'Local Teleporter: Conscription Transport Terminal (1575)'"),
+                Count($"SELECT COUNT(*) AS Value FROM local_teleporter_link WHERE (from_teleporter_id = 550 AND to_teleporter_id = {Pad}) OR (from_teleporter_id = {Pad} AND to_teleporter_id = 550)"),
+                Count($"SELECT COUNT(*) AS Value FROM teleporter WHERE id = {TerminalPad} AND ABS(pos_x - 525) < 0.01 AND ABS(pos_y - 391.64) < 0.01 AND ABS(pos_z - 350) < 0.01"),
+                Count($"SELECT COUNT(*) AS Value FROM local_teleporter_link WHERE from_teleporter_id = {TerminalPad} OR to_teleporter_id = {TerminalPad}"));
+            var teleporters = Count("SELECT COUNT(*) AS Value FROM teleporter");
+            var links = Count("SELECT COUNT(*) AS Value FROM local_teleporter_link");
+            Assert.AreEqual((1, 2, 0, 0), Pads(), "the pad 929 and its links");
+            // Row 25: 1886's Golf console (scene), its guard area and its marker 400 at (99.4, 429.91, 513.7); Down: set 5's.
+            string Golf()
+            {
+                static string P(double x, double y, double z) => System.FormattableString.Invariant($"({x:0.00}, {y:0.00}, {z:0.00})");
+                var scene = Scenes(harness).Single(entry => entry.MissionId == 1886).Scene.Actors["data-console-golf"].Position;
+                var area = world.Set<MissionAreaEntry>().AsNoTracking().Single(entry => entry.ContentRevision == Revision && entry.MissionId == 1886 && entry.AreaId == 3);
+                var marker = world.MissionIndicatorEntries.AsNoTracking().Single(entry => entry.ContentRevision == Revision && entry.MissionId == 1886 && entry.ObjectiveId == 4 && entry.IndicatorId == 400);
+                return P(scene.X, scene.Y, scene.Z) + " " + P(area.PosX, area.PosY, area.PosZ) + " " + P(marker.PosX, marker.PosY, marker.PosZ);
+            }
+            const string GolfNow = "(99.40, 429.91, 513.70) (99.40, 429.91, 513.70) (99.40, 429.91, 513.70)";
+            const string GolfBefore = "(102.40, 430.20, 518.70) (102.40, 430.20, 518.70) (102.40, 430.20, 518.70)";
+            Assert.AreEqual(GolfNow, Golf(), "Golf's console, area and marker moved");
+            // Row 25 audit: the Golf swap is guarded on set 5's exact scene JSON; a change to ThunderheadTakingThePillsV1.Scene()
+            // would make it a silent no-op on the live DB. Pinned: set 5's text (its hash) and the follow-up's.
+            Assert.AreEqual(Set5PillsSceneSha256, Sha256(ThunderheadSet6FollowUpV1.SceneBefore()), "set 5's 1886 scene, as the live DB holds it");
+            Assert.AreEqual(ThunderheadSet6FollowUpV1.SceneNow(), PillsScene(world), "the follow-up's 1886 scene stored");
+            Assert.IsLessThan(1000, Count("SELECT MAX(id) AS Value FROM teleporter WHERE map_context_id <> 0"), "every map teleporter under 1000"); 
+            Assert.AreEqual((678.0, 372.05, 201.2, 8.0), Marker(), "on Barnes, on the control point's floor");
+            Assert.IsLessThan(0.01, System.Math.Abs(barnes.PosY - Marker().Item2), "the marker at Barnes' height");
+            var others = Others();
+            world.GetService<IMigrator>().Migrate(QuassoStation);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual((678.0, 369.85, 201.2, 8.0), Marker(), "set 5's");
+            Assert.AreEqual(6.0, Close(), "set 5's close area");
+            Assert.AreEqual((0, 0, 1, 2), (Count($"SELECT COUNT(*) AS Value FROM teleporter WHERE id = {Pad}"), Count($"SELECT COUNT(*) AS Value FROM local_teleporter_link WHERE from_teleporter_id = {Pad} OR to_teleporter_id = {Pad}"),
+                Pads().Item3, Pads().Item4), "set 5's pad 800030 and its links back");
+            Assert.AreEqual((teleporters, links), (Count("SELECT COUNT(*) AS Value FROM teleporter"), Count("SELECT COUNT(*) AS Value FROM local_teleporter_link")), "no other row");
+            Assert.AreEqual(others, Others(), "no other marker");
+            Assert.AreEqual(GolfBefore, Golf(), "set 5's Golf place");
+            Assert.AreEqual(Set5PillsSceneSha256, Sha256(PillsScene(world)), "Down: set 5's 1886 scene, as the live DB holds it");
+            world.GetService<IMigrator>().Migrate(SetSixFollowUp);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual((678.0, 372.05, 201.2, 8.0), Marker(), "Up again");
+            Assert.AreEqual(16.0, Close(), "Up again: 16 m");
+            Assert.AreEqual((1, 2, 0, 0), Pads(), "Up again: 929");
+            Assert.AreEqual(GolfNow, Golf(), "Up again: Golf moved");
         }
 
         /// <summary>Whether a set 6 marker is in Quasso Station: all but Andrews', Jawan's and the station's door (1391's markers 1 and 2, 1415's and 1454's 1).</summary>

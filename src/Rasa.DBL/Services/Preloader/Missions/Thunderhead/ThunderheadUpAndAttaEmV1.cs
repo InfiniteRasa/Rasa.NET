@@ -36,7 +36,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     ///  - Tiamox: the player's own tame copy (ThunderheadRimNpcsV1.TameTiamox: friendly, nothing hurts him, the public Tiamox hidden
     ///    from the player while he lives, as Petrovich's Run), standing at TameAt from the accept, 49 m from the public pool (the
     ///    hidden public one still fights: every area and walk keeps 30 m off its place).
-    ///  - 1: the player within GetCloseRadius of him (AreaEntered); he follows the player from then on (FollowActorIntent, the
+    ///  - 1: the player within GetCloseRadius of his place (AreaEntered; 16 m since the set 6 follow-up, row 20: ThunderheadSet6FollowUpV1); he follows the player from then on (FollowActorIntent, the
     ///    escorts' mechanic) and 2 opens. 2, 5, 6, 7: the player in each checkpoint's area in turn (the server's area entry is the
     ///    player's: Tiamox follows, the check does not look for him; deviation). 7 done: he stops and goes (the public Tiamox shows
     ///    again), 3 opens as a guide to Bonree (not required), and the reward is earned; the turn-in is at Bonree.

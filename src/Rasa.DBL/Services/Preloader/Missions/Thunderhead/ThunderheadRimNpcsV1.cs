@@ -11,7 +11,9 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     ///
     /// Id block (ThunderheadSubstationNpcsV1: 800000-800999; sets 1-4 800000-800028). Set 5 uses 800029-800030:
     ///  - 800029 the tame Tiamox (creature, creature_stat): a scene creature of 1574, no pool of its own;
-    ///  - 800030 the teleporter "Local Teleporter: Conscription Transport Terminal" (teleporter, local_teleporter_link).
+    ///  - 800030 the teleporter "Local Teleporter: Conscription Transport Terminal" (teleporter, local_teleporter_link); re-id'd to
+    ///    929 by the set 6 follow-up (to-fix row 21: a map teleporter's id stays under 1000, where the wormholes' entity ids begin,
+    ///    PersonalWaypointTests). This class writes set 5's 800030 (Set5TerminalPad); TerminalPad is the id since.
     ///
     /// Sourced:
     ///  - Tiamox: the World DB's 520064 (class 22627, level 45, 5000 hit points, name 9787 "Tiamox"), pool 520064 at
@@ -36,7 +38,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     ///    player's own (OwnerOnly), the public Tiamox hidden from the player while it lives (ReplaceWhilePresent, as Petrovich's
     ///    Run). It stands TameAt, 49 m from the public pool's place (outside its aggro reach and the 30 m walk rule: the public one,
     ///    hidden, still fights).
-    ///  - Pad 800030 at PadAt, 25 m west of Painrox on the open ground the map gives (the Conscription Transport Terminal's walls
+    ///  - Pad 800030 at Set5PadAt (moved to PadAt by the set 6 follow-up, to-fix row 23), 25 m west of Painrox on the open ground the map gives (the Conscription Transport Terminal's walls
     ///    and forcefield of TaRapedia's walkthrough are not on the map); 550 links to it and it links back to 550 (a way out; the
     ///    ground is open too: the walk to Eastern Rim is 170 m).
     ///  - Waypoint 325 down to the client floor, y 346.5; only where it is at upstream's height; Down puts upstream's back.
@@ -60,10 +62,20 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
         public static readonly (double X, double Y, double Z) PainroxAt = (550, 392.77, 350);
 
         /// <summary>The Atta Collector (World DB teleporter 550) and the Conscription Transport Terminal's pad (new).</summary>
-        public const uint Collector = 550, TerminalPad = 800030;
+        public const uint Collector = 550, Set5TerminalPad = 800030;
+        /// <summary>The pad's id since the set 6 follow-up (ThunderheadSet6FollowUpV1, to-fix row 21).</summary>
+        public const uint TerminalPad = 929;
         public const uint PadClass = 29648, LocalTeleporter = 1;
         public static readonly (double X, double Y, double Z) CollectorAt = (-563.5, 384.1, 340.2);
-        public static readonly (double X, double Y, double Z) PadAt = (525, 391.64, 350);
+        /// <summary>Set 5's place of the pad (000500 writes it), on the player's line to Painrox (to-fix row 23).</summary>
+        public static readonly (double X, double Y, double Z) Set5PadAt = (525, 391.64, 350);
+        /// <summary>
+        /// The pad's place since the set 6 follow-up (to-fix row 23): 75 m west of Painrox's pool, 15 m outside the 60 m he can
+        /// be chased from home (BehaviorManager.MaxChaseDistance), so no corpse of his lies within its 2 m and the walk from it to
+        /// him never comes back over it; the client floor 392.62 (flat 2.5 m round), the navmesh 393.04, a straight 75 m navmesh
+        /// way to him, no hostile pool within 66 m (probe 2026-11-16).
+        /// </summary>
+        public static readonly (double X, double Y, double Z) PadAt = (475, 392.62, 350);
         public const string PadDescription = "Local Teleporter: Conscription Transport Terminal (1575)";
 
         /// <summary>Waypoint 325 "Eastern Rim (Control Point)": upstream's height and the client floor's.</summary>
@@ -80,9 +92,9 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
             yield return "INSERT INTO creature_stat (id, body, mind, spirit, health, armor) " +
                          $"SELECT {TameTiamox}, body, mind, spirit, health, armor FROM creature_stat WHERE id = {Tiamox};";
             yield return "INSERT INTO teleporter (id, class_id, type, description, pos_x, pos_y, pos_z, rotation, map_context_id) " +
-                         $"VALUES ({TerminalPad}, {PadClass}, {LocalTeleporter}, '{PadDescription}', {R(PadAt.X)}, {R(PadAt.Y)}, {R(PadAt.Z)}, 0, {MapContextId});";
-            yield return Link(Collector, TerminalPad);
-            yield return Link(TerminalPad, Collector);
+                         $"VALUES ({Set5TerminalPad}, {PadClass}, {LocalTeleporter}, '{PadDescription}', {R(Set5PadAt.X)}, {R(Set5PadAt.Y)}, {R(Set5PadAt.Z)}, 0, {MapContextId});";
+            yield return Link(Collector, Set5TerminalPad);
+            yield return Link(Set5TerminalPad, Collector);
             yield return $"UPDATE teleporter SET pos_y = {R(WaypointFloorY)} WHERE id = {EasternRimWaypoint} AND map_context_id = {MapContextId} " +
                          $"AND ABS(pos_y - {R(WaypointUpstreamY)}) < 0.001;";
         }
@@ -91,9 +103,9 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
         {
             yield return $"UPDATE teleporter SET pos_y = {R(WaypointUpstreamY)} WHERE id = {EasternRimWaypoint} AND map_context_id = {MapContextId} " +
                          $"AND ABS(pos_y - {R(WaypointFloorY)}) < 0.001;";
-            yield return $"DELETE FROM local_teleporter_link WHERE from_teleporter_id = {TerminalPad} AND to_teleporter_id = {Collector};";
-            yield return $"DELETE FROM local_teleporter_link WHERE from_teleporter_id = {Collector} AND to_teleporter_id = {TerminalPad};";
-            yield return $"DELETE FROM teleporter WHERE id = {TerminalPad};";
+            yield return $"DELETE FROM local_teleporter_link WHERE from_teleporter_id = {Set5TerminalPad} AND to_teleporter_id = {Collector};";
+            yield return $"DELETE FROM local_teleporter_link WHERE from_teleporter_id = {Collector} AND to_teleporter_id = {Set5TerminalPad};";
+            yield return $"DELETE FROM teleporter WHERE id = {Set5TerminalPad};";
             yield return $"DELETE FROM creature_stat WHERE id = {TameTiamox};";
             yield return $"DELETE FROM creature WHERE id = {TameTiamox};";
         }

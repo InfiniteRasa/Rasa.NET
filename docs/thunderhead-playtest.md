@@ -266,14 +266,15 @@ Set 4, Thunderhead Base and Larai (migration `20271115000400_Thunderhead_base_an
 
 Set 5, the Larai Atta chain and the Eastern Rim (migration `20271115000500_Thunderhead_rim_and_atta`). New rows: the tame
 Tiamox 800029 (creature, a friendly copy of upstream's Tiamox 520064, no pool), the pad "Local Teleporter: Conscription
-Transport Terminal (1575)" 800030 (525, 391.64, 350) and the links 550 to 800030 and back; next free id 800031. Field Sgt.
+Transport Terminal (1575)" 800030 (525, 391.64, 350) and the links 550 to 800030 and back (the pad is 929 since the set 6
+follow-up, to-fix row 21); next free id 800031. Field Sgt.
 Barnes (510043, package 2363), Enforcer Bonree, Tiamox (520064) and Painrox (520063) are upstream's. Waypoint 325 is moved
 down to the client floor (to-fix row 5, below). All three missions level 42 (ESTIMATE, D3).
 
 - [ ] 1574 Up and Atta 'em (Ligo Thunderhead): Bonree offers it after 1573. The "Atta Musk" (111218) comes at the accept.
   The player's own tame Tiamox (friendly, cannot be hurt; marker "Tiamox" 269) stands at (-797, 391.8, 74), 49 m from
   upstream's Tiamox pool at (-830, 110), which is hidden from the player while the tame one lives (it still fights: keep
-  away from it). Walk within 6 m of the tame Tiamox (1): it follows. Then the checkpoints in turn, each an area r10 with the
+  away from it). Walk within 16 m of his place (1; the set 6 follow-up, to-fix row 20: he strolls up to 10 m off it): it follows. Then the checkpoints in turn, each an area r10 with the
   client's marker: 1 (-760, 377.94, 80) "Checkpoint 1" 270, 2 (-720, 377.79, 80) 271, 3 (-740, 369.4, 20) 272, 4 (-765,
   369.6, -48) 273. At checkpoint 4 the tame Tiamox goes and 3 "Return to Enforcer Bonree" opens (marker on Bonree). Turn in
   at Bonree: 240000 XP, 6750 credits, one of 14534, 119334, 12069, 49576; the musk goes. Look: Tiamox keeps up with the
@@ -300,6 +301,10 @@ down to the client floor (to-fix row 5, below). All three missions level 42 (EST
 
 ### Play sheet, set 5
 
+- The way to the tame Tiamox (1574, the real client's route, 2026-11-16): the camp hospital (0.25, -437), the line north-west
+  (-7, -417), (-128, -207); round the step at (-139.5, -196.7) by hand: (-125.7, -195), (-129.7, -191), (-135.9, -182),
+  (-148.5, -156.7); then (-302, -28), (-430, 104), the Western Rim (-538, 201), the tame Tiamox (-797, 391.8, 74). Never the
+  Larai passage at x -669, z -200..-162 (lava, to-fix row 18).
 - The tame Tiamox to the checkpoints (1574, one way each; ScratchSet5Grid, the client floor checked): the tame Tiamox
   (-797, 391.8, 74), (-789, 386.78, 72), checkpoint 1 (-760, 377.94, 80); (-744, 377.8, 84), checkpoint 2 (-720, 377.79,
   80); (-714, 372.47, 45), (-732, 369.81, 24), checkpoint 3 (-740, 369.4, 20) (steep bands of 56-57 degrees round (-728..-736,
@@ -461,6 +466,33 @@ door is ArchBaneIndustrialEntranceV01 at (-7, 15, 100): walk in along x = -10 (t
 - Quasso Station's waves, Sandra, Alex and Lt. Brown (1411-1414, Headquarters' radio chain after 1391) are not in set 6;
   1403 Scrambled is not built (review item).
 
+## Set 6 follow-up (migration `20271115000650_Thunderhead_set6_follow_up`)
+
+- 1574 (to-fix row 20): "Get Close to Tiamox" completes within 16 m of the tame Tiamox's place (set 5: 6 m). He strolls up
+  to 10 m off it (a scene creature has no pool: BehaviorManager.WanderZoneFallbackRadius), and the real client missed him at
+  9.7 m from it. No mechanic completes an objective by the distance to a live creature, so the area is widened (10 m and 6 m).
+- 1886: the "Return to Field Sgt Barnes" marker (objective 2) goes up with Barnes from 369.85 to 372.05, onto the Eastern Rim
+  control point's floor (row 19 moved his pool only). Set 5's row is live, so this is a delta migration.
+- 1391: the console's lock is tested: after the Tech's kill, a use without the bug in the bag is refused; with the bug, the
+  use goes through.
+- 1454: the full-bag branch is pinned: no datapad, objective 1 stays open and the keyboard stays usable until the next use.
+- 1575 (to-fix row 21): the pad by the Conscription Transport Terminal is teleporter 929, not 800030 (live since 000500): a
+  map teleporter's id stays under 1000, where the wormholes' entity ids begin (the waypoint window keeps both in one list).
+  The row and its two links to and from the Atta Collector 550 move; Down moves them back. Look: the pad works both ways.
+  Set 5's data class keeps its text "a new pad 800030" (ThunderheadAttaStandstillV1's evidence, applied data): the pad is 929
+  since this follow-up.
+- 1575 (to-fix row 23): the pad moves from (525, 391.64, 350), 25 m west of Painrox and on the way to him (the walk to his
+  corpse crossed it: the passage ran and the loot claim failed), to (475, 392.62, 350): 75 m from his pool, 15 m outside the
+  60 m he can be chased. Look: arrive from the Atta Collector, kill him, loot him: no passage on the way.
+- 1886 (to-fix row 24): the console takes the key (tests: removal sent, out of the pack and the DB). A key from a guard
+  (a scene item) gives no "You received" line: only looted or bought items do. Look: open the bag after the use (and after a
+  relog): no key. The bag view can lag: the key may show until the bag refreshes (real client Hotel and Lima: one use
+  reached the server).
+- 1886 (to-fix row 25): the Golf console moves from (102.4, 430.2, 518.7), where the client saw it only from 2 m east, to
+  (99.4, 429.91, 513.7), 6 m north of the Golf pillbox on open ground; its guard area and marker 400 move with it. Look: use
+  it from 4 m on any side. Lima's console: use it from the north (its east side is the pillbox wall).
+- The Quasso playthroughs no longer force a respawn or reset a pool's cleared time: each pool comes up on its own timing.
+
 ## Set 5 follow-up (tests and docs only, no migration)
 
 - The set 5 scenes are pinned to the client's literals (classes 20594, 7334, 7468, their use arguments and names, the items
@@ -506,7 +538,7 @@ door is ArchBaneIndustrialEntranceV01 at (-7, 15, 100): walk in along x = -10 (t
   upstream C39: 22.9 m over the ground, a waypoint is gained within 2 m, so it was never gained), only where it is at
   upstream's height; Down puts 369.4125 back.
 - `local_teleporter_link`: upstream's teleporter 550 "Local Teleporter: Atta Collector" had no link; it now links to the new
-  pad 800030 (and 800030 back to 550). Down takes out both links.
+  pad 800030 (and 800030 back to 550). Down takes out both links. (The set 6 follow-up re-ids the pad to 929, below.)
 
 ## Barnes on the control point's floor (migration `20271115000550_Thunderhead_barnes_floor`, upstream row)
 

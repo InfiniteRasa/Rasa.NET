@@ -43,7 +43,6 @@ namespace Rasa.Test.Missions.Thunderhead
         private const uint ConsumableFiller = 45060;       // Class VII Basic Med Pack: fills the consumables bag (as AshenLogisticianTests)
 
         private static readonly uint[] Missions = { Bug.MissionId, Help.MissionId, Crustie.MissionId, Cell.MissionId };
-        private static readonly uint[] Pools = { Q.TechPool, Q.JrigaraxPool };
 
         private static Vector3 At((double X, double Y, double Z) at) => new((float)at.X, (float)at.Y, (float)at.Z);
         private static Vector3 At(Rasa.Missions.Scenes.ScenePosition at) => new(at.X, at.Y, at.Z);
@@ -200,6 +199,50 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
+        /// Set 6 follow-up: the console's lock is the bug's (KeyItemTemplateId). With the Tech dead (3 done, 4 open, the console
+        /// usable) and the bug gone from the bag, a use is refused: the console stays off and usable, 4 stays open (the use with
+        /// the bug: BugEmPlantsTheBugAndHeadquartersPaysByRadio).
+        /// </summary>
+        [TestMethod]
+        public void TheCommunicationsConsoleRefusesAUseWithoutTheBug()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness, At(Q.JawanAt) + new Vector3(0, 0, 2));
+            Accept(harness, Npc(thunderhead, Q.Jawan), Bug.MissionId);
+            Talk(harness, Npc(thunderhead, Q.Andrews), Bug.MissionId, Bug.TalkToAndrews);
+            var copy = IntoQuasso(harness);
+            WalkIn(harness, copy);
+            SpawnNear(harness, copy, Q.TechPool, Q.TechAt);
+            P.Kill(harness, copy, P.Here(copy).First(creature => creature.DbId == Q.Tech));
+            var console = P.SceneObject(harness, copy, Bug.MissionId, Bug.ConsoleRole);
+            Assert.AreEqual((MissionObjectiveState.Incomplete, true, Bug.BugTemplate), (Objective(harness, Bug.MissionId, Bug.PlaceTheBug), console.IsEnabled, console.Lock?.KeyItemTemplateId ?? 0),
+                "4 open, the console usable, locked to the bug");
+            Assert.IsTrue(console.Lock.IsLockedIn(console.StateId), "locked in its off state");
+            // The bug is a protected mission item (the player cannot drop or destroy it): its bag slot is emptied here by hand to
+            // stand for a bag without it, and given back after.
+            var bag = harness.Client.Player.Inventory.PersonalInventory;
+            var slot = bag.FindIndex(id => id != 0 && EntityManager.Instance.GetItem(id)?.ItemTemplate?.ItemTemplateId == Bug.BugTemplate);
+            Assert.IsGreaterThanOrEqualTo(0, slot, "the bug in the bag");
+            var bug = bag[slot];
+            bag[slot] = 0;
+            Assert.IsFalse(bag.Contains(bug), "the bug out of the bag");
+            harness.MoveTo(console.Position + new Vector3(0, 0, 1.5f));
+            harness.Drain();
+            Use(harness, copy, console, Bug.UseArgument, recovers: false);
+            P.Tick(harness, copy, 250);
+            console = P.SceneObject(harness, copy, Bug.MissionId, Bug.ConsoleRole);
+            Assert.AreEqual(((UseObjectState)Bug.OffState, true, MissionObjectiveState.Incomplete),
+                (console.StateId, console.IsEnabled, Objective(harness, Bug.MissionId, Bug.PlaceTheBug)), "refused without the bug");
+
+            // The bug back: the same use goes through (the refusal was the lock's).
+            bag[slot] = bug;
+            P.Use(harness, copy, console, Bug.UseArgument);
+            P.Tick(harness, copy, 250);
+            Assert.AreEqual((MissionObjectiveState.Completed, 0U), (Objective(harness, Bug.MissionId, Bug.PlaceTheBug), WildernessRanjaGorgeTests.Held(harness, Bug.BugTemplate)),
+                "with the bug: 4 done, the bug taken");
+        }
+
+        /// <summary>
         /// Help Bug Em: Lacey's, no items; her bug (110828, not Bug Em's) at the accept (a full bag refuses the accept); the Tech's
         /// kill opens the console, its use takes her bug; she hears 5 and pays once.
         /// </summary>
@@ -323,12 +366,13 @@ namespace Rasa.Test.Missions.Thunderhead
             WildernessAliaBranchesTests.FreeOneSlot(harness, MissionItemFiller);
             harness.Drain();
             keyboard = P.SceneObject(harness, copy, Cell.MissionId, Cell.KeyboardRole);
-            if (Objective(harness, Cell.MissionId, Cell.FindOut) != MissionObjectiveState.Completed)
-            {
-                Assert.IsTrue(keyboard.IsEnabled, "the keyboard waits");
-                P.Use(harness, copy, keyboard, Cell.UseArgument);
-                P.Tick(harness, copy, 250);
-            }
+            // Set 6 follow-up: the full bag's branch pinned: no datapad, 1 still open and the keyboard still usable after a slot
+            // comes free, until it is used again.
+            Assert.AreEqual((MissionObjectiveState.Incomplete, true, 0U),
+                (Objective(harness, Cell.MissionId, Cell.FindOut), keyboard.IsEnabled, WildernessRanjaGorgeTests.Held(harness, Cell.DataTemplate)),
+                "a full bag: 1 waits, the keyboard waits");
+            P.Use(harness, copy, keyboard, Cell.UseArgument);
+            P.Tick(harness, copy, 250);
             Assert.AreEqual((1U, MissionObjectiveState.Completed, MissionObjectiveState.Incomplete),
                 (WildernessRanjaGorgeTests.Held(harness, Cell.DataTemplate), Objective(harness, Cell.MissionId, Cell.FindOut), Objective(harness, Cell.MissionId, Cell.TakeToAndrews)), "the datapad: 1 done, 2 open");
 
@@ -484,16 +528,38 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
-        /// The pool up with the player beside it: an earlier test's kill in the shared copy runs out first (its 300 s and more,
-        /// as MarshesPaludosTests.Respawn).
+        /// The pool up with the player beside it, on the pool's own timing: the spawn pass runs for that pool alone in steps of
+        /// 10 s (the copy's other pools stay as they are) until it stands, no longer than its own respawn time and two passes more.
+        /// No respawn is forced and no pool's ClearedAtUtcMs is touched (QUEST-RULES): a pool that has not come back in that time
+        /// fails the test (set 6 follow-up).
         /// </summary>
-        private static void SpawnNear(WildernessRuntimeTestHarness harness, MapChannel copy, uint pool, (double X, double Y, double Z) at)
+        internal static void SpawnNear(WildernessRuntimeTestHarness harness, MapChannel copy, uint pool, (double X, double Y, double Z) at)
         {
             harness.MoveTo(At(at) + new Vector3(0, 0, 3));
             harness.Drain();
-            if (!P.Here(copy).Any(one => one.SpawnPool?.DbId == pool && one.State != CharacterState.Dead))
-                Respawn(copy, pool);
-            Assert.IsTrue(P.Here(copy).Any(one => one.SpawnPool?.DbId == pool && one.State != CharacterState.Dead), $"pool {pool} up");
+            bool Up() => P.Here(copy).Any(one => one.SpawnPool?.DbId == pool && one.State != CharacterState.Dead);
+            var entry = copy.SpawnPools.Single(candidate => candidate.DbId == pool && candidate.SceneRunId == null);
+            var budget = (long)entry.RespawnTime + 20_000;
+            for (var waited = 0L; !Up() && waited <= budget; waited += 10_000)
+                OwnPass(copy, entry, 10_000);
+            Assert.IsTrue(Up(), $"pool {pool} up on its own timing ({budget} ms at most)");
+        }
+
+        /// <summary>One spawn pass of <paramref name="delta"/> ms over <paramref name="pool"/> alone (SpawnPoolManager.SpawnPoolWorker).</summary>
+        internal static void OwnPass(MapChannel copy, SpawnPool pool, long delta)
+        {
+            var all = copy.SpawnPools.ToArray();
+            try
+            {
+                copy.SpawnPools.Clear();
+                copy.SpawnPools.Add(pool);
+                SpawnPoolManager.Instance.SpawnPoolWorker(copy, delta);
+            }
+            finally
+            {
+                copy.SpawnPools.Clear();
+                copy.SpawnPools.AddRange(all);
+            }
         }
 
         /// <summary>Out of the copy (its scenes detached, as a map change does) to Ligo Thunderhead beside <paramref name="at"/>.</summary>
@@ -504,7 +570,7 @@ namespace Rasa.Test.Missions.Thunderhead
             return ThunderheadSubstationTests.EnterThunderhead(harness, At(at) + new Vector3(0, 0, 2));
         }
 
-        /// <summary>The squad's copy of Quasso Station (through Ligo Thunderhead's door), stale scene copies gone, the named pools up.</summary>
+        /// <summary>The squad's copy of Quasso Station (through Ligo Thunderhead's door), as the server makes it and keeps it.</summary>
         internal static MapChannel IntoQuasso(WildernessRuntimeTestHarness harness)
         {
             if (!harness.Maps.MapChannelArray.ContainsKey(ThunderheadMissionDataV1.MapContextId))
@@ -512,14 +578,6 @@ namespace Rasa.Test.Missions.Thunderhead
             if (!harness.Maps.MapChannelArray.ContainsKey(Q.Quasso))
                 PlateauInstanceMaps.LoadMap(harness, Q.Quasso);
             var copy = PlateauInstanceMaps.ThroughTheDoor(harness, Q.Quasso);
-            foreach (var pool in copy.SpawnPools.Where(pool => Pools.Contains(pool.DbId)))
-                pool.ClearedAtUtcMs = 0;
-            var runs = Missions.SelectMany(mission => P.Runs(harness, mission)).ToHashSet();
-            copy.SpawnPools.RemoveAll(pool => pool.SceneRunId != null && Missions.Contains(pool.ScenarioMissionId) && !runs.Contains(pool.SceneRunId));
-            copy.DynamicObjects.RemoveAll(obj => obj.SceneRunId != null && Missions.Contains(obj.SceneMissionId) && !runs.Contains(obj.SceneRunId));
-            foreach (var creature in P.Here(copy).Where(one => Pools.Contains(one.SpawnPool?.DbId ?? 0)).ToArray())
-                if (creature.State == CharacterState.Dead)
-                    Respawn(copy, creature.SpawnPool.DbId);
             harness.Manager.Scenes.Resume(harness.Client);
             harness.Drain();
             return copy;

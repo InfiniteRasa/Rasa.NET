@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Rasa.Data;
 using Rasa.Missions.Content;
@@ -155,7 +156,13 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
         }
 
         /// <summary>The five consoles from the accept, each locked to its key; each guard at its area; the keys and the data.</summary>
-        public static MissionSceneDefinition Scene()
+        public static MissionSceneDefinition Scene() => Scene(Pillboxes.Select(pillbox => pillbox.Console).ToArray());
+
+        /// <summary>
+        /// The scene with the consoles at <paramref name="consoles"/> (one a pillbox, in Pillboxes' order): set 5's places, or
+        /// the set 6 follow-up's (to-fix row 25, ThunderheadSet6FollowUpV1).
+        /// </summary>
+        public static MissionSceneDefinition Scene(ScenePosition[] consoles)
         {
             var scene = new MissionSceneDefinition
             {
@@ -178,7 +185,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
                     MissionItemCleanupDisposition.Remove, MissionItemCleanupDisposition.Remove, MissionItemCleanupDisposition.Remove,
                     CounterObjectiveId: pillbox.Objective));
 
-                scene.Actors[console] = new SceneActorDefinition(console, SceneActorKind.Object, ConsoleClass, pillbox.Console,
+                scene.Actors[console] = new SceneActorDefinition(console, SceneActorKind.Object, ConsoleClass, consoles[index],
                     InitialObjectState: ReadyState, NameOverrideId: pillbox.UseName,
                     UseAction: new SceneObjectAction(MissionId, pillbox.Objective, UseSequence(index), UseArgument), KeyItemTemplateId: pillbox.KeyTemplate);
                 scene.Sequences[0].World.Add(new EnsureActorIntent($"create-{console}", console));

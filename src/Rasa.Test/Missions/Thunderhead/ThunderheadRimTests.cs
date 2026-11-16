@@ -74,7 +74,7 @@ namespace Rasa.Test.Missions.Thunderhead
 
         /// <summary>
         /// Up and Atta 'em: Bonree's with its four items; the musk at the accept; the player's own tame Tiamox (friendly, unhurt by
-        /// anything) at its place, the public Tiamox hidden from the player while it lives; 1 within 6 m of it, then it follows; each
+        /// anything) at its place, the public Tiamox hidden from the player while it lives; 1 within 16 m of its place (row 20), then it follows; each
         /// checkpoint in turn (the next waits), kept at a reload; the fourth sends it off (the public one shown again) and opens the
         /// guide to Bonree; a full bag waits, a failed save pays nothing; Bonree pays once and takes the musk; Atta Standstill now.
         /// </summary>
@@ -107,7 +107,7 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.IsFalse(MissionNpcVisibility.IsShownTo(harness.Client, wild), "the public Tiamox hidden while the tame one lives");
 
             var log = new List<PythonPacket>();
-            harness.MoveTo(Ground(thunderhead, R.TameAt.X + 14, R.TameAt.Y, R.TameAt.Z));
+            harness.MoveTo(Ground(thunderhead, R.TameAt.X + 20, R.TameAt.Y, R.TameAt.Z));
             harness.Drain();
             // Set 5 audit item 4: every area of 1574 entered in steps of 1 m or less (QUEST-RULES), not 5 m.
             E.WalkTo(harness, thunderhead, E.ToVector(R.TameAt) + new Vector3(2, 0, 0), log, stride: 1);
@@ -164,6 +164,61 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
+        /// To-fix row 20 (real client, 2026-11-16): the tame Tiamox strolls off his place, and "Get Close to Tiamox" still completes
+        /// near him. He is put where the client saw him, (-790.7, 72.3), 6.5 m off TameAt (inside his 10 m stroll zone,
+        /// BehaviorManager.WanderZoneFallbackRadius, pinned to the follow-up's StrollRadius); the player walks in from 18.5 m off
+        /// TameAt, on the line through him, in steps of 1 m, to 3.2 m from him and 9.7 m from TameAt (the client's miss): 1 is
+        /// done there (the area's 16 m, ThunderheadSet6FollowUpV1), not before 16 m; with set 5's 6 m it was not.
+        /// </summary>
+        [TestMethod]
+        public void UpAndAttaEmIsCloseToTiamoxOffHisPlace()
+        {
+            Assert.AreEqual(Rasa.Managers.BehaviorManager.WanderZoneFallbackRadius, (float)ThunderheadSet6FollowUpV1.StrollRadius, "his stroll zone");
+            Assert.AreEqual(16.0, ThunderheadSet6FollowUpV1.CloseRadius, "10 m and 6 m");
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.SeedCompleted(harness, Atta.MissionId);
+            var thunderhead = EnterThunderhead(harness, At(B.BonreeAt));
+            var bonree = Npc(thunderhead, B.Bonree);
+            Accept(harness, bonree, Up.MissionId);
+            E.Tick(harness, thunderhead, 250);
+            var area = harness.World.Set<Rasa.Structures.World.MissionAreaEntry>().AsNoTracking().Single(entry => entry.MissionId == Up.MissionId && entry.ContentRevision == ThunderheadMissionDataV1.Revision && entry.AreaId == Up.CloseArea);
+            Assert.AreEqual((16.0, -797.0, 74.0), (System.Math.Round(area.Radius ?? 0, 2), System.Math.Round(area.PosX, 2), System.Math.Round(area.PosZ, 2)), "the close area: 16 m at TameAt");
+
+            var tame = E.SceneCreature(harness, thunderhead, Up.MissionId, Up.TiamoxRole);
+            var place = new Vector2(R.TameAt.X, R.TameAt.Z);
+            var seen = new Vector2(-790.7f, 72.3f);
+            var away = Vector2.Normalize(seen - place);
+            tame.Position = Ground(thunderhead, seen.X, R.TameAt.Y, seen.Y);
+            harness.Drain();
+            Assert.IsGreaterThan(6f, Vector2.Distance(Flat(tame.Position), place), "off his place, past set 5's 6 m");
+            var start = seen + away * 12;
+            var end = seen + away * 3.2f;
+            harness.MoveTo(Ground(thunderhead, start.X, R.TameAt.Y, start.Y));
+            harness.Drain();
+            Assert.IsGreaterThan(16f, Vector2.Distance(Flat(harness.Client.Player.Position), place), "the walk starts outside");
+            var areas = new MissionAreaService(() => harness.Manager);
+            var at = harness.Client.Player.Position;
+            var steps = (int)System.MathF.Ceiling(Vector2.Distance(start, end));
+            var doneAt = -1f;
+            for (var step = 1; step <= steps; step++)
+            {
+                var flat = Vector2.Lerp(start, end, step / (float)steps);
+                var next = Ground(thunderhead, flat.X, at.Y, flat.Y);
+                harness.MoveTo(next);
+                areas.RecordAcceptedMovement(harness.Client, at, next);
+                harness.Drain();
+                at = next;
+                if (doneAt < 0 && Objective(harness, Up.MissionId, Up.GetClose) == MissionObjectiveState.Completed)
+                    doneAt = Vector2.Distance(flat, place);
+            }
+            E.Tick(harness, thunderhead, 250);
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Up.MissionId, Up.GetClose), "close to him off his place: 1 done");
+            Assert.IsLessThanOrEqualTo(16f, doneAt, $"done within 16 m of his place ({doneAt:0.0} m)");
+            Assert.IsGreaterThan(9.5f, doneAt, $"done before the client's miss at 9.7 m ({doneAt:0.0} m)");
+            Assert.IsLessThan(4f, Vector2.Distance(Flat(at), Flat(tame.Position)), "the walk ends beside him");
+        }
+
+        /// <summary>
         /// Up and Atta 'em: no room for the musk, no accept. Abandoned with Tiamox following: the musk and the tame Tiamox go, the
         /// public one is shown; taken again, the tame Tiamox stands at its place and 1 is open.
         /// </summary>
@@ -187,7 +242,7 @@ namespace Rasa.Test.Missions.Thunderhead
 
             Accept(harness, bonree, Up.MissionId);
             E.Tick(harness, thunderhead, 250);
-            harness.MoveTo(Ground(thunderhead, R.TameAt.X + 14, R.TameAt.Y, R.TameAt.Z));
+            harness.MoveTo(Ground(thunderhead, R.TameAt.X + 20, R.TameAt.Y, R.TameAt.Z));
             harness.Drain();
             E.WalkTo(harness, thunderhead, E.ToVector(R.TameAt) + new Vector3(2, 0, 0), new List<PythonPacket>());
             E.Tick(harness, thunderhead, 250);
@@ -384,7 +439,8 @@ namespace Rasa.Test.Missions.Thunderhead
                 // The client's literals (set 5 audit item 1): UsableTwoStateBaneConsoleSwitchV01 7468, ready 55, argument 1 (usabledata
                 // lookup[7468] (1, 0, 0, 0, 0.0)), the sector's use name (usablenameoverride 290-294) and key (121303-121307).
                 var literal = ClientConsoles[pillbox.Sector];
-                Assert.AreEqual((7468U, new Vector3(pillbox.Console.X, pillbox.Console.Y, pillbox.Console.Z), (UseObjectState)55,
+                var place = ThunderheadSet6FollowUpV1.Consoles(true)[System.Array.IndexOf(Pills.Pillboxes, pillbox)];
+                Assert.AreEqual((7468U, new Vector3(place.X, place.Y, place.Z), (UseObjectState)55,
                     literal.UseName, literal.Key, 1U),
                     ((uint)console.EntityClassId, console.Position, console.StateId, console.NameOverrideId, console.Lock?.KeyItemTemplateId ?? 0, console.MissionUseAction.ActionArgId), $"{pillbox.Sector}'s console");
                 Assert.IsTrue(console.Lock.IsLockedIn(console.StateId), $"{pillbox.Sector}'s console locked");
@@ -643,8 +699,18 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.AreEqual((Pills.Guard, TargetCategory.Hostile), (guard.DbId, guard.TargetCategory), $"{pillbox.Sector}'s guard");
             var literal = ClientConsoles[pillbox.Sector];
             Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, literal.Key), "no key before the guard's death");
-            KillGuard(harness, map, guard);
+            harness.Drain();
+            guard.Attributes[Attributes.Health].Current = 0;
+            harness.Creatures.HandleCreatureKill(map, guard, harness.Client.Player);
+            var given = harness.Drain().Cast<object>().ToList();
+            given.AddRange(E.Tick(harness, map, 250));
+            given.AddRange(E.Tick(harness, map, 250));
+            given.AddRange(harness.Drain());
             Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, literal.Key), $"{pillbox.Sector}'s key");
+            // To-fix row 24: the key reaches the client's bag (its entity and slot); the chat's "You received" line comes only
+            // from GotLoot (a corpse's loot or a vendor's sale), which a scene's item does not send (none, as every scene item).
+            var keyEntity = RuntimeItems(harness, literal.Key).Single();
+            Assert.IsTrue(given.OfType<Rasa.Packets.Inventory.Server.InventoryAddItemPacket>().Any(packet => packet.EntityId == keyEntity), $"{pillbox.Sector}'s key sent");
             var console = ConsoleOf(harness, map, pillbox.Sector);
             harness.MoveTo(console.Position + new Vector3(0, 0, 1.5f));
             harness.Drain();
@@ -653,9 +719,28 @@ namespace Rasa.Test.Missions.Thunderhead
             packets.AddRange(harness.Drain());
             Assert.AreEqual(1, packets.OfType<ObjectiveCompletedPacket>().Count(packet => packet.MissionId == Pills.MissionId && packet.ObjectiveId == pillbox.Objective), $"{pillbox.Sector} once");
             Assert.AreEqual((0U, 1U), (WildernessRanjaGorgeTests.Held(harness, literal.Key), WildernessRanjaGorgeTests.Held(harness, literal.Data)), "the key for the data");
+            // To-fix row 24: the console takes the key from the bag the client shows too: out of the runtime pack, its removal sent.
+            Assert.IsEmpty(RuntimeItems(harness, literal.Key), $"{pillbox.Sector}'s key out of the pack");
+            Assert.AreEqual(1, packets.OfType<Rasa.Packets.Inventory.Server.InventoryRemoveItemPacket>().Count(packet => packet.EntityId == keyEntity), $"{pillbox.Sector}'s key removal sent");
             Assert.AreEqual(((UseObjectState)56, false), (console.StateId, console.IsEnabled), $"{pillbox.Sector}'s console turned (56) and closed");
-            Use(harness, map, console, Pills.UseArgument, recovers: false);
+            // Row 24 update (Hotel: the key seen gone only after three more tries): the completing use takes it; the tries after,
+            // from four sides, are refused (closed) and change nothing.
+            foreach (var side in new[] { new Vector3(1.5f, 0, 0), new Vector3(0, 0, 1.5f), new Vector3(-1.5f, 0, 0), new Vector3(0, 0, -1.5f) })
+            {
+                harness.MoveTo(console.Position + side);
+                harness.Drain();
+                Use(harness, map, console, Pills.UseArgument, recovers: false);
+                var after = E.Tick(harness, map, 250).Cast<object>().Concat(harness.Drain()).ToList();
+                Assert.IsFalse(after.OfType<Rasa.Packets.Inventory.Server.InventoryRemoveItemPacket>().Any() ||
+                    after.OfType<ObjectiveCompletedPacket>().Any(), $"{pillbox.Sector}: a try after the use does nothing");
+            }
+            Assert.AreEqual((0U, 1U), (WildernessRanjaGorgeTests.Held(harness, literal.Key), WildernessRanjaGorgeTests.Held(harness, literal.Data)), $"{pillbox.Sector}: still the data, no key");
         }
+
+        /// <summary>The entity ids of the items of <paramref name="template"/> in the player's runtime pack (what the client is sent).</summary>
+        private static List<ulong> RuntimeItems(WildernessRuntimeTestHarness harness, uint template) =>
+            harness.Client.Player.Inventory.PersonalInventory.Where(id => id != 0 &&
+                Rasa.Managers.EntityManager.Instance.GetItem(id)?.ItemTemplate?.ItemTemplateId == template).ToList();
 
         /// <summary>
         /// A walk on the navmesh in steps of 1 m or less from 26 m out (the first side with a complete path) to pillbox
@@ -664,7 +749,7 @@ namespace Rasa.Test.Missions.Thunderhead
         private static void EnterGuardArea(WildernessRuntimeTestHarness harness, MapChannel map, int index, Client walker = null)
         {
             walker ??= harness.Client;
-            var console = Pills.Pillboxes[index].Console;
+            var console = ThunderheadSet6FollowUpV1.Consoles(true)[index];
             var to = new Vector3(console.X, console.Y, console.Z);
             List<Vector3> path = null;
             for (var side = 0; side < 16 && path == null; side++)
@@ -733,6 +818,75 @@ namespace Rasa.Test.Missions.Thunderhead
             var y = map.NavMesh.GroundHeight(new Vector3(x, near + 4, z));
             Assert.IsNotNull(y, $"navmesh at ({x}, {z})");
             return new Vector3(x, y.Value, z);
+        }
+
+        /// <summary>
+        /// To-fix row 23 (real client, 2026-11-16): the walk from the terminal's pad (the arrival from the Atta Collector) to Painrox,
+        /// and from his pool to any spot he can fall on (his stroll zone and the 60 m he can be chased, BehaviorManager.MaxChaseDistance;
+        /// 24 directions at 5, 10, 30 and 60 m, each on the navmesh), in steps of 1 m along the navmesh's way, never comes back within
+        /// 3 m of the pad once off it (its trigger is 2 m), and the pad's worker takes nobody on the way (no transfer pending).
+        /// </summary>
+        [TestMethod]
+        public void TheWalkFromThePadToPainroxAndHisCorpseNeverCrossesThePad()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = EnterThunderhead(harness, At(R.CollectorAt) + new Vector3(4, 0, 0));
+            Pads(harness, thunderhead);
+            AshenAvernusOutpostTests.Teleport(harness, thunderhead, thunderhead.Teleporters[R.Collector]);
+            var pad = thunderhead.Teleporters[R.TerminalPad].Position;
+            Assert.IsLessThan(3f, Vector3.Distance(harness.Client.Player.Position, pad), "at the terminal's pad");
+            Assert.IsGreaterThanOrEqualTo(Rasa.Managers.BehaviorManager.MaxChaseDistance + 15f, Vector2.Distance(Flat(pad), Flat(At(R.PainroxAt))), "15 m outside his chase");
+            var home = Ground(thunderhead, (float)R.PainroxAt.X, (float)R.PainroxAt.Y, (float)R.PainroxAt.Z);
+            var off = false;
+            var steps = 0;
+            void WalkAlong(Vector3 from, Vector3 to, string label)
+            {
+                var path = thunderhead.NavMesh.FindPath(from, to, out var complete);
+                Assert.IsTrue(path != null && complete, $"{label}: a way");
+                var at = from;
+                foreach (var corner in path)
+                {
+                    var legSteps = System.Math.Max(1, (int)System.MathF.Ceiling(Vector3.Distance(at, corner)));
+                    var start = at;
+                    for (var step = 1; step <= legSteps; step++)
+                    {
+                        var next = Vector3.Lerp(start, corner, step / (float)legSteps);
+                        harness.MoveTo(next);
+                        harness.Drain();
+                        harness.Objects.DynamicObjectWorker(thunderhead, 0);
+                        harness.Drain();
+                        steps++;
+                        var near = Vector3.Distance(next, pad);
+                        if (near > 3f)
+                            off = true;
+                        else if (off)
+                            Assert.Fail(System.FormattableString.Invariant($"{label}: back at {near:0.0} m from the pad at ({next.X:0.0}, {next.Y:0.0}, {next.Z:0.0})"));
+                        Assert.IsNull(harness.Client.PendingTransfer, $"{label}: no passage on the way");
+                        at = next;
+                    }
+                }
+            }
+            WalkAlong(harness.Client.Player.Position, home, "the pad to Painrox");
+            var spots = 0;
+            foreach (var distance in new[] { 5f, 10f, 30f, 60f })
+                for (var side = 0; side < 24; side++)
+                {
+                    var angle = side * System.MathF.PI / 12;
+                    var x = home.X + distance * System.MathF.Cos(angle);
+                    var z = home.Z + distance * System.MathF.Sin(angle);
+                    if (thunderhead.NavMesh.GroundHeight(new Vector3(x, home.Y + 10, z)) is not { } y)
+                        continue;
+                    var spot = new Vector3(x, y, z);
+                    var way = thunderhead.NavMesh.FindPath(home, spot, out var reached);
+                    if (way == null || !reached)
+                        continue;
+                    spots++;
+                    harness.MoveTo(home);
+                    harness.Drain();
+                    WalkAlong(home, spot, System.FormattableString.Invariant($"Painrox to his corpse {distance} m at {side * 15} degrees"));
+                }
+            Assert.IsGreaterThanOrEqualTo(48, spots, "corpse spots walked to");
+            Assert.IsGreaterThan(100, steps);
         }
 
         /// <summary>The collector's and the terminal's pads on the test's Ligo Thunderhead channel (as AshenAvernusOutpostTests.Pads), and the links.</summary>

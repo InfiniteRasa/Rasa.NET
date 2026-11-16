@@ -79,7 +79,7 @@ namespace Rasa.Test.Missions.Thunderhead
                 .Append(("the collector's generator", new Vector3(Stand.GeneratorAt.X, Stand.GeneratorAt.Y, Stand.GeneratorAt.Z)))
                 .Append(("the detonation device", new Vector3(Stand.DeviceAt.X, Stand.DeviceAt.Y, Stand.DeviceAt.Z)))
                 .Append(("the terminal's pad", V(R.PadAt.X, R.PadAt.Y, R.PadAt.Z)))
-                .Concat(Pills.Pillboxes.Select(pillbox => ($"the {pillbox.Sector} console", new Vector3(pillbox.Console.X, pillbox.Console.Y, pillbox.Console.Z))));
+                .Concat(Pills.Pillboxes.Zip(ThunderheadSet6FollowUpV1.Consoles(true), (pillbox, at) => ($"the {pillbox.Sector} console", new Vector3(at.X, at.Y, at.Z))));
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
 
@@ -411,6 +411,60 @@ namespace Rasa.Test.Missions.Thunderhead
                     failures.Add(FormattableString.Invariant($"{label} at ({at.X}, {at.Y}, {at.Z}): off the navmesh"));
             }
             Assert.IsEmpty(failures, string.Join("; ", failures));
+        }
+
+        /// <summary>
+        /// To-fix row 25 (real client, 2026-11-16): set 5's Golf console (102.4, 430.2, 518.7) refused the keyed use with pm 274
+        /// ("You cannot see your target from here": the client's own sight test, MarshesClientFloorTests.ClientSees) from 4.3 m
+        /// east, and the client's walks to its north, west and south stopped short. Each of 1886's five consoles as the World DB's
+        /// scene places it, with the map's statics and the control point meshes: from 2 and 4 m north, south, east and west, where
+        /// a player can stand (a client floor within 1.5 m and room for him), a male and a female avatar see it (ConsoleBody, an
+        /// ESTIMATE of the console's body); Golf's eight spots all standable. Set 5's Golf place fails from 4 m east.
+        /// </summary>
+        [TestMethod]
+        public void EveryTakingThePillsConsoleIsSeenFromRoundIt()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var scene = ThunderheadMissionTests.Scenes(harness).Single(entry => entry.MissionId == Pills.MissionId).Scene;
+            var dataDir = F.ClientData();
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = WithControlPoints(harness, MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1), meshes, Map);
+            var body = new F.Capsule(0.3f, 0.6f);
+            List<string> Unseen(Vector3 at, out int standable)
+            {
+                var near = F.Near(geometry, new List<Vector3> { at }, 12)[0];
+                var unseen = new List<string>();
+                standable = 0;
+                foreach (var radius in new[] { 2f, 4f })
+                    foreach (var (side, step) in new[] { ("north", Vector3.UnitZ), ("south", -Vector3.UnitZ), ("east", Vector3.UnitX), ("west", -Vector3.UnitX) })
+                    {
+                        var stand = at + step * radius;
+                        if (F.FloorAt(near, stand, at.Y - 1.5f, at.Y + 1.5f) is not { } y)
+                            continue;
+                        var feet = stand with { Y = y };
+                        if (!F.Clear(near, feet + new Vector3(0, 0.05f, 0), feet + new Vector3(0, F.HumanMale.Height, 0)))
+                            continue;
+                        standable++;
+                        if (!F.ClientSees(near, feet, F.HumanMale, at, body, out _) || !F.ClientSees(near, feet, F.HumanFemale, at, body, out _))
+                            unseen.Add($"{radius} m {side}");
+                    }
+                return unseen;
+            }
+            var failures = new List<string>();
+            foreach (var pillbox in Pills.Pillboxes)
+            {
+                var place = scene.Actors[Pills.ConsoleRole(pillbox.Sector)].Position;
+                var at = new Vector3(place.X, place.Y, place.Z);
+                var unseen = Unseen(at, out var standable);
+                Assert.IsGreaterThanOrEqualTo(6, standable, $"{pillbox.Sector}: room round it");
+                if (unseen.Count > 0)
+                    failures.Add($"{pillbox.Sector} unseen from {string.Join(", ", unseen)}");
+                if (pillbox.Sector == "Golf")
+                    Assert.AreEqual(8, standable, "Golf: all eight spots standable");
+            }
+            Assert.IsEmpty(failures, string.Join("; ", failures));
+            var before = ThunderheadSet6FollowUpV1.GolfBefore;
+            CollectionAssert.Contains(Unseen(new Vector3(before.X, before.Y, before.Z), out _), "4 m east", "set 5's Golf place: unseen from 4 m east (as the client)");
         }
 
         /// <summary>
