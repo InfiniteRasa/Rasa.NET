@@ -727,11 +727,13 @@ namespace Rasa.Test.Missions.Wilderness
                 // Translating's 384 "Eloh Chamber"; set 5's Up and Atta 'em 269-273 (Tiamox, the four checkpoints), Atta Standstill's
                 // 286 "Atta Collector" and 287 "Conscription Transport Terminal", Taking the Pills' 398-402 "Pillbox Alpha" .. "Lima"; set 6's
                 // 198 "Bane Communications Center" and 207 "Medic Lacey" (1391, 1578), 208 "Thrax Lieutenant" (1415), 206 "Quasso
-                // Station Prison" (1454).
+                // Station Prison" (1454); set 7's 210 "Bane Landing Pad" (1411), 199/200 "Juggernaut Warehouse 01/02" (1412), 202-205
+                // "Bane Stasis Room 01-04" (1413), 206 and 207 (1414) beside their unnamed markers.
                 .Concat(thunderhead.Where(row => (row.MissionId != 1562 || row.ObjectiveId == 2) &&
                     (row.MissionId, row.ObjectiveId) is not (1225, 1) and not (1884, 2) and not (1228, 1) and not (1570, 3) and not (1571, 2)
                     and not (1882, 9) && row.MissionId != 1575 && (row.MissionId != 1574 || row.ObjectiveId == 3) && (row.MissionId != 1886 || row.ObjectiveId == 2) &&
-                    (row.MissionId, row.ObjectiveId) is not (1391, 4) and not (1391, 5) and not (1578, 4) and not (1578, 5) and not (1415, 1) and not (1454, 1))))
+                    (row.MissionId, row.ObjectiveId) is not (1391, 4) and not (1391, 5) and not (1578, 4) and not (1578, 5) and not (1415, 1) and not (1454, 1)
+                    && !(row.MissionId is 1411 or 1412 or 1413 or 1414 && row.IndicatorId < Rasa.Structures.MissionIndicator.UnnamedFrom))))
                 Assert.IsTrue(row.IndicatorId > Rasa.Structures.MissionIndicator.UnnamedFrom,
                     $"mission {row.MissionId} objective {row.ObjectiveId} indicator {row.IndicatorId}");
 

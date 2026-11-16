@@ -370,6 +370,46 @@ door is ArchBaneIndustrialEntranceV01 at (-7, 15, 100): walk in along x = -10 (t
   the deep control room and the prison (x < -250 or z > 300) are clear. Fights in the entrance hall may feel weak (watch;
   a local cover fix as 1988's is recommended, not built).
 
+### Set 7: Quasso Station radio chain (1411-1414)
+
+Set 7 (branch thunderhead_set7, migration 20271115000700_Thunderhead_quasso_chain, not deployed). Headquarters' radio chain
+after 1391 Bug Em, all in the squad's copy of Quasso Station (2105) and all turned in by radio (from the mission log). Each is
+offered by radio when the one before is rewarded, and again on arrival in the station. New rows: the Juggernaut 800038
+(Crucible 770041 copied at level 45) in pools 800039 (Juggernaut Warehouse 01, (137.2, 15.53, 227.8)) and 800040 (Warehouse
+02, (-102, 15.53, 355.4)), two each, respawn 300 s; Bane Stasis Room 04's pool 800041 (upstream's Room 03 pool 531754
+copied to (-376, -17.33, 309)); Lt. Brown 800042 (name 9601, Harris' look, friendly). Next free id 800043. All places ESTIMATE
+(probed on the navmesh and the client floor 2026-11-16).
+
+- [ ] 1411 Explosive Reinforcements: radio after 1391, level 44. 1 the player's own Generator Control Panel (7468, name 119,
+  at the north end of the observation room, (5, 44.02, -84), north of the arrival tunnel; marker on it, and "Bane Landing
+  Pad" 210 on the middle pad (8.4, 12.82, 13.4)): its use completes 1. Radio turn-in: 55000 XP, 6600 credits, one of 6x
+  45063, 3x 45447, 1x 111233, 3x 111049. Look: the panel's name and use bar.
+- [ ] 1412 Stopping the Unstoppable: radio after 1411, level 45. 1 and 2 each warehouse (markers 199, 200): kill both
+  Juggernauts of its pool, or use that warehouse's Kill Switch (7468, name 139; (136.4, 24.71, 305.2) and (-180.2, 24.71,
+  356) on the catwalk platforms; marker on each). Radio turn-in: 120000 XP (ESTIMATE), 9000 credits, one of 46150, 41297,
+  21120, 30187. Look: the Juggernauts' level and fight; after a switch they still stand (D69).
+- [ ] 1413 Barracks Sweep: radio after 1412, level 45. 1-4 clear each Bane Stasis Room's pool (531756, 531755, 531754,
+  800041; markers 202-205), or: 5 (optional) use the Experimental Bane Poison (7468, name 124, in the infirmary (-447.2,
+  -9.29, 147.8)): the poison 97542; 6 use the Ventilation Control Receptor (7468, name 125, in the tunnel below Room 04,
+  (-375.2, -24, 316), locked to the poison): it takes the poison and completes 1-4. Radio turn-in: 120000 XP, 9000 credits,
+  one of 12095, 18288, 12137, 12081. Look: the poison in the bag, the receptor refused before.
+- [ ] 1414 Missing Troops: radio after 1413, level 46. In the east prison chunnel (marker "Quasso Station Prison" 206): 1, 2
+  walk to Sandra's and Alex' cells ((-359, -45.51, 188), (-359, -45.51, 194), the raised east bank; no NPC); 3 Brown's cell
+  ((-359, -45.51, 200)). Then either 5 the Kill Switch (7468, name 139, (-365, -47.39, 186)): Brown dies; or 6 the Cell Door
+  Control (7468, name 140, (-362, -47.39, 198)): Brown follows, 7 walk to Lacey (arrival tunnel, (10.4, 46.17, -165), marker
+  207): Brown dies there. Radio turn-in: 120000 XP, 9000 credits, one of 12111, 12047, 119102, 12057. Look: Brown's name and
+  look, his follow as far as the facility's door (he cannot pass it, D56).
+
+### Play sheet, set 7
+
+- The station's walks: as set 6 (arrival tunnel, the yard, the facility's door at x = -10). Checked on the client floor
+  (2026-11-16): the arrival to the panel; warehouse 1 to its Kill Switch; warehouse 1 to warehouse 2; Room 01 to the
+  infirmary, to Room 04, to the prison; Room 04 to the receptor; Rooms 01, 02, 03; the prison floor to the east cells. The
+  ways into and out of the warehouses cross a 0.5 m sill with a crack in the client's floor at (119, 227) and (-102, 338),
+  (-106, 374): watch for a stop there.
+- The station is hostile: the walks pass upstream's Thrax pools (as set 6, D65). The poison stands in the infirmary's Thrax
+  ground (531751), the receptor in the tunnel's (531749) and Room 04's (800041).
+
 ## Deviations (client/server limits)
 
 - 1560: Captain Jacobs stands on the base's ground floor (700, 339.27, -475), not at TaRapedia's spot on the catwalk deck
@@ -463,8 +503,17 @@ door is ArchBaneIndustrialEntranceV01 at (-7, 15, 100): walk in along x = -10 (t
   radioed the player.
 - 1454: the client has no data device item for 1454: a Bane Datapad (class 21061, template 42418) stands for it. The Bane
   computer is the player's own keyboard 20631 by the prisoner (ESTIMATE place).
-- Quasso Station's waves, Sandra, Alex and Lt. Brown (1411-1414, Headquarters' radio chain after 1391) are not in set 6;
-  1403 Scrambled is not built (review item).
+- Quasso Station's waves are not built; 1411-1414 are set 7 (below). 1403 Scrambled is not built (review item).
+- 1411-1414 (set 7): offered by radio after the mission before and on arrival in the station; turned in by radio. A player
+  who took 1578 instead of 1391 gets no 1411 (it requires 1391). The offer of 1413 at TaRapedia's spiral ramp is not built.
+- 1411: the explosion and the pads' end are not shown (the pads are map statics); the dropships' troop exchange is not built.
+- 1412 / 1413: a Kill Switch or the poison completes the objectives but leaves the Juggernauts / Thrax standing (no scene
+  intent kills a public pool's creatures). A pool dead before the accept does not count: kill it again after its respawn.
+  1412's XP has no source (ESTIMATE). 1413's client counter 12430 (no text) is left out.
+- 1414: Sandra and Alex have no NPC (the client has no name for them; found dead). The walk to Lacey is checked for the
+  player only: Brown cannot follow through the facility's door (D56); he dies at Lacey as the client's text says.
+- 1411-1414: all places ESTIMATE (no source gives them; TaRapedia's Kill Switch places {135, 308}, {-185, 353} and the
+  client map's labels used).
 
 ## Set 6 follow-up (migration `20271115000650_Thunderhead_set6_follow_up`)
 

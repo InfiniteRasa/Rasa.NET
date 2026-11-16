@@ -396,8 +396,8 @@ namespace Rasa.Test.Missions.Thunderhead
                     .Where(entry => !ThunderheadMissionTests.InQuasso(entry.MissionId, entry.IndicatorId))
                     .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
                 .ToList();
-            // Set 6's nine markers in Quasso Station (2105) are ThunderheadQuassoTests'.
-            Assert.HasCount(Friends.Length + Objects().Count() + ThunderheadMissionTests.Indicators - 1 - 9, places);
+            // Set 6's nine markers in Quasso Station (2105) are ThunderheadQuassoTests', set 7's twenty ThunderheadQuassoChainTests'.
+            Assert.HasCount(Friends.Length + Objects().Count() + ThunderheadMissionTests.Indicators - 1 - 9 - 20, places);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = WithControlPoints(harness, MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1), meshes, Map);
             var (floors, ceilings) = F.Surfaces(geometry, places.Select(place => (place.Item2, place.Item3)).ToList());

@@ -469,8 +469,8 @@ namespace Rasa.Test.Missions.Thunderhead
             }
             // Set 6's nine markers in the station: on its navmesh and on a client floor at most 2 m under them.
             var markers = harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == ThunderheadMissionDataV1.Revision).AsEnumerable()
-                .Where(entry => ThunderheadMissionTests.InQuasso(entry.MissionId, entry.IndicatorId)).ToList();
-            Assert.HasCount(9, markers, "the station's markers");
+                .Where(entry => ThunderheadMissionTests.InQuasso(entry.MissionId, entry.IndicatorId) && Missions.Contains(entry.MissionId)).ToList();
+            Assert.HasCount(9, markers, "set 6's markers in the station (set 7's: ThunderheadQuassoChainTests)");
             var station = Rasa.ClientData.MapGeometry.Load(System.IO.Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, Q.Quasso)), meshes, 1);
             var (markerFloors, _) = F.Surfaces(station, markers.Select(entry => (new Vector3((float)entry.PosX, (float)entry.PosY, (float)entry.PosZ), F.Walkable)).ToList());
             for (var index = 0; index < markers.Count; index++)
