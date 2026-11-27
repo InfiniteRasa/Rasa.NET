@@ -428,7 +428,8 @@ and the client floor 2026-11-16).
   Pfund: 190000 XP, 10750 credits, one of 12137, 12129, 12087, 14534. Look: the Guard's and Zothgar's names and levels.
 - [ ] 1425 Slam the Door Closed: Kundla, level 43. 1 the two Power Generators (name 245) in the Bane Incursion's chunnel
   ((-191, 105.61, 113), (-192, 105.61, 135); marker 243 between them): use the Detonation Device beside each ((-188, 105.61,
-  110), (-188, 105.61, 139)) or shoot it down; 2 then three Thrax Technicians come at (-187, 105.8, 103): kill all three.
+  110), (-188, 105.61, 139)) (the generators cannot be shot down: not interactable, a hit does nothing, as Ashen's 1500);
+  2 then three Thrax Technicians come at (-187, 105.8, 103): kill all three.
   Turn-in at Kundla: 180000 XP, 10250 credits, one of 12119, 47916, 49172, 11983. Look: the generators blow, the
   technicians come and attack.
 - [ ] 1426 Anthill Exterminator: Westhead, level 43. 2 in the Burial Chamber (marker at (81, 29.18, -38), r20) kill the
@@ -436,18 +437,21 @@ and the client floor 2026-11-16).
   -69)): ten Rivasa Poisoned Flares; 3 and 4-13 place a flare at each Strategic Location #1-#10 in order (each spot usable
   only after the one before; marker on each): #1 (-62, 89.93, 124), #2 (-70, 82.89, 193), #3 (-135, 75.31, 256), #4 (-216,
   68.81, 262), #5 (-300, 56.68, 277), #6 (-365, 49.93, 297), #7 (-398, 41.68, 280, Food Storage), #8 (-159, 48.13, 392), #9
-  (-115, 56.06, 403), #10 (-25, 66.81, 383, by the Queen's Chamber). Turn-in at Westhead: 190000 XP, 10750 credits, one of
+  (-115, 56.06, 403), #10 (-98, 59.81, 399, on the way from #9 to the Queen's Chamber; audit 2026-11-27: not (-25, 66.81,
+  383) behind the chamber, whose leg passed the Imperial Guard). Turn-in at Westhead: 190000 XP, 10750 credits, one of
   12117, 47916, 45763, 12027. Look: the flare spot's look before and after (states 119/121 ESTIMATE, D80).
 - [ ] 1427 Destination Nowhere: Sharman, level 42. 2-7 Teleporter Alpha-Foxtrot: at each site a Power Generator with a
   Detonation Device beside it (marker 243 on each): Alpha (14, 136.68, -240), Bravo (-49, 121.43, -177), Charlie (-105,
   120.43, -215), Delta (8, 65.93, -52), Echo (-204, 69.06, 179), Foxtrot (-168, 105.06, 122); 1 counts n/6. Turn-in at
-  Sharman: 190000 XP, 10750 credits, one of 36937, 21100, 36638, 30935.
+  Sharman: 190000 XP, 10750 credits, one of 36937, 21100, 36638, 30935. The generators cannot be shot down (as 1425's).
 
 ### Play sheet, set 8
 
 - Into the colony: through map link 91 on Ligo Thunderhead; the officers stand 8-12 m from the arrival, on the room's floor
-  and its north step. The way down to the deep colony crosses the navmesh seam (day-one D76) by the declared corners
-  (-83.6, 118.9, 9.6) -> (-59.6, 102.9, 56.4) -> (-58.4, 98.5, 60.8) -> (-50, 92.5, 70.8); creatures do not follow across it.
+  and its north step. The way down to the deep colony crosses the navmesh seam (day-one D76): the walks join the seam top
+  (-83.6, 118.9, 9.6) and the seam foot (-50, 92.5, 70.8) on one straight line (ThunderheadRivasaTests.Walks, "the seam
+  foot to the seam top"); the day-one seam points (-59.6, 102.9, 56.4) and (-58.4, 98.5, 60.8) lie 1.5 and 2.6 m off that
+  line and are not corners of it. Creatures do not follow across the seam.
 - Every leg is a declared line of corners on the client floor (ThunderheadRivasaTests.Walks, there and back); see the
   triage's set 8 notes for the legs that needed hand corners.
 - The colony is hostile all through (upstream's Atta and Bane pools, D81): 1425's generator 1 and device 1 stand 3.7 and
@@ -455,6 +459,22 @@ and the client floor 2026-11-16).
   Alpha, Charlie, Delta, Echo, Foxtrot 15.5, 12.5, 3.1, 13.5, 8.3 m inside pools 531788, 531786, 531790, 531787, 531789,
   Bravo 20.5 m outside 531786; the Imperial Guard 3.9 m inside the Queen's Chamber pool 531769. The way out of the arrival
   room passes pool 531773 (Atta Soldiers, (37, 161.7, -396.8), r13.6).
+- Clearance breaks (QUEST-RULES: 60 m between hostile pools, places 34 m and walks 30 m from pool circles, bosses 35 m):
+  - The boss pools 800048 (the Guard) and 800050 (Zothgar) stand 16.1 m apart: both in the Queen's Chamber, as 1424 needs
+    them (the client's objectives 2 and 3 in the chamber of objective 1).
+  - Flare spot #10 (-98, 59.81, 399) is 17.8 m from the circle of upstream's Queen's Chamber pool 531769 (r20 at (-60.8,
+    64.1, 392.2)), and the legs #9 -> #10 and #10 -> the seam foot touch that distance at #10 (D81: the colony is Atta ground
+    all through; the old spot was 17.0 m from it). The Guard is 50.1 m and Zothgar 45.3 m from #10 (bosses: 35 m, kept).
+  - The rest of the set's places and legs inside or near upstream's pools: D81 (the hostile-ground line above).
+- Squads (audit 2026-11-27): in the squad's copy each member's kills, uses and searches count for every member who has the
+  mission. A member who takes 1425 or 1426 late, or was off the copy, still finishes: 1425's hidden tally opens only with
+  its 2 and 1426's with its 1, so another member's technicians or searches cannot fill them early. 1424: a kill before the
+  member's own chamber entry does not count for them (the boss comes back on its own 300 s).
+- Full bag (1426's flares; D85): alone, a full mission item bag refuses the second body's search as a whole (the body
+  stays closed and usable; free a slot and search again). In a squad the search is shared, so it goes by the squad's credit
+  delivery: the body opens at once, the flares wait (the server retries each second and logs a "remains pending" error
+  line each time) and arrive as soon as a slot is free; 1 then completes and the mission goes on. Test: free a slot, wait
+  a second, check the ten flares and #1's spot.
 - Cover (day-one D77): the cover file's terrain lies over the floor on some routes (weapon damage there drops to 10 %): watch
   fights at the arrival side (x 0..25, z -350..-300; x -100..-75, z -125..-100), the west passage from the Queen's Chamber
   (x -225..-200, z 325..400), the Burial route (x -50..0, z -75..-50) and Food Storage's west (x -500..-425, z 200..375).

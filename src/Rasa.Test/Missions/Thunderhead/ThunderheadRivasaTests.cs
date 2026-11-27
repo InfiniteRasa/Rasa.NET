@@ -69,7 +69,12 @@ namespace Rasa.Test.Missions.Thunderhead
             var visible = harness.Manager.BuildStatusSnapshot(harness.Client.Player)[Hammer.MissionId].ObjectivesList.Select(objective => objective.ObjectiveId).ToArray();
             Assert.IsFalse(visible.Contains(Hammer.Cleared) || visible.Contains(Hammer.Rewarded), "4, 5 hidden");
 
-            WalkInto(harness, copy, At(N.GuardAt) + new Vector3(-40, 0, 0), At(Hammer.ChamberAt));
+            // The area entry on the play sheet's declared leg into the chamber (QUEST-RULES: real legs in steps of 1 m or less).
+            var entered = WalkTheLeg(harness, copy, ChamberLeg,
+                () => Objective(harness, Hammer.MissionId, Hammer.FindTheChamber) == MissionObjectiveState.Completed);
+            Assert.IsNotNull(entered, "the declared leg enters the chamber's area");
+            Assert.IsLessThanOrEqualTo((float)Hammer.ChamberRadius + 1f,
+                Vector2.Distance(new(entered.Value.X, entered.Value.Z), new((float)Hammer.ChamberAt.X, (float)Hammer.ChamberAt.Z)), "entered at the area's edge, not before");
             Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete, MissionObjectiveState.Incomplete),
                 (Objective(harness, Hammer.MissionId, Hammer.FindTheChamber), Objective(harness, Hammer.MissionId, Hammer.KillTheGuard),
                     Objective(harness, Hammer.MissionId, Hammer.KillTheGeneral)), "in the chamber: 1 done, 2 and 3 open");
@@ -295,7 +300,15 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, Ants.FlareTemplate), "the flares go with the abandon");
             Accept(harness, P.Giver(copy, N.Westhead), Ants.MissionId);
             P.Tick(harness, copy, 250);
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Ants.MissionId, Ants.FindTheCorpses), "taken again: 2 open");
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Inactive, MissionObjectiveState.Inactive),
+                (Objective(harness, Ants.MissionId, Ants.FindTheCorpses), Objective(harness, Ants.MissionId, Ants.GetTheFlares), Objective(harness, Ants.MissionId, Ants.BodiesTally)),
+                "taken again: 2 open, 1 and the tally waiting");
+            for (var index = 0; index < Ants.GuardsAt.Length; index++)
+            {
+                var guard = P.SceneCreature(harness, copy, Ants.MissionId, Ants.GuardRole(index));
+                Assert.IsNotNull(guard, $"taken again: guard {index + 1} stands again");
+                Assert.AreEqual((Ants.Guard, TargetCategory.Hostile), (guard.DbId, guard.TargetCategory), $"taken again: guard {index + 1} a hostile Atta Soldier");
+            }
             for (var index = 0; index < Ants.BodiesAt.Length; index++)
                 Assert.AreEqual(((UseObjectState)Ants.ClosedState, false), (P.SceneObject(harness, copy, Ants.MissionId, Ants.BodyRole(index)).StateId,
                     P.SceneObject(harness, copy, Ants.MissionId, Ants.BodyRole(index)).IsEnabled), $"taken again: body {index + 1} closed, not usable");
@@ -304,6 +317,186 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         private const uint MissionItemFiller = 11519;      // as ThunderheadQuassoTests (inventory category 4, the flares' too)
+
+        /// <summary>
+        /// Operation Sledgehammer halfway: in the chamber (on the declared leg) and Zothgar killed; a reload keeps 1 and 3 done,
+        /// 2 open and the hidden 4/5 waiting. An abandon and a retake: 1 open again, 2 and 3 waiting, nothing counted; the
+        /// chamber walked again: 1 done; both bosses: to be turned in.
+        /// </summary>
+        [TestMethod]
+        public void OperationSledgehammerKeepsItsStepsAtAReloadAndStartsAgainAfterAnAbandon()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            var copy = IntoRivasa(harness);
+            Accept(harness, P.Giver(copy, N.Pfund), Hammer.MissionId);
+            WalkTheLeg(harness, copy, ChamberLeg);
+            QT.SpawnNear(harness, copy, N.ZothgarPool, N.ZothgarAt);
+            Kill(harness, copy, N.Zothgar);
+            P.Tick(harness, copy, 250);
+
+            P.ReloadAndRecover(harness, copy);
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete, MissionObjectiveState.Completed, MissionObjectiveState.Incomplete, MissionObjectiveState.Incomplete),
+                (Objective(harness, Hammer.MissionId, Hammer.FindTheChamber), Objective(harness, Hammer.MissionId, Hammer.KillTheGuard), Objective(harness, Hammer.MissionId, Hammer.KillTheGeneral),
+                    Objective(harness, Hammer.MissionId, Hammer.Cleared), Objective(harness, Hammer.MissionId, Hammer.Rewarded)), "after a reload: 1 and 3 done, 2 open, 4/5 waiting");
+
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Hammer.MissionId));
+            harness.Drain();
+            P.Tick(harness, copy, 250);
+            Accept(harness, P.Giver(copy, N.Pfund), Hammer.MissionId);
+            P.Tick(harness, copy, 250);
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Inactive, MissionObjectiveState.Inactive, MissionObjectiveState.Incomplete, MissionObjectiveState.Incomplete),
+                (Objective(harness, Hammer.MissionId, Hammer.FindTheChamber), Objective(harness, Hammer.MissionId, Hammer.KillTheGuard), Objective(harness, Hammer.MissionId, Hammer.KillTheGeneral),
+                    Objective(harness, Hammer.MissionId, Hammer.Cleared), Objective(harness, Hammer.MissionId, Hammer.Rewarded)), "taken again: 1 open, 2 and 3 waiting");
+            WalkTheLeg(harness, copy, ChamberLeg);
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Hammer.MissionId, Hammer.FindTheChamber), "the chamber again: 1 done");
+            QT.SpawnNear(harness, copy, N.GuardPool, N.GuardAt);
+            Kill(harness, copy, N.Guard);
+            var dead = copy.SpawnPools.Single(candidate => candidate.DbId == N.ZothgarPool && candidate.SceneRunId == null);
+            QT.OwnPass(copy, dead, 310_000);
+            QT.OwnPass(copy, dead, 0);
+            Kill(harness, copy, N.Zothgar);
+            P.Tick(harness, copy, 250);
+            Assert.IsTrue(harness.Client.Player.Missions[Hammer.MissionId].Completeable, "both bosses after the retake: to be turned in");
+        }
+
+        /// <summary>
+        /// Slam the Door Closed halfway, and no shoot-down: generator 1 blown by its device (1 open); a reload keeps it blown,
+        /// its device planted and closed, generator 2 intact and its device usable. A hit on generator 2 (twice its hit points)
+        /// does nothing: it is not interactable, so no weapon reaches it (as Ashen's 1500 generators, the same class 20594); its
+        /// device blows it: 1 done, the technicians come; one killed, a reload: 2 open, the two others still standing. An
+        /// abandon and a retake: both generators intact, both devices ready and usable, no technician, 1 open, 2 and the tally
+        /// waiting; both devices, the three technicians: to be turned in.
+        /// </summary>
+        [TestMethod]
+        public void SlamTheDoorClosedKeepsItsStepsAtAReloadAndStartsAgainAfterAnAbandon()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            var copy = IntoRivasa(harness);
+            Accept(harness, P.Giver(copy, N.Kundla), Door.MissionId);
+            P.Use(harness, copy, P.SceneObject(harness, copy, Door.MissionId, Door.DeviceRole(0)), Door.UseArgument);
+            P.Tick(harness, copy, 250);
+
+            P.ReloadAndRecover(harness, copy);
+            AssertGenerator(harness, copy, 0, blown: true);
+            AssertGenerator(harness, copy, 1, blown: false);
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Door.MissionId, Door.DestroyTheGenerators), "after a reload: 1 still open");
+
+            Shoot(harness, copy, P.SceneObject(harness, copy, Door.MissionId, Door.GeneratorRole(1)), (int)Door.GeneratorHitPoints * 2);
+            P.Tick(harness, copy, 250);
+            AssertGenerator(harness, copy, 1, blown: false);
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Door.MissionId, Door.DestroyTheGenerators), "a hit does nothing: 1 open");
+            P.Use(harness, copy, P.SceneObject(harness, copy, Door.MissionId, Door.DeviceRole(1)), Door.UseArgument);
+            P.Tick(harness, copy, 250);
+            AssertGenerator(harness, copy, 1, blown: true);
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete),
+                (Objective(harness, Door.MissionId, Door.DestroyTheGenerators), Objective(harness, Door.MissionId, Door.KillTheTechnicians)), "its device: 1 done, 2 open");
+            P.Kill(harness, copy, P.SceneCreature(harness, copy, Door.MissionId, Door.TechnicianRole(0)));
+
+            P.ReloadAndRecover(harness, copy);
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Incomplete),
+                (Objective(harness, Door.MissionId, Door.KillTheTechnicians), Objective(harness, Door.MissionId, Door.Tally)), "after a reload: 2 and the tally open");
+            Assert.AreEqual((false, true, true), (P.SceneCreature(harness, copy, Door.MissionId, Door.TechnicianRole(0)) != null,
+                P.SceneCreature(harness, copy, Door.MissionId, Door.TechnicianRole(1)) != null, P.SceneCreature(harness, copy, Door.MissionId, Door.TechnicianRole(2)) != null),
+                "after a reload: the killed technician stays dead, the two others stand");
+
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Door.MissionId));
+            harness.Drain();
+            P.Tick(harness, copy, 250);
+            Accept(harness, P.Giver(copy, N.Kundla), Door.MissionId);
+            P.Tick(harness, copy, 250);
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Inactive, MissionObjectiveState.Inactive),
+                (Objective(harness, Door.MissionId, Door.DestroyTheGenerators), Objective(harness, Door.MissionId, Door.KillTheTechnicians), Objective(harness, Door.MissionId, Door.Tally)),
+                "taken again: 1 open, 2 and the tally waiting");
+            for (var index = 0; index < Door.GeneratorsAt.Length; index++)
+            {
+                AssertGenerator(harness, copy, index, blown: false);
+                Assert.IsNull(P.SceneCreature(harness, copy, Door.MissionId, Door.TechnicianRole(index)), $"taken again: no technician {index + 1}");
+            }
+            for (var index = 0; index < Door.GeneratorsAt.Length; index++)
+            {
+                P.Use(harness, copy, P.SceneObject(harness, copy, Door.MissionId, Door.DeviceRole(index)), Door.UseArgument);
+                P.Tick(harness, copy, 250);
+            }
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Door.MissionId, Door.DestroyTheGenerators), "both devices again: 1 done");
+            for (var index = 0; index < Door.TechniciansAt.Length; index++)
+                P.Kill(harness, copy, P.SceneCreature(harness, copy, Door.MissionId, Door.TechnicianRole(index)));
+            Assert.IsTrue(harness.Client.Player.Missions[Door.MissionId].Completeable, "after the retake: to be turned in");
+        }
+
+        /// <summary>1425's generator <paramref name="index"/>: blown with its device planted and closed, or intact with its device ready and usable.</summary>
+        private static void AssertGenerator(WildernessRuntimeTestHarness harness, MapChannel copy, int index, bool blown)
+        {
+            var generator = P.SceneObject(harness, copy, Door.MissionId, Door.GeneratorRole(index));
+            var device = P.SceneObject(harness, copy, Door.MissionId, Door.DeviceRole(index));
+            Assert.AreEqual(blown
+                    ? ((UseObjectState)Door.DestroyedState, (UseObjectState)Door.DevicePlantedState, false)
+                    : ((UseObjectState)Door.IntactState, (UseObjectState)Door.DeviceReadyState, true),
+                (generator.StateId, device.StateId, device.IsEnabled), $"generator {index + 1} {(blown ? "blown" : "intact")}");
+        }
+
+        /// <summary>
+        /// Destination Nowhere halfway, and no shoot-down: Alpha blown by its device; a hit on Bravo's generator (twice its hit
+        /// points) does nothing (not interactable, as Slam the Door Closed's); Bravo's device blows it: both done, 1 at 2/6; a
+        /// reload keeps both done and their generators blown, Charlie-Foxtrot intact. An abandon and a retake: all six open,
+        /// every generator intact and every device ready and usable; all six devices: to be turned in.
+        /// </summary>
+        [TestMethod]
+        public void DestinationNowhereKeepsItsStepsAtAReloadAndStartsAgainAfterAnAbandon()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            var copy = IntoRivasa(harness);
+            Accept(harness, P.Giver(copy, N.Sharman), Nowhere.MissionId);
+            P.Use(harness, copy, P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.DeviceRole(0)), Door.UseArgument);
+            P.Tick(harness, copy, 250);
+            Shoot(harness, copy, P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.GeneratorRole(1)), (int)Door.GeneratorHitPoints * 2);
+            P.Tick(harness, copy, 250);
+            Assert.AreEqual(((UseObjectState)Door.IntactState, true, MissionObjectiveState.Incomplete), (P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.GeneratorRole(1)).StateId,
+                P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.DeviceRole(1)).IsEnabled, Objective(harness, Nowhere.MissionId, Nowhere.Sites[1].Objective)),
+                "a hit on Bravo's generator does nothing: intact, its device usable, Bravo open");
+            P.Use(harness, copy, P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.DeviceRole(1)), Door.UseArgument);
+            P.Tick(harness, copy, 250);
+
+            P.ReloadAndRecover(harness, copy);
+            for (var index = 0; index < Nowhere.Sites.Length; index++)
+                Assert.AreEqual(index < 2
+                        ? (MissionObjectiveState.Completed, (UseObjectState)Door.DestroyedState, false)
+                        : (MissionObjectiveState.Incomplete, (UseObjectState)Door.IntactState, true),
+                    (Objective(harness, Nowhere.MissionId, Nowhere.Sites[index].Objective), P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.GeneratorRole(index)).StateId,
+                        P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.DeviceRole(index)).IsEnabled), $"after a reload: {Nowhere.Sites[index].Letter}");
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Nowhere.MissionId, Nowhere.ShutDown), "after a reload: 1 open");
+
+            Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Nowhere.MissionId));
+            harness.Drain();
+            P.Tick(harness, copy, 250);
+            Accept(harness, P.Giver(copy, N.Sharman), Nowhere.MissionId);
+            P.Tick(harness, copy, 250);
+            for (var index = 0; index < Nowhere.Sites.Length; index++)
+                Assert.AreEqual((MissionObjectiveState.Incomplete, (UseObjectState)Door.IntactState, (UseObjectState)Door.DeviceReadyState, true),
+                    (Objective(harness, Nowhere.MissionId, Nowhere.Sites[index].Objective), P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.GeneratorRole(index)).StateId,
+                        P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.DeviceRole(index)).StateId, P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.DeviceRole(index)).IsEnabled),
+                    $"taken again: {Nowhere.Sites[index].Letter} open, intact, its device ready");
+            for (var index = 0; index < Nowhere.Sites.Length; index++)
+            {
+                P.Use(harness, copy, P.SceneObject(harness, copy, Nowhere.MissionId, Nowhere.DeviceRole(index)), Door.UseArgument);
+                P.Tick(harness, copy, 250);
+            }
+            Assert.IsTrue(harness.Client.Player.Missions[Nowhere.MissionId].Completeable, "all six after the retake: to be turned in");
+        }
+
+        /// <summary>A weapon hit on the object (AshenAvernusOutpostTests.Shoot): a missile launched at it and flown.</summary>
+        private static void Shoot(WildernessRuntimeTestHarness harness, MapChannel map, DynamicObject obj, int damage)
+        {
+            P.Steady(harness);
+            harness.MoveTo(obj.Position + new Vector3(0, 0, 3));
+            var action = new ActionData(harness.Client.Player, ActionId.WeaponAttack, 133, 0) { TargetId = obj.EntityId };
+            MissileManager.Instance.MissileLaunch(map, action, damage);
+            MissileManager.Instance.DoWork(map, 1000);
+            harness.Manager.Scenes.Tick(map);
+            harness.Drain();
+        }
 
         /// <summary>
         /// Destination Nowhere: Sharman's; 1 (Teleporters Disabled) and 2-7 open. Each site's device blows its generator and
@@ -510,8 +703,8 @@ namespace Rasa.Test.Missions.Thunderhead
             ("#6 to #7", new Vector3[] { new(-365f, 49.93f, 297f), new(-398f, 41.68f, 280f) }),
             ("#7 to #8", new Vector3[] { new(-398f, 41.68f, 280f), new(-356.79f, 53.88f, 296.4f), new(-338.39f, 57.68f, 294.4f), new(-299.59f, 57.88f, 284.8f), new(-243f, 60.45f, 276f), new(-240f, 62.13f, 274f), new(-219.19f, 69.08f, 262.8f), new(-214f, 69.93f, 259f), new(-191.59f, 71.08f, 222f), new(-186.79f, 69.28f, 219.6f), new(-129.19f, 76.88f, 268.4f), new(-127.19f, 76.88f, 272f), new(-128.79f, 77.08f, 274.4f), new(-202.39f, 56.08f, 316.8f), new(-206.79f, 57.08f, 321.2f), new(-217.59f, 57.48f, 350.8f), new(-203.19f, 49.28f, 384f), new(-199.99f, 48.08f, 387.2f), new(-159f, 48.13f, 392f) }),
             ("#8 to #9", new Vector3[] { new(-159f, 48.13f, 392f), new(-115f, 56.06f, 403f) }),
-            ("#9 to #10", new Vector3[] { new(-115f, 56.06f, 403f), new(-107f, 58.18f, 402f), new(-98f, 59.81f, 399f), new(-39.59f, 67.88f, 382f), new(-25f, 66.81f, 383f) }),
-            ("#10 to the seam foot", new Vector3[] { new(-25f, 66.81f, 383f), new(-60.39f, 67.68f, 361.6f), new(-65.59f, 67.88f, 359.6f), new(-71.59f, 66.08f, 359.6f), new(-97.19f, 60.88f, 366.8f), new(-130.79f, 53.88f, 380.8f), new(-178.79f, 48.28f, 387.6f), new(-199.99f, 48.08f, 387.2f), new(-203.19f, 49.28f, 384f), new(-217.59f, 57.48f, 350.8f), new(-206.79f, 57.08f, 321.2f), new(-202.39f, 56.08f, 316.8f), new(-128.79f, 77.08f, 274.4f), new(-63.99f, 88.48f, 179.6f), new(-58f, 93.81f, 104f), new(-58.39f, 93.68f, 102.4f), new(-50f, 92.5f, 70.8f) }),
+            ("#9 to #10", new Vector3[] { new(-115f, 56.06f, 403f), new(-107f, 58.18f, 402f), new(-98f, 59.81f, 399f) }),
+            ("#10 to the seam foot", new Vector3[] { new(-98f, 59.81f, 399f), new(-107f, 58.18f, 402f), new(-115f, 56.06f, 403f), new(-159f, 48.13f, 392f), new(-199.99f, 48.08f, 387.2f), new(-203.19f, 49.28f, 384f), new(-217.59f, 57.48f, 350.8f), new(-206.79f, 57.08f, 321.2f), new(-202.39f, 56.08f, 316.8f), new(-128.79f, 77.08f, 274.4f), new(-63.99f, 88.48f, 179.6f), new(-58f, 93.81f, 104f), new(-58.39f, 93.68f, 102.4f), new(-50f, 92.5f, 70.8f) }),
             ("the arrival to Alpha", new Vector3[] { new(36.82f, 152.14f, -453.94f), new(42f, 157.56f, -394f), new(33f, 147.87f, -356f), new(29f, 146.13f, -349f), new(14f, 142.01f, -333f), new(8f, 137.41f, -312f), new(2f, 136.52f, -300f), new(6f, 136.68f, -259f), new(11f, 136.68f, -249f), new(17f, 136.68f, -240f) }),
             ("Alpha to Bravo", new Vector3[] { new(17f, 136.68f, -240f), new(11f, 136.68f, -249f), new(7.21f, 136.48f, -255.2f), new(4.81f, 136.88f, -255.2f), new(-48.79f, 123.28f, -203.2f), new(-48.39f, 124.28f, -198.4f), new(-45.19f, 121.68f, -179.2f), new(-46f, 121.43f, -177f) }),
             ("Bravo to Charlie", new Vector3[] { new(-46f, 121.43f, -177f), new(-59.59f, 120.68f, -173.2f), new(-93.19f, 121.08f, -192f), new(-93.99f, 124.48f, -204.8f), new(-96.79f, 121.48f, -213.2f), new(-102f, 120.56f, -215f) }),
@@ -535,23 +728,45 @@ namespace Rasa.Test.Missions.Thunderhead
             return copy;
         }
 
-        /// <summary>From <paramref name="from"/> to <paramref name="to"/> in steps of 1 m, each step an accepted movement.</summary>
-        private static void WalkInto(WildernessRuntimeTestHarness harness, MapChannel copy, Vector3 from, Vector3 to)
+        /// <summary>The play sheet's leg into the Queen's Chamber (1424's area entry is walked on it).</summary>
+        internal const string ChamberLeg = "the seam foot to the Queen's Chamber";
+
+        internal static Vector3[] Leg(string label) => Walks.Single(walk => walk.Label == label).Corners;
+
+        /// <summary>The leg's corners cut into steps of 1 m or less (the first corner included).</summary>
+        internal static IReadOnlyList<Vector3> Steps(Vector3[] corners)
+        {
+            var steps = new List<Vector3> { corners[0] };
+            for (var index = 1; index < corners.Length; index++)
+            {
+                var count = System.Math.Max(1, (int)System.MathF.Ceiling(Vector3.Distance(corners[index - 1], corners[index])));
+                for (var step = 1; step <= count; step++)
+                    steps.Add(Vector3.Lerp(corners[index - 1], corners[index], step / (float)count));
+            }
+            return steps;
+        }
+
+        /// <summary>
+        /// The player walks the declared leg <paramref name="label"/> in steps of 1 m or less, each an accepted movement; the
+        /// first step at which <paramref name="done"/> holds (null: never, or no check).
+        /// </summary>
+        internal static Vector3? WalkTheLeg(WildernessRuntimeTestHarness harness, MapChannel copy, string label, System.Func<bool> done = null)
         {
             var areas = new MissionAreaService(() => harness.Manager);
-            harness.MoveTo(from);
+            var steps = Steps(Leg(label));
+            harness.MoveTo(steps[0]);
             harness.Drain();
-            var steps = (int)System.MathF.Ceiling(Vector3.Distance(from, to));
-            var last = from;
-            for (var step = 1; step <= steps; step++)
+            Vector3? first = null;
+            for (var step = 1; step < steps.Count; step++)
             {
-                var next = Vector3.Lerp(from, to, step / (float)steps);
-                harness.MoveTo(next);
-                areas.RecordAcceptedMovement(harness.Client, last, next);
+                harness.MoveTo(steps[step]);
+                areas.RecordAcceptedMovement(harness.Client, steps[step - 1], steps[step]);
                 harness.Drain();
-                last = next;
+                if (first == null && done != null && done())
+                    first = steps[step];
             }
             P.Tick(harness, copy, 250);
+            return first;
         }
     }
 }

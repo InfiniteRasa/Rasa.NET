@@ -31,7 +31,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     ///  - 2 (first): three Atta Soldiers (531098, the member's own hostile scene creatures) guard the two bodies on the Burial
     ///    Chamber's floor; all three killed (counter n/3) complete 2; 1 opens and the bodies become usable.
     ///  - 1: each body (UsableTreasureDispHumCorpse*, arg1) searched once; the second search gives the member's own ten flares with
-    ///    hidden 14's count (one step, so a full bag refuses it as a whole; a mission action: squad copies issue by action,
+    ///    hidden 14's count (14 opens with 1, so another squad member's searches cannot fill it before this member's 1 is open; one step, so a full bag refuses it as a whole; a mission action: squad copies issue by action,
     ///    QUEST-RULES); 14 done completes 1; 3 and Strategic Location #1 open.
     ///  - 3 and 4-13: ten flare spots (the client's item acceptor 23150 UsableItemAccHumDropzoneFlareV01, augmentation 43, use
     ///    argument 1 (usabledata), states 119 ready / 121 placed as the other acceptors (ESTIMATE)), locked to the flares, one
@@ -76,12 +76,14 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
         /// <summary>
         /// Strategic Locations #1-#10 (the flare spots), in their order. #2 at (-70, 82.89, 193) on the way from #1 to #3, not the
         /// first build's (-70, 76.93, 227): that ledge has no client-floor way in (a 59-degree band at (-72.3, 77.13, 220.6), probe
-        /// 2026-11-27).
+        /// 2026-11-27). #10 at (-98, 59.81, 399) on the way from #9 into the Queen's Chamber, not the first build's (-25, 66.81, 383)
+        /// behind the chamber: its leg from #9 passed the Imperial Guard 16.9 m off his point (8.5 m from where he strolls);
+        /// the new spot is 50 m from the Guard, 45 m from Zothgar (audit 2026-11-27).
         /// </summary>
         public static readonly ScenePosition[] SpotsAt =
         {
             new(-62f, 89.93f, 124f), new(-70f, 82.89f, 193f), new(-135f, 75.31f, 256f), new(-216f, 68.81f, 262f), new(-300f, 56.68f, 277f),
-            new(-365f, 49.93f, 297f), new(-398f, 41.68f, 280f), new(-159f, 48.13f, 392f), new(-115f, 56.06f, 403f), new(-25f, 66.81f, 383f)
+            new(-365f, 49.93f, 297f), new(-398f, 41.68f, 280f), new(-159f, 48.13f, 392f), new(-115f, 56.06f, 403f), new(-98f, 59.81f, 399f)
         };
 
         /// <summary>Location #n's objective and texts (missionobjective 1426: #8 is objective 4).</summary>
@@ -118,7 +120,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
             mission.Objective(FindTheCorpses, 12371, 12372, 0, MissionObjectiveState.Incomplete, counterTextId: 12373);
             mission.Objective(GetTheFlares, 12369, 12370, 1, MissionObjectiveState.Inactive);
             mission.Objective(PlaceTheFlares, 12374, 12375, 2, MissionObjectiveState.Inactive, counterTextId: 12401);
-            mission.Objective(BodiesTally, 12369, 12370, 13, MissionObjectiveState.Incomplete, required: false);    // hidden
+            mission.Objective(BodiesTally, 12369, 12370, 13, MissionObjectiveState.Inactive, required: false);      // hidden, opened with 1
             for (var number = 1; number <= Locations; number++)
             {
                 var (objective, name, body) = LocationObjectives[number - 1];
@@ -131,6 +133,10 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
                 mission.Progress(FindTheCorpses, MissionProgressEventKind.ScenarioEvent, guard, (uint)GuardsAt.Length, counter: GuardDown, trigger: guard);
             ThunderheadBugEmV1.Open(mission, FindTheCorpses, 1, GetTheFlares);
             mission.Action(FindTheCorpses, 3, MissionActionKind.StartScenario, scenario: BodiesReady);
+            // Hidden 14 opens with 1, not at the accept: in a squad's copy another member's searches count for every member with
+            // an open objective (GroupCreditService), and 1's ObjectiveState trigger fires only on 14's change; 14 done while 1
+            // still waits (a late accept, a member off the copy) would leave 1 open for good (audit 2026-11-27).
+            ThunderheadBugEmV1.Open(mission, FindTheCorpses, 4, BodiesTally);     // actions 4 (reveal; hidden: no client row) and 5 (activate)
 
             // 1: both bodies searched: the member's own ten flares; 3 and #1 open, #1's spot usable.
             // Hidden 14 counts the two bodies (the client's 1 has no counter text) and gives the flares with the second search

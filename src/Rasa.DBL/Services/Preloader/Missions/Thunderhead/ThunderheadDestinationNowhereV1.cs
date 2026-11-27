@@ -29,7 +29,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     ///  - Level 42; giver and receiver Sharman (800044); bound to the squad's copy.
     ///  - Six sites (the client has six objectives; the log's "eight" is not built), one a teleporter objective: the member's own
     ///    Power Generator (20594, name 245; the client has no goop-canister generator) with a Detonation Device (7334) beside it,
-    ///    as Slam the Door Closed; the device's use blows it, or shoot it down. No teleporter prop stands (deviation). Along the
+    ///    as Slam the Door Closed; the device's use blows it (no shoot-down: not interactable, as 1425's). No teleporter prop stands (deviation). Along the
     ///    colony's west tunnels (Alpha-Charlie), the Burial route (Delta) and the Bane Incursion (Echo, Foxtrot).
     ///  - 1 counts n/6 and gives the reward (the turn-in at Sharman); 2-7 each its own site.
     ///  - Markers: 2-7 name 243 on its generator; 1 an unnamed marker on each generator.

@@ -28,9 +28,12 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     /// Reconstructed (ESTIMATE, confidence 0.3):
     ///  - Level 43; giver and receiver Kundla (800045); bound to the squad's copy.
     ///  - 1: the member's own two Power Generators (20594, name 245) in the Bane Incursion's chunnel, each with a Detonation
-    ///    Device (7334) beside it (as Atta Standstill, 1575): the device's use blows its generator; or shoot it down. Counter n/2.
+    ///    Device (7334) beside it (as Atta Standstill, 1575): the device's use blows its generator. The generator cannot be
+    ///    shot down: not interactable, so the server drops a hit (as Ashen's 1500, the same class; its Destruction only holds
+    ///    the blown state). Counter n/2.
     ///  - 2 opens with 1 done and the scene sends three Thrax Technicians (531103, hostile scene creatures) to the generators
-    ///    at once; all three killed (hidden 3 counts them: the client's 2 has no counter text) complete 2 and give the reward (the turn-in at Kundla). The walkthrough's first set of
+    ///    at once; all three killed (hidden 3 counts them: the client's 2 has no counter text; 3 opens with 2, so another squad
+    ///    member's technicians cannot fill it before this member's 2 is open) complete 2 and give the reward (the turn-in at Kundla). The walkthrough's first set of
     ///    technicians is not built (deviation): one set, the one that counts.
     ///  - Markers: 1 name 243 between the two generators (r15, both inside); 2 the technicians' place.
     /// </summary>
@@ -81,7 +84,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
 
             mission.Objective(DestroyTheGenerators, 17222, 17223, 0, MissionObjectiveState.Incomplete, counterTextId: 17224);
             mission.Objective(KillTheTechnicians, 17225, 17226, 1, MissionObjectiveState.Inactive);
-            mission.Objective(Tally, 17225, 17226, 2, MissionObjectiveState.Incomplete, required: false);       // hidden
+            mission.Objective(Tally, 17225, 17226, 2, MissionObjectiveState.Inactive, required: false);         // hidden, opened with 2
 
             mission.Transition(DestroyTheGenerators);
             for (var generator = 1U; generator <= GeneratorsAt.Length; generator++)
@@ -89,6 +92,10 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
                     counter: Blown, trigger: generator);
             ThunderheadBugEmV1.Open(mission, DestroyTheGenerators, 1, KillTheTechnicians);
             mission.Action(DestroyTheGenerators, 3, MissionActionKind.StartScenario, scenario: TechniciansCome);
+            // The tally opens with 2, not at the accept: in a squad's copy another member's technicians count for every member
+            // with an open objective (GroupCreditService), and 2's ObjectiveState trigger fires only on the tally's change; a
+            // tally done while 2 still waits (a late accept, a member off the copy) would leave 2 open for good (audit 2026-11-27).
+            ThunderheadBugEmV1.Open(mission, DestroyTheGenerators, 4, Tally);     // actions 4 (reveal; hidden: no client row) and 5 (activate)
 
             // 2: hidden 3 counts the three technicians (the client has no counter text for 2); 3 done: 2 and the reward.
             mission.Transition(Tally);
