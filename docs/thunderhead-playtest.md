@@ -516,9 +516,17 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
   (C42 method, floors below y 250 ignored). Install both in the server's navmesh/ with skip-worktree before the test.
 - The pads take whoever stands within 2 m; set down on the far pad you are not sent back until you step off and on again.
   West and East pads land inside a Thrax pool (531739, 531741: retail's station entrances are guarded).
-- Every leg is a declared line of corners (ThunderheadFaultLeverTests.Walks). 17 are proven on the client floor there and
-  back; the 10 West station legs (WestLegsOpen: West entrance to the crate, the crate to the lock, Zlinar to the West
-  conduits, the conduits back to pad 931, pad 931 to the secure room and the Atta pools) are not yet: walk them with care.
+- Every leg is a declared line of corners (ThunderheadFaultLeverTests.Walks). 24 are proven on the client floor there and
+  back (F1, 2026-11-27: Zlinar to West conduit 1, conduit 1 to conduit 2, conduit 2 to pad 931, pad 931 to Atta pools
+  531729 and 531728, the secure room to 531731, 531731 to 531727). The West routes: out of the entrance room (319.6) by
+  its west stair along z 232 down to the landing (315.1) and the diagonal flight to the 311.6 floor; north along x -331,
+  east under the walkway along z 283 to (-296, 311.6, 280), up the stair west along z 280 onto the walkway (x -310) and
+  north on it; on the 335.6 deck keep its west edge (x -305, z 241-264), not the machine pit's ramps (x -303..-268,
+  z 244-260). Zlinar's deck to the 351 floor: the walkway south to the stair at z 276 (down east to (-184, 351.5, 276)).
+  The Atta pool legs end on the floor at the pool's point (531727's point is 8.8 m under the ground, the others over
+  it). Open (WestLegsOpen): the West entrance to the crate, the crate to the Whiskey Lock, pad 931 to the secure room;
+  all three cross the stair band at z 299-302 (x -205..-190) between the crate's floor (351.6) and the 359 walkways
+  (risers over the 1.1 m step, rails): walk them with care, the real-client pass gives their corners.
 - Squads: each member's kills and uses count for every member with the mission; 1765's and 1766's tallies are open from the
   accept (no gate), a late or off-copy member finishes with their own Atta / Bane (tests). Zlinar's key drops for each member
   whose 6 is open; a late member waits for his 300 s respawn.
