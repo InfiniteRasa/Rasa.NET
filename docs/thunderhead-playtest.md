@@ -412,6 +412,53 @@ copied to (-376, -17.33, 309)); Lt. Brown 800042 (name 9601, Harris' look, frien
 - The station is hostile: the walks pass upstream's Thrax pools (as set 6, D65). The poison stands in the infirmary's Thrax
   ground (531751), the receptor in the tunnel's (531749) and Room 04's (800041).
 
+### Set 8: Rivasa Atta Colony, the Black Cat officers (1424-1427)
+
+Set 8 (branch thunderhead_set8, migration 20271115000800_Thunderhead_rivasa_colony, not deployed). All four in the squad's
+copy of Rivasa Atta Colony (2112, through Ligo Thunderhead's door, map link 91 at (-955, 390, 111.8); arrival (36.8, 152.1,
+-453.9)), each taken and turned in at its officer in the arrival room. No requirements (TaRapedia). New rows: the officers
+Colonel Pfund 800043 (31, 152.5, -461), Major Sharman 800044 (31, 154.43, -444), Lt. Colonel Kundla 800045 (41, 152.5, -461),
+Captain Westhead 800046 (41, 154.43, -444) (friendly, level 44, server-only packages); the Atta Imperial Guard 800047 (copy
+of 520002) in pool 800048 (-48, 67.05, 402) and General Zothgar 800049 (Thrax boss class 10504, level 44, 4900 hp) in pool
+800050 (-56, 66.93, 416), both in the Queen's Chamber, 300 s. Next free id 800051. All places ESTIMATE (probed on the navmesh
+and the client floor 2026-11-16).
+
+- [ ] 1424 Operation Sledgehammer: Pfund, level 44. 1 walk into the Queen's Chamber (marker 123 "Queen Chamber", r25 at
+  (-62.6, 64.6, 395.2)); 2 kill the Atta Imperial Guard, 3 kill General Zothgar (any order; markers on each). Turn-in at
+  Pfund: 190000 XP, 10750 credits, one of 12137, 12129, 12087, 14534. Look: the Guard's and Zothgar's names and levels.
+- [ ] 1425 Slam the Door Closed: Kundla, level 43. 1 the two Power Generators (name 245) in the Bane Incursion's chunnel
+  ((-191, 105.61, 113), (-192, 105.61, 135); marker 243 between them): use the Detonation Device beside each ((-188, 105.61,
+  110), (-188, 105.61, 139)) or shoot it down; 2 then three Thrax Technicians come at (-187, 105.8, 103): kill all three.
+  Turn-in at Kundla: 180000 XP, 10250 credits, one of 12119, 47916, 49172, 11983. Look: the generators blow, the
+  technicians come and attack.
+- [ ] 1426 Anthill Exterminator: Westhead, level 43. 2 in the Burial Chamber (marker at (81, 29.18, -38), r20) kill the
+  three Atta Soldiers by the two bodies (counter Guards Killed); 1 then search both bodies ((81, 29.18, -8), (81, 29.18,
+  -69)): ten Rivasa Poisoned Flares; 3 and 4-13 place a flare at each Strategic Location #1-#10 in order (each spot usable
+  only after the one before; marker on each): #1 (-62, 89.93, 124), #2 (-70, 82.89, 193), #3 (-135, 75.31, 256), #4 (-216,
+  68.81, 262), #5 (-300, 56.68, 277), #6 (-365, 49.93, 297), #7 (-398, 41.68, 280, Food Storage), #8 (-159, 48.13, 392), #9
+  (-115, 56.06, 403), #10 (-25, 66.81, 383, by the Queen's Chamber). Turn-in at Westhead: 190000 XP, 10750 credits, one of
+  12117, 47916, 45763, 12027. Look: the flare spot's look before and after (states 119/121 ESTIMATE, D80).
+- [ ] 1427 Destination Nowhere: Sharman, level 42. 2-7 Teleporter Alpha-Foxtrot: at each site a Power Generator with a
+  Detonation Device beside it (marker 243 on each): Alpha (14, 136.68, -240), Bravo (-49, 121.43, -177), Charlie (-105,
+  120.43, -215), Delta (8, 65.93, -52), Echo (-204, 69.06, 179), Foxtrot (-168, 105.06, 122); 1 counts n/6. Turn-in at
+  Sharman: 190000 XP, 10750 credits, one of 36937, 21100, 36638, 30935.
+
+### Play sheet, set 8
+
+- Into the colony: through map link 91 on Ligo Thunderhead; the officers stand 8-12 m from the arrival, on the room's floor
+  and its north step. The way down to the deep colony crosses the navmesh seam (day-one D76) by the declared corners
+  (-83.6, 118.9, 9.6) -> (-59.6, 102.9, 56.4) -> (-58.4, 98.5, 60.8) -> (-50, 92.5, 70.8); creatures do not follow across it.
+- Every leg is a declared line of corners on the client floor (ThunderheadRivasaTests.Walks, there and back); see the
+  triage's set 8 notes for the legs that needed hand corners.
+- The colony is hostile all through (upstream's Atta and Bane pools, D81): 1425's generator 1 and device 1 stand 3.7 and
+  4.5 m inside the Bane Incursion's pool 531789 (generator 2, device 2 and the technicians at its edge); 1427's devices
+  Alpha, Charlie, Delta, Echo, Foxtrot 15.5, 12.5, 3.1, 13.5, 8.3 m inside pools 531788, 531786, 531790, 531787, 531789,
+  Bravo 20.5 m outside 531786; the Imperial Guard 3.9 m inside the Queen's Chamber pool 531769. The way out of the arrival
+  room passes pool 531773 (Atta Soldiers, (37, 161.7, -396.8), r13.6).
+- Cover (day-one D77): the cover file's terrain lies over the floor on some routes (weapon damage there drops to 10 %): watch
+  fights at the arrival side (x 0..25, z -350..-300; x -100..-75, z -125..-100), the west passage from the Queen's Chamber
+  (x -225..-200, z 325..400), the Burial route (x -50..0, z -75..-50) and Food Storage's west (x -500..-425, z 200..375).
+
 ## Deviations (client/server limits)
 
 - 1560: Captain Jacobs stands on the base's ground floor (700, 339.27, -475), not at TaRapedia's spot on the catwalk deck
@@ -516,6 +563,17 @@ copied to (-376, -17.33, 309)); Lt. Brown 800042 (name 9601, Harris' look, frien
   player only: Brown cannot follow through the facility's door (D56); he dies at Lacey as the client's text says.
 - 1411-1414: all places ESTIMATE (no source gives them; TaRapedia's Kill Switch places {135, 308}, {-185, 353} and the
   client map's labels used).
+- 1424-1427 (set 8): no source gives a place; all ESTIMATE. The officers stand in the arrival room, not on its raised
+  terraces (a knee-high edge the client floor refuses).
+- 1424: Pfund's Black Cat escort ("take some of my girls with you") is not built: the player goes alone. Zothgar is a Thrax
+  boss row (Mitecht's class); the client gives "Bane General" no class of its own.
+- 1425: TaRapedia's first set of technicians (it does not count) is not built: one set of three, the one that counts. The
+  doors the generators power are not shown.
+- 1426: the flares come with the second body (both searched: ten), not five a body (a squad copy issues items by the
+  mission's action, QUEST-RULES). The flare spot is the client's dropzone flare acceptor 23150; its states 119/121 are the
+  acceptors' (ESTIMATE). Objective 2's client name "Find Moritz & Jarlen's Corpses" counts the guards (its counter text).
+- 1427: six sites (the client's six objectives), not the log's "eight"; each a Power Generator with a Detonation Device (the
+  client has no goop-canister class); no teleporter prop stands.
 
 ## Set 7 follow-up (migration `20271115000750_Thunderhead_set7_follow_up`)
 

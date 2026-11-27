@@ -52,7 +52,11 @@ namespace Rasa.Test.Missions.Plateau
             [26423] = 1,
             // Thunderhead set 2, 1225's female Brann corpse: usabledata.lookup[24886] = (None, None, None, None, None) (1.16.5.0,
             // read 2026-11-15 with pyo24), so 1 (client/augmentations/usable.py, Usable.__init__).
-            [24886] = 1
+            [24886] = 1,
+            // Thunderhead set 8: 1426's female commando body UsableTreasureDispHumCorpseFemaleV01: usabledata.lookup[24991] = (None,
+            // None, None, None, None), so 1; its flare spots UsableItemAccHumDropzoneFlareV01: lookup[23150] = (1, None, ...) (1.16.5.0,
+            // read 2026-11-16 with pyo24).
+            [24991] = 1, [23150] = 1
         };
 
         [TestMethod]

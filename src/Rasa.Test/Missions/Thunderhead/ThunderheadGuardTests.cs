@@ -393,11 +393,12 @@ namespace Rasa.Test.Missions.Thunderhead
             var places = Friends.Select(id => ($"pool {id}", At(id), F.Walkable, F.MaxOver))
                 .Concat(Objects().Select(item => (item.Label, item.At, F.NotVertical, F.MaxOver)))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == ThunderheadMissionDataV1.Revision && entry.MissionId != 1566).AsEnumerable()
-                    .Where(entry => !ThunderheadMissionTests.InQuasso(entry.MissionId, entry.IndicatorId))
+                    .Where(entry => !ThunderheadMissionTests.InQuasso(entry.MissionId, entry.IndicatorId) && !ThunderheadMissionTests.InRivasa(entry.MissionId))
                     .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
                 .ToList();
-            // Set 6's nine markers in Quasso Station (2105) are ThunderheadQuassoTests', set 7's twenty ThunderheadQuassoChainTests'.
-            Assert.HasCount(Friends.Length + Objects().Count() + ThunderheadMissionTests.Indicators - 1 - 9 - 20, places);
+            // Set 6's nine markers in Quasso Station (2105) are ThunderheadQuassoTests', set 7's twenty ThunderheadQuassoChainTests',
+            // set 8's in Rivasa Atta Colony (2112) ThunderheadRivasaTests'.
+            Assert.HasCount(Friends.Length + Objects().Count() + ThunderheadMissionTests.Indicators - 1 - 9 - 20 - ThunderheadMissionTests.RivasaIndicators, places);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = WithControlPoints(harness, MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1), meshes, Map);
             var (floors, ceilings) = F.Surfaces(geometry, places.Select(place => (place.Item2, place.Item3)).ToList());
