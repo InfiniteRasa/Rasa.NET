@@ -44,7 +44,8 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     ///    stays in the control room. A member who reaches the control room some other way still completes 2 (the follow is the
     ///    scene's, not a condition).
     ///  - 3 opens with 2: the member's own Eloh Reliquary in the North station's Atta cave gives the Eloh Bomb; the member's own
-    ///    Power Conduit Explosive (7334, locked until the bomb is held) on the main generator's south-west side takes it and blows
+    ///    Power Conduit Explosive (7334, locked until the bomb is held) on the main generator's south-west side takes it (at its
+    ///    own use, not with 3's completion: in a squad's copy a mate's explosive completes 3 for a member who holds no bomb) and blows
     ///    the generator (20594, name 240). 3 done: the reward.
     ///  - Markers: 1 the north end cap; 2 Danners inside the North station and the control room; 3 the reliquary and the
     ///    explosive.
@@ -79,7 +80,10 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
         public static readonly ScenePosition ReliquaryAt = new(66f, 336.6f, 465f);
         public static readonly ScenePosition ExplosiveAt = new(-69f, 345.54f, 446f);
         public static readonly ScenePosition GeneratorAt = new(-73f, 346.4f, 446f);
-        public const double ControlRadius = 8, ControlHalfHeight = 4, DannersRadius = 4, DannersHalfHeight = 4;
+        /// <summary>The "met Danners" area, r6 round him: the North pad (8 m south) sits in a dead-end corridor (walkable x 44-50, props
+        /// x 42-44 and 50-52) and every way out runs north past him; r6 covers the corridor's whole width and leaves the pad's
+        /// arrival outside (an arrival inside is no entry). r4 held the walkable lanes with about 0.5 m to spare (audit 2026-11-27).</summary>
+        public const double ControlRadius = 8, ControlHalfHeight = 4, DannersRadius = 6, DannersHalfHeight = 4;
         public const double WaveMarkerRadius = 8, NpcMarkerRadius = 6, ObjectMarkerRadius = 4;
 
         public const uint Experience = 300000;
@@ -134,10 +138,10 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
             mission.Action(GuardDanners, 3, MissionActionKind.StartScenario, scenario: DannersStays);
 
             mission.Transition(Interrupt);
+            // The explosive's own sequence takes the bomb (Scene), not 3's completion: in a squad's copy the explosive's event
+            // also completes a mate's open 3, and a take here would fail for a mate without a bomb and hold back the mate's credits.
             mission.Progress(Interrupt, MissionProgressEventKind.ScenarioEvent, 1, null, counter: Blown);
-            mission.Action(Interrupt, 1, MissionActionKind.ConsumeMissionItem,
-                itemIntent: new ConsumeMissionItemIntent("generator-takes-the-bomb", MissionId, BombKey, 1, MissionItemScope.AssignmentIssued));
-            mission.Action(Interrupt, 2, MissionActionKind.GrantReward, reward: 1);
+            mission.Action(Interrupt, 1, MissionActionKind.GrantReward, reward: 1);
 
             var wave = Wave[1].At;
             mission.Indicator(KeepClear, 1, wave.X, wave.Y, wave.Z, WaveMarkerRadius, FaultLever);
@@ -241,6 +245,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
                     new SetInteractionIntent($"{ExplosiveRole}-closed", ExplosiveRole, false),
                     new TransitionObjectStateIntent($"{GeneratorRole}-blown", GeneratorRole, W.DestroyedState)
                 },
+                Character = { new ConsumeMissionItemIntent("generator-takes-the-bomb", MissionId, BombKey, 1, MissionItemScope.AssignmentIssued) },
                 Signals = { new SceneMissionSignal(MissionId, Blown, 1) }
             };
             return scene;

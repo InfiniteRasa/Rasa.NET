@@ -494,7 +494,7 @@ namespace Rasa.Test.Missions.Thunderhead
 
         /// <summary>
         /// The set's places in the copy, each within 0.5 m of the navmesh and the client's floor (the client .map's meshes; the
-        /// navmesh the local rebake, ThunderheadReadinessZone): the pads, Danners' two places, Zlinar, the four Bane, the crate,
+        /// navmesh the local rebake, ThunderheadReadinessZone): the pads, Danners' two places, Zlinar, the four Bane, 1765's secure room, the crate,
         /// the lock, the consoles, the explosives and conduits, the reliquary, the generator. Danners and each usable object seen
         /// by the client's sight rule from every standable spot 2 and 4 m round it (at least three standable).
         /// </summary>
@@ -566,6 +566,75 @@ namespace Rasa.Test.Missions.Thunderhead
                 Assert.IsTrue(ends.Any(end => Vector3.Distance(end, at) < 3f), $"{label}: a walk reaches it");
         }
 
+        /// <summary>
+        /// 1766's "met Danners" area (hidden 4, D97; audit 2026-11-27): the North pad sits in a dead-end corridor (probe
+        /// 2026-11-27: walkable x 44-50, props at x 42-44 and 50-52) and every way out runs north past Danners. The area (r6 round
+        /// him) leaves the pad's arrival outside: the arrival through pad 934 does not meet him. Each way out of the corridor (the
+        /// declared leg and the corridor's west and east lanes, on the client's floor) walked in steps of 1 m meets him.
+        /// </summary>
+        [TestMethod]
+        public void EveryWayOutOfTheNorthPadMeetsDanners()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            AtLevel(harness, 47);
+            ThunderheadSubstationTests.SeedCompleted(harness, Wrench.MissionId);
+            var copy = IntoFaultLever(harness);
+            LoadPads(harness, copy);
+            var dataDir = F.ClientData();
+            using var meshes = new Rasa.ClientData.MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = Rasa.ClientData.MapGeometry.Load(System.IO.Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, N.FaultLever)), meshes, 1);
+            var danners = new Vector2((float)Proof.DannersNorthAt.X, (float)Proof.DannersNorthAt.Z);
+            var pad = At(N.PadAt(N.NorthPad));
+            Assert.IsGreaterThan((float)Proof.DannersRadius + 1.5f, Vector2.Distance(new Vector2(pad.X, pad.Z), danners), "the pad's arrival (within 1.5 m of the pad) outside the area");
+
+            var legs = new[]
+            {
+                ("declared", Walks.Single(walk => walk.Label == "the north pad to Danners north").Corners.Concat(Walks.Single(walk => walk.Label == "Danners north to the control room").Corners.Skip(1)).ToArray()),
+                ("west lane", new Vector3[] { pad, new(48f, 345.61f, 342f), new(48f, 345.61f, 361f), new(30f, 345.61f, 372f) }),
+                ("east lane", new Vector3[] { pad, new(49f, 345.61f, 342f), new(49f, 345.61f, 361f), new(60f, 345.61f, 372f) }),
+            };
+            var first = true;
+            foreach (var (label, corners) in legs)
+            {
+                Assert.IsNull(AshenFixBTests.ClientFloorLine(geometry, corners.ToList(), corners[^1], null, HalfWidth), $"{label}: on the client's floor");
+                if (!first)
+                {
+                    Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Proof.MissionId));
+                    harness.Drain();
+                    P.Tick(harness, copy, 250);
+                }
+                TakeByRadio(harness, Proof.MissionId);
+                P.Tick(harness, copy, 250);
+                for (var index = 0; index < Proof.Wave.Length; index++)
+                    P.Kill(harness, copy, P.SceneCreature(harness, copy, Proof.MissionId, Proof.BaneRole(index)));
+                P.Tick(harness, copy, 250);
+                Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Proof.MissionId, Proof.MetDanners), $"{label}: 4 open");
+                if (first)
+                {
+                    Teleport(harness, copy, copy.Teleporters[N.ArrivalNorthPad]);
+                    P.Tick(harness, copy, 250);
+                    Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Proof.MissionId, Proof.MetDanners), "the pad's arrival does not meet him");
+                }
+                first = false;
+                var areas = new MissionAreaService(() => harness.Manager);
+                var steps = R.Steps(corners);
+                harness.MoveTo(steps[0]);
+                harness.Drain();
+                Vector3? met = null;
+                for (var step = 1; step < steps.Count && met == null; step++)
+                {
+                    harness.MoveTo(steps[step]);
+                    areas.RecordAcceptedMovement(harness.Client, steps[step - 1], steps[step]);
+                    harness.Drain();
+                    if (Objective(harness, Proof.MissionId, Proof.MetDanners) == MissionObjectiveState.Completed)
+                        met = steps[step];
+                }
+                Assert.IsNotNull(met, $"{label}: meets Danners");
+                Assert.IsLessThan((float)Proof.DannersRadius + 0.01f, Vector2.Distance(new Vector2(met.Value.X, met.Value.Z), danners), $"{label}: met inside his area");
+            }
+        }
+
         /// <summary>The set's places; Seen: Danners or a usable object, checked from round it.</summary>
         internal static IEnumerable<(string Label, Vector3 At, bool Seen)> Places()
         {
@@ -576,6 +645,7 @@ namespace Rasa.Test.Missions.Thunderhead
             yield return ("Zlinar", At(N.ZlinarAt), false);
             for (var index = 0; index < Proof.Wave.Length; index++)
                 yield return ($"1766 Bane {index + 1}", At(Proof.Wave[index].At), false);
+            yield return ("1765 secure room", At(Elim.RoomAt), false);
             yield return ("1764 crate", At(Wrench.CrateAt), true);
             yield return ("1764 Whiskey Lock", At(Wrench.LockAt), true);
             yield return ("1764 console A", At(Wrench.ConsoleAAt), true);

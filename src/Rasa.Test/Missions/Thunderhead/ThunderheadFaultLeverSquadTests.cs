@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -201,6 +202,119 @@ namespace Rasa.Test.Missions.Thunderhead
             }
             Assert.AreEqual((int)Elim.Kills, killed, "the mate's ten");
             Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete), (mate.Of(Elim.MissionId, Elim.KillTheAtta), mate.Of(Elim.MissionId, Elim.FindTheRoom)), "the mate's own ten: 1 done, 2 open");
+        }
+
+        /// <summary>
+        /// Wrench in the Gears, both at 3 and only the player with the Whiskey Key (audit 2026-11-27): the player's lock is a scene
+        /// event, so in a squad's copy it counts for the mate's open 3 too. The key goes at the lock's own use (its sequence), not
+        /// with 3's completion: the mate's 3 done with nothing to take, no credit of the mate left pending, and the mate's next kill
+        /// (1765) counts at once. With the take on 3's completion the mate's credit failed ("item cost not present"), was retried
+        /// every second and held back each later credit of the mate.
+        /// </summary>
+        [TestMethod]
+        public void WrenchInTheGearsThePlayersLockCountsForAMateWithoutTheKey()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var thunderhead = ThunderheadSubstationTests.EnterThunderhead(harness, FL.At((651.1, 339.13, -493.6)) + new Vector3(0, 0, 2));
+            FL.AtLevel(harness, 47);
+            var darren = P.Giver(thunderhead, Wrench.Darren);
+            Accept(harness, darren, Wrench.MissionId);
+            var copy = FL.IntoFaultLever(harness);
+            FL.TakeByRadio(harness, Elim.MissionId);
+            using var mate = new Mate(harness, copy, FL.At(N.ArrivalAt));
+            Ready(harness, mate);
+            mate.OffTheCopy();
+            MateAtDarren(harness, mate, darren);
+            mate.BackInTheCopy(FL.At(N.ArrivalAt));
+            TakeByRadio(harness, mate, copy, Elim.MissionId);
+
+            FL.Walk(harness, copy, "the west pad to the West entrance");
+            mate.WalkAlong(copy, R.Steps(Leg("the west pad to the West entrance")));
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Incomplete, 0U),
+                (Objective(harness, Wrench.MissionId, Wrench.ControlRoom), mate.Of(Wrench.MissionId, Wrench.ControlRoom), mate.Held(Wrench.WhiskeyTemplate)),
+                "both at 3, the mate without a key");
+            foreach (var role in new[] { Wrench.CrateRole, Wrench.LockRole })
+            {
+                P.Use(harness, copy, P.SceneObject(harness, copy, Wrench.MissionId, role), Wrench.UseArgument);
+                P.Tick(harness, copy, 250);
+                mate.Settle(copy);
+            }
+            Assert.AreEqual((MissionObjectiveState.Completed, 0U), (Objective(harness, Wrench.MissionId, Wrench.ControlRoom), WildernessRanjaGorgeTests.Held(harness, Wrench.WhiskeyTemplate)),
+                "the player's lock: the player's 3 done, the key taken");
+            MateKillsAnAtta(harness, copy, mate);
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete, 1U, 0),
+                (mate.Of(Wrench.MissionId, Wrench.ControlRoom), mate.Of(Wrench.MissionId, Wrench.MonitoringA), Tally(mate, Elim.MissionId, Elim.Tally), Pending(harness, mate)),
+                "the mate's 3 done by the player's lock (nothing taken), 4 open; the mate's kill counted, nothing pending");
+        }
+
+        /// <summary>
+        /// Proof of Assurance, both at 3 and only the player with the Eloh Bomb (audit 2026-11-27): the player's explosive counts
+        /// for the mate's open 3; the bomb goes at the explosive's own use: the mate's 3 done with nothing to take (to be radioed
+        /// in), nothing pending, the mate's next kill (1765) counted at once.
+        /// </summary>
+        [TestMethod]
+        public void ProofOfAssuranceThePlayersExplosiveCountsForAMateWithoutTheBomb()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            FL.AtLevel(harness, 47);
+            ThunderheadSubstationTests.SeedCompleted(harness, Wrench.MissionId);
+            var copy = FL.IntoFaultLever(harness);
+            // Both arrival calls come at once (1765, 1766): the second is taken from the same offer.
+            FL.TakeByRadio(harness, Elim.MissionId);
+            Assert.IsTrue(harness.Manager.TryAcceptRadioMission(harness.Client, Proof.MissionId), "1766 taken by radio");
+            harness.Drain();
+            using var mate = new Mate(harness, copy, FL.At(N.ArrivalAt));
+            Ready(harness, mate, Wrench.MissionId);
+            TakeByRadio(harness, mate, copy, Elim.MissionId);
+            Assert.IsTrue(harness.Manager.TryAcceptRadioMission(mate.Client, Proof.MissionId), "the mate takes 1766 by radio");
+            harness.Drain();
+            mate.Settle(copy);
+            KillThePlayersBane(harness, copy, mate);
+
+            FL.Walk(harness, copy, "the north pad to Danners north");
+            FL.Walk(harness, copy, "Danners north to the control room");
+            mate.WalkAlong(copy, R.Steps(Leg("the north pad to Danners north")));
+            mate.WalkAlong(copy, R.Steps(Leg("Danners north to the control room")));
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Incomplete, 0U),
+                (Objective(harness, Proof.MissionId, Proof.Interrupt), mate.Of(Proof.MissionId, Proof.Interrupt), mate.Held(Proof.BombTemplate)),
+                "both at 3, the mate without a bomb");
+            foreach (var role in new[] { Proof.ReliquaryRole, Proof.ExplosiveRole })
+            {
+                P.Use(harness, copy, P.SceneObject(harness, copy, Proof.MissionId, role), Proof.UseArgument);
+                P.Tick(harness, copy, 250);
+                mate.Settle(copy);
+            }
+            Assert.AreEqual((MissionObjectiveState.Completed, 0U), (Objective(harness, Proof.MissionId, Proof.Interrupt), WildernessRanjaGorgeTests.Held(harness, Proof.BombTemplate)),
+                "the player's explosive: the player's 3 done, the bomb taken");
+            MateKillsAnAtta(harness, copy, mate);
+            Assert.AreEqual((MissionObjectiveState.Completed, true, 1U, 0),
+                (mate.Of(Proof.MissionId, Proof.Interrupt), mate.Client.Player.Missions[Proof.MissionId].Completeable, Tally(mate, Elim.MissionId, Elim.Tally), Pending(harness, mate)),
+                "the mate's 3 done by the player's explosive (nothing taken), to be radioed in; the mate's kill counted, nothing pending");
+        }
+
+        /// <summary>The mate kills one Atta of 1765's first pool (spawned if none stands).</summary>
+        private static void MateKillsAnAtta(WildernessRuntimeTestHarness harness, MapChannel copy, Mate mate)
+        {
+            var pool = Elim.AttaPools[0];
+            var kinds = new[] { Elim.AttaSoldier, Elim.AttaHarvester, Elim.AttaGrub };
+            Creature Alive() => P.Here(copy).FirstOrDefault(creature => creature.SpawnPool?.DbId == pool && kinds.Contains(creature.DbId) && creature.State != CharacterState.Dead);
+            if (Alive() == null)
+            {
+                var row = harness.World.SpawnPoolEntries.Single(candidate => candidate.Id == pool);
+                QT.SpawnNear(harness, copy, pool, (row.PosX, row.PosY, row.PosZ));
+            }
+            mate.Kill(copy, Alive());
+        }
+
+        private static uint Tally(Mate mate, uint mission, uint objective) =>
+            mate.Client.Player.Missions[mission].Objectives[objective].Counters.GetValueOrDefault(0U);
+
+        /// <summary>The mate's credit deliveries still pending (GroupCreditService.Deliver retries them).</summary>
+        private static int Pending(WildernessRuntimeTestHarness harness, Mate mate)
+        {
+            using var unit = harness.CreateChar();
+            return unit.CharacterMissions.Runtime.Deliveries(mate.Client.Player.Id).Count;
         }
 
         private static void KillThePlayersBane(WildernessRuntimeTestHarness harness, MapChannel copy, Mate mate)

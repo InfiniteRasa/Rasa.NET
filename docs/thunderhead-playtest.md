@@ -504,11 +504,12 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
   ten Atta (Soldier, Harvester, Grub; markers on the West pools 531729, 531728, 531731); 2 walk into the West station's
   secure room (r5 at (-278, 351, 372)). Radio: 150000 XP, 10000 credits, one of 26809, 26810, 26864, 26931.
 - [ ] 1766 Proof of Assurance: offered by radio after 1764 (and on arrival), turned in by radio. Danners (unhurt) by the
-  cross (-3, 325.61, 150); 1 kill the four Bane at the north cap (Thrax Soldiers and Grenadiers); Danners goes to the North
-  station (46, 345.61, 348); 2 take pad 934, step up to Danners (r4: he follows you), walk into the Lever Control Room (r8
-  at (-10, 353.6, 480)): he stays; 3 the Eloh Reliquary in the north Atta cave (66, 336.6, 465) gives the Eloh Bomb, the
-  Power Conduit Explosive at (-69, 345.54, 446) takes it and blows the main generator. Radio: 300000 XP, 12500 credits, one
-  of 48061, 48161, 50532, 50563. Look: Danners following through the hall, the reliquary's open state.
+  cross (-3, 325.61, 150); 1 kill the four Bane at the north cap (Thrax Soldiers and Grenadiers); Danners goes to the
+  North station (46, 345.61, 348); 2 take pad 934, walk north from the pad past Danners (r6, the corridor's whole width:
+  he follows you), walk into the Lever Control Room (r8 at (-10, 353.6, 480)): he stays; 3 the Eloh Reliquary in the
+  north Atta cave (66, 336.6, 465) gives the Eloh Bomb, the Power Conduit Explosive at (-69, 345.54, 446) takes it and
+  blows the main generator. Radio: 300000 XP, 12500 credits, one of 48061, 48161, 50532, 50563. Look: Danners following
+  through the hall, the reliquary's open state.
 
 ### Play sheet, set 9
 
@@ -530,6 +531,20 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
 - Squads: each member's kills and uses count for every member with the mission; 1765's and 1766's tallies are open from the
   accept (no gate), a late or off-copy member finishes with their own Atta / Bane (tests). Zlinar's key drops for each member
   whose 6 is open; a late member waits for his 300 s respawn.
+- Squad items: each member has his own crate, lock, reliquary and explosive. The Whiskey Lock takes the Whiskey Key and
+  1766's explosive takes the Eloh Bomb at the member's own use (the object's sequence), not with the objective's completion.
+  A mate's use completes your open 1764 3 / 1766 3 even if you hold no key or bomb, and nothing is taken from you; a key or
+  bomb you already hold stays in the bag until the mission ends (it goes with the mission). Check in a squad: both at 3, one
+  uses the lock (or the explosive): the other's 3 is done and the other's next kill still counts.
+- 1764's Yankee Key: the turn-in takes it (the key goes with the mission). It is Zlinar's loot, the character's own item, and
+  the bag lets you destroy it. Destroyed after 6, the radio turn-in fails until you abandon and take 1764
+  again (6 opens again, Zlinar drops a new key). Do not destroy it.
+- Clearance breaks (D98, accepted): Zlinar (-177, 359.59, 340) stands inside upstream Thrax pool 531734's circle (r30; boss
+  clearance 35 m broken: he fights with that pool's guards, retail's facility, ESTIMATE). Every route between the set's
+  places runs through upstream's facility pools (walks 30 m rule broken): 1764 through 531729, 531732, 531734, 531736,
+  531739, 531741, 531742, 531746; 1765 through 531732, 531734, 531736, 531739, 531742 and Zlinar's 800053; 1766 through
+  531730, 531733. The West and East pads land inside 531739 and 531741. Reason: the Fault Lever is a Bane facility, its
+  floors are the upstream pools' rooms (as D81 Rivasa, D65 Quasso).
 - Full bag: the crate (Whiskey Key) and the reliquary (Eloh Bomb) refuse as a whole (still closed and usable); free a slot
   and use again. Zlinar's key is the character's (kept at an abandon; held, 6 completes when it opens on the retake).
 

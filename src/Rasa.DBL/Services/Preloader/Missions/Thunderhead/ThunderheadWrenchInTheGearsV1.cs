@@ -40,7 +40,8 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     ///    to the squad's copy. The stations are reached by the pads of ThunderheadFaultLeverNpcsV1.
     ///  - 2 the member inside the West station's entrance (AreaEntered); 2's counter text (the key's name) is left out.
     ///  - 3 the member's own Bane crate (7904) on the lower ring gives the Whiskey Key (each member his own); the Whiskey Lock
-    ///    (console 7468, name 280, locked until the key is held) at the control room's door takes it.
+    ///    (console 7468, name 280, locked until the key is held) at the control room's door takes it (the lock's own use takes
+    ///    it, not 3's completion: in a squad's copy a mate's lock completes 3 for a member who holds no key).
     ///  - 4 the "Whiskey" Fault Hammer Console (7468, name 57) in monitoring center A on the upper ring.
     ///  - 6 Zlinar (800052, pool 800053, the upper ring) drops the Yankee Key (100 % while 6 is open; each member his own; held,
     ///    it completes 6 when 6 opens).
@@ -136,12 +137,11 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
             mission.EnterArea(EnterWest, WestArea);
             ThunderheadBugEmV1.Open(mission, EnterWest, 1, ControlRoom);
 
-            // 3: the crate's key in the lock.
+            // 3: the crate's key in the lock. The lock's own sequence takes the key (Scene): in a squad's copy the lock's event
+            // also completes a mate's open 3, and a take here would fail for a mate without a key and hold back the mate's credits.
             mission.Transition(ControlRoom);
             mission.Progress(ControlRoom, MissionProgressEventKind.ScenarioEvent, 1, null, counter: LockOpened);
-            mission.Action(ControlRoom, 1, MissionActionKind.ConsumeMissionItem,
-                itemIntent: new ConsumeMissionItemIntent("lock-takes-the-whiskey-key", MissionId, WhiskeyKey, 1, MissionItemScope.AssignmentIssued));
-            ThunderheadBugEmV1.Open(mission, ControlRoom, 2, MonitoringA);
+            ThunderheadBugEmV1.Open(mission, ControlRoom, 1, MonitoringA);
 
             mission.Transition(MonitoringA);
             mission.Progress(MonitoringA, MissionProgressEventKind.ScenarioEvent, 1, null, counter: ConsoleAUsed);
@@ -242,7 +242,10 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
             Add(LockRole, new SceneActorDefinition(LockRole, SceneActorKind.Object, ConsoleClass, LockAt,
                 InitialObjectState: OffState, NameOverrideId: WhiskeyLockName,
                 UseAction: new SceneObjectAction(MissionId, ControlRoom, LockSequence, UseArgument), KeyItemTemplateId: WhiskeyTemplate));
+            // The member's own key goes at the member's own use (as PoolsOperationOverlordV1's slots), not with 3's completion.
             scene.Sequences[LockSequence] = Used(LockRole, LockOpened);
+            scene.Sequences[LockSequence].Character.Add(
+                new ConsumeMissionItemIntent($"{LockRole}-takes-the-whiskey-key", MissionId, WhiskeyKey, 1, MissionItemScope.AssignmentIssued));
             Add(ConsoleARole, new SceneActorDefinition(ConsoleARole, SceneActorKind.Object, ConsoleClass, ConsoleAAt,
                 InitialObjectState: OffState, NameOverrideId: WhiskeyConsoleName,
                 UseAction: new SceneObjectAction(MissionId, MonitoringA, ConsoleASequence, UseArgument)));
