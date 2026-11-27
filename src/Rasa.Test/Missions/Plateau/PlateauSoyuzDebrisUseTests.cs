@@ -56,7 +56,10 @@ namespace Rasa.Test.Missions.Plateau
             // Thunderhead set 8: 1426's female commando body UsableTreasureDispHumCorpseFemaleV01: usabledata.lookup[24991] = (None,
             // None, None, None, None), so 1; its flare spots UsableItemAccHumDropzoneFlareV01: lookup[23150] = (1, None, ...) (1.16.5.0,
             // read 2026-11-16 with pyo24).
-            [24991] = 1, [23150] = 1
+            [24991] = 1, [23150] = 1,
+            // Thunderhead set 9: the Eloh Reliquary UsableTreasureDispElohReliquaryV01: lookup[10308] = (None, None, None, None,
+            // None), so 1 (1.16.5.0, read 2026-11-27 with pyo24).
+            [10308] = 1
         };
 
         [TestMethod]

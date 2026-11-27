@@ -479,6 +479,52 @@ and the client floor 2026-11-16).
   fights at the arrival side (x 0..25, z -350..-300; x -100..-75, z -125..-100), the west passage from the Queen's Chamber
   (x -225..-200, z 325..400), the Burial route (x -50..0, z -75..-50) and Food Storage's west (x -500..-425, z 200..375).
 
+### Set 9: the Fault Lever (1764-1766)
+
+Set 9 (branch thunderhead_set9, migration 20271115000900_Thunderhead_fault_lever, not deployed). All three in the squad's
+copy of the Fault Lever (2103, through Ligo Thunderhead's door, map link 89 at (0.39, 323.6, -14.9); arrival (0.5, 325.75,
+120), a closed tunnel cross). The map's three stations are separate floors: new local teleporters join them (class 29648,
+both ways): arrival room west cap 930 (-26, 325.61, 146) <-> West station 931 (-294, 319.59, 143); east cap 932 (27, 325.61,
+146) <-> East station 933 (260, 295.59, 35); north cap 934 (0, 325.61, 173) <-> North station 935 (46, 345.61, 340). New
+rows: Engineer Danners 800051 (copy of Harris, level 47, run 7 / walk 2, a scene actor), Zlinar 800052 (copy of the Thrax
+Technician 531031, level 47) in pool 800053 (-177, 359.59, 340), 300 s. Next free id 800054. All places ESTIMATE (probed on
+the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fault Lever navmesh and cover files
+(data/navfix/, below).
+
+- [ ] 1764 Wrench in the Gears: Commander Darren (Thunderhead Base), requires level 47, turned in by radio. 2 take pad 930,
+  walk into the West station's entrance (r8 at (-294, 319.59, 168)); 3 the Bane crate (-262, 351.61, 340) gives the Whiskey
+  Key, the Whiskey Lock (console, name 280) at (-194, 359.59, 340) takes it (without the key it refuses); 4 the "Whiskey" Fault
+  Hammer Console (name 57, marker 151) at (-234, 359.59, 342); 6 kill Zlinar (-177, 359.59, 340): the Yankee Key; 5 each
+  Power Conduit Explosive (name 311, refuses without the Yankee Key) blows its Power Conduit (name 240): (-188, 311, 260) and
+  (-405, 343, 274) (markers 97, 332), n/2; 8 back by pad 931, pad 932 to the East station, walk into its entrance (r8 at
+  (260, 295.59, 50)); 9 the "Zulu" Fault Hammer Console (name 60, marker 154) at (260, 295.59, 68); 10 the East conduits'
+  explosives (152, 287, 167) and (368, 287, 167), n/2. Radio: 300000 XP, 10000 credits, one of 26578, 46103, 46135, 46167;
+  the key goes; the radio offers 1766. Look: the crate opens, the lock and consoles turn, the conduits blow.
+- [ ] 1765 Process of Elimination: offered by radio on arriving in the Fault Lever (level 47), turned in by radio. 1 kill
+  ten Atta (Soldier, Harvester, Grub; markers on the West pools 531729, 531728, 531731); 2 walk into the West station's
+  secure room (r5 at (-278, 351, 372)). Radio: 150000 XP, 10000 credits, one of 26809, 26810, 26864, 26931.
+- [ ] 1766 Proof of Assurance: offered by radio after 1764 (and on arrival), turned in by radio. Danners (unhurt) by the
+  cross (-3, 325.61, 150); 1 kill the four Bane at the north cap (Thrax Soldiers and Grenadiers); Danners goes to the North
+  station (46, 345.61, 348); 2 take pad 934, step up to Danners (r4: he follows you), walk into the Lever Control Room (r8
+  at (-10, 353.6, 480)): he stays; 3 the Eloh Reliquary in the north Atta cave (66, 336.6, 465) gives the Eloh Bomb, the
+  Power Conduit Explosive at (-69, 345.54, 446) takes it and blows the main generator. Radio: 300000 XP, 12500 credits, one
+  of 48061, 48161, 50532, 50563. Look: Danners following through the hall, the reliquary's open state.
+
+### Play sheet, set 9
+
+- Local files (never committed): `data/navfix/adv_arieki_ligo_thunderhead_faultlever.nav` (fine profile rebake) and `.cover`
+  (C42 method, floors below y 250 ignored). Install both in the server's navmesh/ with skip-worktree before the test.
+- The pads take whoever stands within 2 m; set down on the far pad you are not sent back until you step off and on again.
+  West and East pads land inside a Thrax pool (531739, 531741: retail's station entrances are guarded).
+- Every leg is a declared line of corners (ThunderheadFaultLeverTests.Walks). 17 are proven on the client floor there and
+  back; the 10 West station legs (WestLegsOpen: West entrance to the crate, the crate to the lock, Zlinar to the West
+  conduits, the conduits back to pad 931, pad 931 to the secure room and the Atta pools) are not yet: walk them with care.
+- Squads: each member's kills and uses count for every member with the mission; 1765's and 1766's tallies are open from the
+  accept (no gate), a late or off-copy member finishes with their own Atta / Bane (tests). Zlinar's key drops for each member
+  whose 6 is open; a late member waits for his 300 s respawn.
+- Full bag: the crate (Whiskey Key) and the reliquary (Eloh Bomb) refuse as a whole (still closed and usable); free a slot
+  and use again. Zlinar's key is the character's (kept at an abandon; held, 6 completes when it opens on the retake).
+
 ## Deviations (client/server limits)
 
 - 1560: Captain Jacobs stands on the base's ground floor (700, 339.27, -475), not at TaRapedia's spot on the catwalk deck
@@ -594,6 +640,18 @@ and the client floor 2026-11-16).
   acceptors' (ESTIMATE). Objective 2's client name "Find Moritz & Jarlen's Corpses" counts the guards (its counter text).
 - 1427: six sites (the client's six objectives), not the log's "eight"; each a Power Generator with a Detonation Device (the
   client has no goop-canister class); no teleporter prop stands.
+- 1764-1766 (set 9): no source gives a place; all ESTIMATE. The stations are joined by new local pads (retail's were dynamic
+  teleporters; the Hex and Poly Key gates are not built: a local pad has no lock). Sxirx, Xranix, Juox, Thyenx and Creanx are
+  not built.
+- 1764: 2's counter "West Hammer Facility Key" is left out (the entry is an area); 7 "Power Conduit View" (a camera view) is
+  left out: the server has no mission camera. One key a gate: the Whiskey Key (crate) for the control room, the Yankee Key
+  (Zlinar) for the West conduits; the X-ray Key, the terminals and the conduit gates are not built. Turned in by radio
+  (the text names no one to go to).
+- 1765: the Atta of the Fault Lever are the same rows as set 4's on Ligo Thunderhead: a kill there counts too. The keycard of
+  the turn-in text is not built; 2 is the area of the secure room. The count of ten is ESTIMATE.
+- 1766: Danners cannot die (no fail text). He follows the member from the North station's entrance (the client's "take him
+  to the Lever Control Room"), not the other way; he does not take the pads: he waits inside the North station after 1.
+  The Bane come at the accept, not by the upper teleporter outside the fault.
 
 ## Set 7 follow-up (migration `20271115000750_Thunderhead_set7_follow_up`)
 
