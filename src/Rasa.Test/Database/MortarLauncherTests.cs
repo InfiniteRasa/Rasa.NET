@@ -151,8 +151,9 @@ namespace Rasa.Test.Database
         // Conical_repair_tool (Too Quiet's reward template) and Lightbender_gland_snipers (the Light
         // Bender Snipers' glands), likewise; at 20271206000000 Conscription_facility (the facility's
         // people, Bane and missions) and Edmund_range_medics (the range's medics and their links),
-        // likewise. EF runs a pending one whatever its id's place, so a World that has one of a pair
-        // gets the other, in either order.
+        // likewise; at 20271210000000 Lamna_armory_garrison (map 1465's garrison, gates and crate)
+        // and Retread_caves_v2 (map 1694's camp, Miasmas and mines), likewise. EF runs a pending one
+        // whatever its id's place, so a World that has one of a pair gets the other, in either order.
         // A new pair is a mistake: EF runs both, ordered by the rest of the id, whatever was meant.
         [TestMethod]
         public void NoNewMigrationSharesATimestamp()
@@ -161,7 +162,7 @@ namespace Rasa.Test.Database
                 "20261230000000", "20261231000000", "20270109000000", "20270111000000", "20270114000000", "20270115000000", "20270116000000", "20270117000000", "20270120000000", "20270125000000", "20270923000000", "20270924000000",
                 "20270919000000", "20270921000000", "20270922000000", "20270925000000", "20270926000000", "20270927000000",
                 "20270928000000", "20270929000000", "20270930000000", "20271001000000", "20271002000000", "20271003000000", "20271004000000",
-                "20271201000000", "20271204000000", "20271206000000" };
+                "20271201000000", "20271204000000", "20271206000000", "20271210000000" };
 
             using var database = new OrdinaryLootTestDatabase();
             var ids = database.Context.Database.GetMigrations().ToArray();
@@ -187,7 +188,7 @@ namespace Rasa.Test.Database
                     "20261230000000", "20261231000000", "20270109000000", "20270111000000", "20270114000000", "20270115000000", "20270116000000", "20270117000000", "20270120000000", "20270125000000", "20270923000000", "20270924000000",
                 "20270919000000", "20270921000000", "20270922000000", "20270925000000", "20270926000000", "20270927000000",
                 "20270928000000", "20270929000000", "20270930000000", "20271001000000", "20271002000000", "20271003000000", "20271004000000",
-                "20271201000000", "20271204000000", "20271206000000" },
+                "20271201000000", "20271204000000", "20271206000000", "20271210000000" },
                 ["Char"] = new[] { "20261110000000", "20261215000000" },
                 ["Auth"] = new string[0]
             };
