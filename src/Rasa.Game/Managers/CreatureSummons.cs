@@ -38,6 +38,12 @@ namespace Rasa.Managers
     ///    (1857), 1.4 s - standing where the cocoon was and doing nothing else until it is out
     ///    (HatchMs). It comes out full size: the growing birth (CREATURE_BIRTH at its class) is
     ///    the turret's and the pet's.
+    ///  - Reinforcements (SentinelSummonAbility, CR_SENTINEL_SUMMON 294 - "Causes a Sentinel to
+    ///    summon members of a creature spawn group"): no target, the Sentinel calls; what comes
+    ///    is the spawn group the client does not name - ours, SentinelCall Thrax Soldiers (the
+    ///    row 570004, Thrax Soldier - Plateau brought to TemplateLevel), born beside it as a pet
+    ///    is, for ReinforcementLifetimeMs. Ten Ton Hammer's walkthrough of Ustor Yard has its
+    ///    Sentinels call reinforcements in (the user, 2026-11-28).
     ///
     /// CREATURE_VARIANT_ID is an index into a server table we do not have, so what comes out is
     /// chosen by the class the client names for the job. The turret, the pet and the Necromite
@@ -45,8 +51,8 @@ namespace Rasa.Managers
     /// every creature row is - health, armour and damage x2 every 8 levels.
     ///
     /// Ours, the data giving none: a summoner has one turret and one pet up at a time
-    /// (MaxEach); a turret stands for TurretLifetimeMs, which is its reuse, so a Technician
-    /// always has one while it fights; a Necromite lasts NecromiteLifetimeMs; a grub cocoons once, at CocoonHealthPercent of its health.
+    /// (MaxEach), a Sentinel SentinelCall reinforcements; a turret stands for TurretLifetimeMs,
+    /// which is its reuse, so a Technician always has one while it fights; a Necromite lasts NecromiteLifetimeMs; a grub cocoons once, at CocoonHealthPercent of its health.
     /// The cocoon's damage reduction is the server's alone: the client's AttaGrubCocoonEffect
     /// (ATTA_GRUB_COCOON_EFFECT 401) names a module 1.16.5.0 does not ship.
     ///
@@ -60,6 +66,7 @@ namespace Rasa.Managers
         public const ActionId HunterPet = (ActionId)277;
         public const ActionId AttaGrubCocoon = (ActionId)500;
         public const ActionId ThraxNecromite = (ActionId)488;
+        public const ActionId SentinelSummon = (ActionId)294;
 
         /// <summary>CREATURE_BIRTH, keyed by the born creature's own entity class, and the effect it wears while growing.</summary>
         public const ActionId BirthAction = (ActionId)155;
@@ -75,6 +82,7 @@ namespace Rasa.Managers
         public const uint TurretTemplateId = 570001;        // Ability_Bane_Turret
         public const uint HowlerPetTemplateId = 570002;     // Bane_Howler
         public const uint NecromiteTemplateId = 570003;     // Ability_Bane_Necromite
+        public const uint ReinforcementTemplateId = 570004; // Bane_Thrax_Soldier, a Sentinel's call
 
         /// <summary>The level the template rows are written at; a summon is scaled from it.</summary>
         public const uint TemplateLevel = 42;
@@ -84,6 +92,12 @@ namespace Rasa.Managers
 
         /// <summary>Ours: how many of each summon a creature has up at once.</summary>
         public const int MaxEach = 1;
+
+        /// <summary>Ours: how many Thrax a Sentinel's call brings, and how many of them it has up at once.</summary>
+        public const int SentinelCall = 2;
+
+        /// <summary>Ours: how long a Sentinel's reinforcements stand if they live - the argument gives no lifetime.</summary>
+        public const long ReinforcementLifetimeMs = 120000;
 
         /// <summary>Ours: how long a Technician's turret stands - its reuse, the argument giving no lifetime.</summary>
         public const long TurretLifetimeMs = 60000;
@@ -122,19 +136,25 @@ namespace Rasa.Managers
         private static readonly Random Random = new Random();
 
         public static bool IsSummon(CreatureAction action) =>
-            action != null && (action.ActionId == TechnicianTurret || action.ActionId == HunterPet || action.ActionId == ThraxNecromite);
+            action != null && (action.ActionId == TechnicianTurret || action.ActionId == HunterPet || action.ActionId == ThraxNecromite
+                || action.ActionId == SentinelSummon);
 
         /// <summary>The creature row a summon action brings in.</summary>
         public static uint TemplateOf(ActionId actionId) =>
             actionId == TechnicianTurret ? TurretTemplateId
             : actionId == ThraxNecromite ? NecromiteTemplateId
+            : actionId == SentinelSummon ? ReinforcementTemplateId
             : HowlerPetTemplateId;
 
         /// <summary>How long a summon stands: the turret and the Necromite ours, the pet its CREATURE_LIFETIME_MS; 0 for as long as it lives.</summary>
         public static long LifetimeOf(ActionId actionId, ActionLevelInfo info) =>
             actionId == TechnicianTurret ? TurretLifetimeMs
             : actionId == ThraxNecromite ? NecromiteLifetimeMs
+            : actionId == SentinelSummon ? ReinforcementLifetimeMs
             : info?.Get(AbilityProperty.CreatureLifetimeMs) ?? 0;
+
+        /// <summary>How many of what an action summons a summoner has up at once: a Sentinel's call, MaxEach of the rest.</summary>
+        public static int MaxOf(ActionId actionId) => actionId == SentinelSummon ? SentinelCall : MaxEach;
 
         public static bool IsCocoon(CreatureAction action) => action != null && action.ActionId == AttaGrubCocoon;
 
@@ -247,7 +267,9 @@ namespace Rasa.Managers
                 || !AbilityManager.Instance.TryGetLevel(action.ActionId, action.ActionArgId, out var info))
                 return false;
 
-            if (CountFor(summoner.EntityId, action.ActionId) >= MaxEach)
+            var room = MaxOf(action.ActionId) - CountFor(summoner.EntityId, action.ActionId);
+
+            if (room <= 0)
                 return false;
 
             var templateId = TemplateOf(action.ActionId);
@@ -263,13 +285,19 @@ namespace Rasa.Managers
 
             // What it summons comes when the windup is done (CreatureWindups): the turret set
             // down, the Howler called.
-            CreatureWindups.After(mapChannel, summoner, CreatureWindups.WindupMsOf(action, info),
-                () => Bring(mapChannel, summoner, action, info, templateId, target), action);
+            CreatureWindups.After(mapChannel, summoner, CreatureWindups.WindupMsOf(action, info), () =>
+            {
+                for (var called = 0; called < room; called++)
+                    if (!Bring(mapChannel, summoner, action, info, templateId, target, called == 0))
+                        break;
+            }, action);
 
             return true;
         }
 
-        private static void Bring(MapChannel mapChannel, Creature summoner, CreatureAction action, ActionLevelInfo info, uint templateId, Actor target)
+        /// <summary>One summon brought in; the recovery shown with the first. Whether it came.</summary>
+        private static bool Bring(MapChannel mapChannel, Creature summoner, CreatureAction action, ActionLevelInfo info, uint templateId, Actor target,
+            bool first = true)
         {
             var turret = action.ActionId == TechnicianTurret;
 
@@ -281,12 +309,15 @@ namespace Rasa.Managers
             // Nothing to bring: the windup the clients were shown is called off.
             if (summon == null)
             {
-                CreatureWindups.Interrupt(mapChannel, summoner, action.ActionId, action.ActionArgId);
-                return;
+                if (first)
+                    CreatureWindups.Interrupt(mapChannel, summoner, action.ActionId, action.ActionArgId);
+
+                return false;
             }
 
-            CellManager.Instance.CellCallMethod(mapChannel, summoner,
-                new AbilityRecoveryPacket(action.ActionId, action.ActionArgId, AbilityRecoveryPacket.HitDataKind.None));
+            if (first)
+                CellManager.Instance.CellCallMethod(mapChannel, summoner,
+                    new AbilityRecoveryPacket(action.ActionId, action.ActionArgId, AbilityRecoveryPacket.HitDataKind.None));
 
             Rescale(summon, (uint)Math.Max(1, (int)summoner.Level + info.Get(AbilityProperty.CreatureLevelDifference)));
 
@@ -328,6 +359,8 @@ namespace Rasa.Managers
                 });
 
             JoinFight(summon, summoner, target);
+
+            return true;
         }
 
         /// <summary>
