@@ -512,7 +512,8 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
 - [ ] 1766 Proof of Assurance: offered by radio after 1764 (and on arrival), turned in by radio. Danners (unhurt) by the
   cross (-3, 325.61, 150); 1 kill the four Bane at the north cap (Thrax Soldiers and Grenadiers); Danners goes to the
   North station (46, 345.61, 348); 2 take pad 934, walk north from the pad past Danners (r6, the corridor's whole width:
-  he follows you), walk into the Lever Control Room (r8 at (-10, 353.6, 480)): he stays; 3 the Eloh Reliquary in the
+  he follows you), walk into the Lever Control Room (r8 at (-10, 353.6, 480)): he stands in the control room at
+  (-8, 353.6, 477), however far he lagged (row 33, migration `20271115000960_Thunderhead_1766_danners_stays`); 3 the Eloh Reliquary in the
   north Atta cave (66, 336.6, 465) gives the Eloh Bomb, the Power Conduit Explosive at (-69, 345.54, 446) takes it and
   blows the main generator. Radio: 300000 XP, 12500 credits, one of 48061, 48161, 50532, 50563. Look: Danners following
   through the hall, the reliquary's open state.
@@ -690,6 +691,11 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
 - 1766: Danners cannot die (no fail text). He follows the member from the North station's entrance (the client's "take him
   to the Lever Control Room"), not the other way; he does not take the pads: he waits inside the North station after 1.
   The Bane come at the accept, not by the upper teleporter outside the fault.
+  Row 33 (real client 2026-11-28): set 9 only turned his follow off at 2, so he stood where he had lagged (he walks until
+  20 m behind, so up to 20 m back in the corridor, outside the r8 area). Since 000960 the follower goes at 2 and his own
+  Danners stands at (-8, 353.6, 477) inside the room (ESTIMATE: no source places him), a short pop from the corridor.
+  Tester tool: the client helper's `near` prints only the 40 nearest entities and rc.py filters by name after that cap; in
+  the control room 40 props stand within 13 m, so a name scan there can miss a creature 13 m off. Scan small radii.
 
 ## Play follow-up (migration `20271115000950_Thunderhead_play_follow_up`)
 

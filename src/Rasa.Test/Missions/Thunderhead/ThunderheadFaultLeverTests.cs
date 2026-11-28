@@ -22,6 +22,7 @@ namespace Rasa.Test.Missions.Thunderhead
     using Wrench = ThunderheadWrenchInTheGearsV1;
     using Elim = ThunderheadProcessOfEliminationV1;
     using Proof = ThunderheadProofOfAssuranceV1;
+    using Stays = ThunderheadDannersStaysV1;
     using P = MarshesPreoDasTests;
     using E = MarshesEscortsTests;
     using F = MarshesClientFloorTests;
@@ -332,7 +333,7 @@ namespace Rasa.Test.Missions.Thunderhead
         /// Proof of Assurance: not offered before Wrench in the Gears; after it, by radio on arrival. Danners (the client's name,
         /// unhurt, the player's own) stands in the arrival room, four hostile Bane at the north end cap. Three killed: 1 open; the
         /// fourth: 1 done, 2 opens, Danners gone from the room and inside the North station. The player by him: he follows. The
-        /// control room on the declared leg: 2 done, 3 open, he stays. The explosive refuses without the bomb; the reliquary gives
+        /// control room on the declared leg: 2 done, 3 open, he stands in the control room (row 33). The explosive refuses without the bomb; the reliquary gives
         /// it; the explosive takes it and blows the generator: 3 done, to be radioed in; Darren pays once.
         /// </summary>
         [TestMethod]
@@ -379,8 +380,7 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.IsNotNull(entered, "the leg enters the control room");
             P.Tick(harness, copy, 250);
             Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Proof.MissionId, Proof.Interrupt), "2 done: 3 open");
-            north = E.SceneCreature(harness, copy, Proof.MissionId, Proof.DannersNorthRole);
-            Assert.AreNotEqual(harness.Client.Player.Id, north.SpawnPool.FollowOwnerCharacterId, "Danners stays");
+            AssertDannersInTheControlRoom(harness, copy, "2 done");
 
             Assert.AreEqual(Proof.BombTemplate, P.SceneObject(harness, copy, Proof.MissionId, Proof.ExplosiveRole).Lock?.KeyItemTemplateId ?? 0U, "the explosive locked to the bomb");
             P.Use(harness, copy, P.SceneObject(harness, copy, Proof.MissionId, Proof.ExplosiveRole), Proof.UseArgument);
@@ -408,7 +408,7 @@ namespace Rasa.Test.Missions.Thunderhead
         /// <summary>
         /// Proof of Assurance with a full bag, a reload and an abandon: the four killed and the control room reached, the reliquary
         /// refuses on a full bag (no bomb, still closed and usable); a slot freed, the bomb; a reload keeps 1 and 2 done, 3 open, the
-        /// bomb and Danners inside the North station. Abandoned: the bomb goes; taken again: Danners back in the arrival room, the
+        /// bomb and Danners in the control room (row 33). Abandoned: the bomb goes; taken again: Danners back in the arrival room, the
         /// four back at the end cap, the reliquary closed, 1 open.
         /// </summary>
         [TestMethod]
@@ -442,7 +442,7 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Completed, MissionObjectiveState.Incomplete, 1U),
                 (Objective(harness, Proof.MissionId, Proof.KeepClear), Objective(harness, Proof.MissionId, Proof.GuardDanners), Objective(harness, Proof.MissionId, Proof.Interrupt),
                     WildernessRanjaGorgeTests.Held(harness, Proof.BombTemplate)), "after a reload: 1, 2 done, 3 open, the bomb held");
-            Assert.IsNotNull(E.SceneCreature(harness, copy, Proof.MissionId, Proof.DannersNorthRole), "after a reload: Danners in the North station");
+            AssertDannersInTheControlRoom(harness, copy, "after a reload", inView: false);         // the member at the reliquary, 70 m off
             Assert.IsNull(E.SceneCreature(harness, copy, Proof.MissionId, Proof.DannersRole), "after a reload: not in the arrival room");
 
             Assert.IsTrue(harness.Manager.TryAbandon(harness.Client, Proof.MissionId));
@@ -455,9 +455,86 @@ namespace Rasa.Test.Missions.Thunderhead
                 (Objective(harness, Proof.MissionId, Proof.KeepClear), Objective(harness, Proof.MissionId, Proof.GuardDanners), Objective(harness, Proof.MissionId, Proof.Interrupt)), "taken again: 1 open");
             Assert.IsNotNull(E.SceneCreature(harness, copy, Proof.MissionId, Proof.DannersRole), "taken again: Danners in the arrival room");
             Assert.IsNull(E.SceneCreature(harness, copy, Proof.MissionId, Proof.DannersNorthRole), "taken again: not in the North station");
+            Assert.IsNull(E.SceneCreature(harness, copy, Proof.MissionId, Stays.RoomRole), "taken again: not in the control room");
             for (var index = 0; index < Proof.Wave.Length; index++)
                 Assert.IsNotNull(P.SceneCreature(harness, copy, Proof.MissionId, Proof.BaneRole(index)), $"taken again: Bane {index + 1} back");
             Assert.AreEqual((UseObjectState)Proof.ClosedState, P.SceneObject(harness, copy, Proof.MissionId, Proof.ReliquaryRole).StateId, "taken again: the reliquary closed");
+        }
+
+        /// <summary>
+        /// Row 33 (real client 2026-11-28, 20271115000960): Danners follows the member at the member's run speed (4.5 m/s, the
+        /// declared leg in 1 m steps with the clock running) and walks (2 m/s) until he is 20 m behind, so at 2 done he lags. Set 9
+        /// anchored him there, in the corridor; since, on 2 done the follower goes (the client told) and his own Danners stands in
+        /// the control room at RoomAt, sent to the client, and is still there 10 s on. The same when he is left far behind (the leg
+        /// walked with no clock: the follower still at the North station, 100 m and more back).
+        /// </summary>
+        [TestMethod]
+        public void DannersStandsInTheControlRoomHoweverFarHeLags()
+        {
+            foreach (var clock in new[] { true, false })
+            {
+                var label = clock ? "following at run speed" : "left at the North station";
+                using var harness = WildernessRuntimeTestHarness.Create();
+                ThunderheadSubstationTests.EnterThunderhead(harness);
+                AtLevel(harness, 47);
+                ThunderheadSubstationTests.SeedCompleted(harness, Wrench.MissionId);
+                var copy = IntoFaultLever(harness);
+                TakeByRadio(harness, Proof.MissionId);
+                for (var index = 0; index < Proof.Wave.Length; index++)
+                    P.Kill(harness, copy, P.SceneCreature(harness, copy, Proof.MissionId, Proof.BaneRole(index)));
+                P.Tick(harness, copy, 250);
+                Walk(harness, copy, "the north pad to Danners north");
+                P.Tick(harness, copy, 250);
+                var follower = E.Follower(harness, copy, Proof.MissionId, Proof.DannersNorthRole);
+                var followerId = follower.EntityId;
+
+                var areas = new MissionAreaService(() => harness.Manager);
+                var steps = R.Steps(Walks.Single(walk => walk.Label == "Danners north to the control room").Corners);
+                var packets = new List<Rasa.Packets.PythonPacket>();
+                Vector3? lagAt = null;
+                for (var step = 1; step < steps.Count && Objective(harness, Proof.MissionId, Proof.GuardDanners) != MissionObjectiveState.Completed; step++)
+                {
+                    var last = follower.Position;
+                    harness.MoveTo(steps[step]);
+                    areas.RecordAcceptedMovement(harness.Client, steps[step - 1], steps[step]);
+                    packets.AddRange(harness.Drain());
+                    if (clock && Objective(harness, Proof.MissionId, Proof.GuardDanners) != MissionObjectiveState.Completed)
+                        packets.AddRange(E.Tick(harness, copy, 220));
+                    if (Objective(harness, Proof.MissionId, Proof.GuardDanners) == MissionObjectiveState.Completed)
+                        lagAt = last;
+                }
+                Assert.IsNotNull(lagAt, $"{label}: the leg enters the control room");
+                if (!clock)
+                    Assert.IsGreaterThan(100f, Vector3.Distance(lagAt.Value, At(Proof.ControlRoomAt)), $"{label}: he lagged far behind");
+                for (var tick = 0; tick < 4; tick++)
+                    packets.AddRange(E.Tick(harness, copy, 250));
+                Assert.IsTrue(packets.OfType<Rasa.Packets.MapChannel.Server.DestroyPhysicalEntityPacket>().Any(packet => packet.EntityId == followerId),
+                    $"{label}: the follower gone from the client");
+                var room = AssertDannersInTheControlRoom(harness, copy, label);
+                Assert.IsTrue(packets.OfType<Rasa.Packets.Game.Server.CreatePhysicalEntityPacket>().Any(packet => packet.EntityId == room.EntityId),
+                    $"{label}: his control room self sent to the client");
+                for (var tick = 0; tick < 10; tick++)
+                    P.Tick(harness, copy, 1000);
+                Assert.AreSame(room, AssertDannersInTheControlRoom(harness, copy, $"{label}, 10 s on"), $"{label}: the same Danners, 10 s on");
+            }
+        }
+
+        /// <summary>Since row 33: the member's own Danners in the control room at RoomAt (inside 2's area), not following, unhurt,
+        /// seen by the member (when in view); the follower gone.</summary>
+        internal static Creature AssertDannersInTheControlRoom(WildernessRuntimeTestHarness harness, MapChannel copy, string label, bool inView = true)
+        {
+            Assert.IsNull(E.SceneCreature(harness, copy, Proof.MissionId, Proof.DannersNorthRole), $"{label}: the follower gone");
+            var room = E.SceneCreature(harness, copy, Proof.MissionId, Stays.RoomRole);
+            Assert.IsNotNull(room, $"{label}: Danners in the control room");
+            Assert.IsLessThan(1f, Vector3.Distance(room.Position, At(Stays.RoomAt)), $"{label}: at his place ({room.Position})");
+            Assert.IsLessThan((float)Proof.ControlRadius, Vector2.Distance(new Vector2(room.Position.X, room.Position.Z),
+                new Vector2((float)Proof.ControlRoomAt.X, (float)Proof.ControlRoomAt.Z)), $"{label}: inside the control room's area");
+            Assert.AreEqual((N.Danners, harness.Client.Player.Id, 0U, true),
+                (room.DbId, room.SpawnPool.ScenarioOwnerCharacterId, room.SpawnPool.FollowOwnerCharacterId, Rasa.Game.Missions.World.CreatureGameplayRules.IsInvulnerable(room)),
+                $"{label}: Danners, the member's own, not following, unhurt");
+            if (inView)
+                Assert.IsTrue(harness.Client.VisibleMissionNpcs.Contains(room.EntityId), $"{label}: seen by the member");
+            return room;
         }
 
         /// <summary>
@@ -508,7 +585,7 @@ namespace Rasa.Test.Missions.Thunderhead
             using var meshes = new Rasa.ClientData.MeshLibrary(dataDir, F.MeshCsv());
             var geometry = Rasa.ClientData.MapGeometry.Load(System.IO.Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, N.FaultLever)), meshes, 1);
             var failures = new List<string>();
-            Assert.AreEqual(2 + 4 + 4 + 2, Places().Count(place => place.Seen), "Danners twice; the crate, the lock, two consoles; four explosives; the reliquary and 1766's explosive");
+            Assert.AreEqual(3 + 4 + 4 + 2, Places().Count(place => place.Seen), "Danners thrice (row 33: the control room); the crate, the lock, two consoles; four explosives; the reliquary and 1766's explosive");
             foreach (var (label, at, sight) in Places())
             {
                 var height = copy.NavMesh.GroundHeight(at + new Vector3(0, 2, 0));
@@ -642,6 +719,7 @@ namespace Rasa.Test.Missions.Thunderhead
                 yield return ($"pad {id}", At(at), false);
             yield return ("Danners in the arrival room", At(N.DannersAt), true);
             yield return ("Danners in the North station", At(N.DannersNorthAt), true);
+            yield return ("Danners in the control room (row 33)", At(Stays.RoomAt), true);
             yield return ("Zlinar", At(N.ZlinarAt), false);
             for (var index = 0; index < Proof.Wave.Length; index++)
                 yield return ($"1766 Bane {index + 1}", At(Proof.Wave[index].At), false);
@@ -704,6 +782,7 @@ namespace Rasa.Test.Missions.Thunderhead
             ("East conduit 2 to the east pad", new Vector3[] { new(368f, 287f, 167f), new(347f, 288.4f, 166f), new(341f, 290.5f, 162f), new(338f, 290.5f, 102f), new(336f, 290.5f, 91f), new(303f, 287.27f, 86f), new(295f, 287.11f, 72f), new(268f, 295.6f, 70f), new(260f, 295.59f, 35f) }),
             ("the north pad to Danners north", new Vector3[] { new(46f, 345.61f, 340f), new(46f, 345.61f, 348f) }),
             ("Danners north to the control room", new Vector3[] { new(46f, 345.61f, 348f), new(45f, 345.61f, 359f), new(19f, 345.61f, 372f), new(-9f, 345.64f, 374f), new(-11f, 353f, 434f), new(-10f, 353.6f, 480f) }),
+            ("the control room to Danners (row 33)", new Vector3[] { new(-10f, 353.6f, 480f), new(-8f, 353.6f, 477f) }),
             ("the control room to the reliquary", new Vector3[] { new(-10f, 353.6f, 480f), new(-9f, 353f, 420f), new(-8f, 345.61f, 373f), new(3f, 345.61f, 375f), new(12f, 345.61f, 387f), new(17f, 345.61f, 406f), new(30f, 345.61f, 419f), new(59f, 345.61f, 421f), new(62f, 345.34f, 431f), new(66f, 336.27f, 454f), new(65f, 336.12f, 455f), new(66f, 336.41f, 465f) }),
             ("the reliquary to the generator explosive", new Vector3[] { new(66f, 336.41f, 465f), new(65f, 336.12f, 455f), new(66f, 336.48f, 452f), new(60f, 345.61f, 422f), new(49f, 345.61f, 420f), new(37f, 345.65f, 420f), new(26f, 345.61f, 420f), new(23f, 345.61f, 417f), new(20f, 345.61f, 415f), new(14f, 345.61f, 415f), new(-46f, 345.61f, 420f), new(-58f, 345.61f, 425f), new(-69f, 345.54f, 446f) }),
             ("the generator explosive to the north pad", new Vector3[] { new(-69f, 345.54f, 446f), new(-58f, 345.61f, 425f), new(-46f, 345.61f, 420f), new(2f, 345.61f, 415f), new(12f, 345.61f, 401f), new(17f, 345.61f, 382f), new(47f, 345.61f, 354f), new(46f, 345.61f, 340f) }),

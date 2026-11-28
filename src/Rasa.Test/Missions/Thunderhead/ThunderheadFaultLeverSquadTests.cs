@@ -349,6 +349,12 @@ namespace Rasa.Test.Missions.Thunderhead
             mate.WalkAlong(copy, R.Steps(Leg("Danners north to the control room")));
             Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Incomplete), (mate.Of(Proof.MissionId, Proof.GuardDanners), mate.Of(Proof.MissionId, Proof.Interrupt)),
                 "the mate at the control room: 2 done, 3 open");
+            // Row 33 (20271115000960): the mate's own Danners stands in the control room, the mate's follower gone.
+            Assert.IsNull(mate.SceneCreature(Proof.MissionId, Proof.DannersNorthRole), "the mate's following Danners gone");
+            var room = mate.SceneCreature(Proof.MissionId, ThunderheadDannersStaysV1.RoomRole);
+            Assert.IsNotNull(room, "the mate's Danners in the control room");
+            Assert.AreEqual(mate.Client.Player.Id, room.SpawnPool.ScenarioOwnerCharacterId, "the mate's own");
+            Assert.IsLessThan(1f, Vector3.Distance(room.Position, FL.At(ThunderheadDannersStaysV1.RoomAt)), "at his control room place");
             mate.Use(copy, mate.SceneObject(Proof.MissionId, Proof.ReliquaryRole), Proof.UseArgument);
             Assert.AreEqual(1U, mate.Held(Proof.BombTemplate), "the mate's bomb");
             mate.Use(copy, mate.SceneObject(Proof.MissionId, Proof.ExplosiveRole), Proof.UseArgument);

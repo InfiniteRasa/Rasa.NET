@@ -50,7 +50,8 @@ namespace Rasa.Test.Missions.Thunderhead
         private const string RivasaColony = "20271115000800_Thunderhead_rivasa_colony";
         private const string FaultLeverSet = "20271115000900_Thunderhead_fault_lever";
         private const string PlayFollowUp = "20271115000950_Thunderhead_play_follow_up";
-        private const string Latest = PlayFollowUp;
+        private const string DannersStays = "20271115000960_Thunderhead_1766_danners_stays";
+        private const string Latest = DannersStays;
 
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
         private const uint Yrun = 800006, Grundran = 800007, Irial = 510045, Swona = 510048, Cisra = 510047;
@@ -1754,6 +1755,64 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.AreEqual(doorNow, Bindings(1425), "Up again: 1425's");
             Assert.AreEqual("(-188.00, 105.78, 116.00) r10", Marker(), "Up again: 1425's marker");
             Assert.AreEqual("800043 (33.50, 154.90, -441.00); 800045 (40.50, 155.00, -441.00)", Officers(), "Up again: the north step");
+            Assert.AreEqual(others, Others(), "Up again: the rest as it was");
+        }
+
+        /// <summary>
+        /// 20271115000960 alone (to-fix row 33): 1766's scene gets Danners' control room role (the follower's, at RoomAt, no
+        /// follow offset) and sequence 4 turns the follow off, removes the follower and ensures the control room role. Down (to
+        /// 20271115000950) puts set 9's exact 1766 scene back and changes no other scene, marker, mission or pool row; Down
+        /// twice changes nothing more; Up again, the follow-up's.
+        /// </summary>
+        [TestMethod]
+        public void TheDannersStaysFollowUpRollsBackAlone()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: DannersStays);
+            var world = harness.World;
+            var proof = ThunderheadProofOfAssuranceV1.MissionId;
+            string Bindings() => world.Set<MissionSceneBindingEntry>().AsNoTracking()
+                .Single(entry => entry.ContentRevision == Revision && entry.MissionId == proof && entry.ScriptKey == "data.sequence").Bindings;
+            string Others() => string.Join(";", world.Set<MissionSceneBindingEntry>().AsNoTracking().Where(entry => entry.MissionId != proof)
+                    .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ContentRevision).Select(entry => entry.MissionId + ":" + entry.Bindings).ToList()) + "|" +
+                string.Join(";", world.MissionIndicatorEntries.AsNoTracking().OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ThenBy(entry => entry.IndicatorId)
+                    .Select(entry => entry.MissionId + "." + entry.IndicatorId + ":" + entry.PosX + "," + entry.PosY + "," + entry.PosZ).ToList()) + "|" +
+                string.Join(";", world.MissionContentDefinitionEntries.AsNoTracking().OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ContentRevision)
+                    .Select(entry => entry.MissionId + ":" + entry.Enabled).ToList()) + "|" +
+                string.Join(";", world.SpawnPoolEntries.AsNoTracking().OrderBy(entry => entry.Id)
+                    .Select(entry => entry.Id + ":" + entry.PosX + "," + entry.PosY + "," + entry.PosZ).ToList());
+            var deployed = ThunderheadSet7FollowUpV1.Json(ThunderheadProofOfAssuranceV1.Scene());
+            var now = ThunderheadSet7FollowUpV1.Json(ThunderheadDannersStaysV1.Scene());
+            Assert.AreEqual(deployed, ThunderheadSet7FollowUpV1.Json(ThunderheadDannersStaysV1.SceneBefore()), "before: 000900's scene");
+            Assert.AreEqual(now, Bindings(), "the follow-up's scene stored");
+
+            var scene = Scenes(harness).Single(entry => entry.MissionId == proof).Scene;
+            var setNine = ThunderheadProofOfAssuranceV1.Scene();
+            var room = scene.Actors[ThunderheadDannersStaysV1.RoomRole];
+            string ActorJson(Rasa.Missions.Scenes.SceneActorDefinition actor) => System.Text.Json.JsonSerializer.Serialize(actor, Rasa.Missions.Content.MissionContentCodec.Options);
+            Assert.AreEqual(ActorJson(setNine.Actors[ThunderheadProofOfAssuranceV1.DannersNorthRole] with { Role = ThunderheadDannersStaysV1.RoomRole, Position = ThunderheadDannersStaysV1.RoomAt, FollowOffset = null }),
+                ActorJson(room), "the control room role: the follower's, at RoomAt, no follow offset");
+            Assert.AreEqual((800051U, true, true), (room.TemplateId, room.OwnerOnly, room.GameplayPolicy.Invulnerable), "Danners, the member's own, unhurt");
+            var stays = scene.Sequences[ThunderheadProofOfAssuranceV1.DannersStays].World;
+            Assert.AreEqual("follow fault-danners-north False; remove fault-danners-north; ensure fault-danners-room",
+                string.Join("; ", stays.Select(intent => intent switch
+                {
+                    Rasa.Missions.Scenes.FollowActorIntent follow => $"follow {follow.Role} {follow.Enabled}",
+                    Rasa.Missions.Scenes.RemoveActorIntent remove => $"remove {remove.Role}",
+                    Rasa.Missions.Scenes.EnsureActorIntent ensure => $"ensure {ensure.Role}",
+                    _ => intent.GetType().Name
+                })), "sequence 4: the follow off, the follower out, the control room Danners in");
+            scene.Actors.Remove(ThunderheadDannersStaysV1.RoomRole);
+            scene.Sequences[ThunderheadProofOfAssuranceV1.DannersStays] = setNine.Sequences[ThunderheadProofOfAssuranceV1.DannersStays];
+            Assert.AreEqual(deployed, ThunderheadSet7FollowUpV1.Json(scene), "nothing else in the scene");
+
+            var others = Others();
+            world.GetService<IMigrator>().Migrate(PlayFollowUp);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(deployed, Bindings(), "Down: 000900's exact scene");
+            Assert.AreEqual(others, Others(), "Down: no other scene, marker, mission or pool");
+            world.GetService<IMigrator>().Migrate(DannersStays);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(now, Bindings(), "Up again");
             Assert.AreEqual(others, Others(), "Up again: the rest as it was");
         }
 
