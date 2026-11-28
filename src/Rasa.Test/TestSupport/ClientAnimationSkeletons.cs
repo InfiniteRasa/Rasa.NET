@@ -39,6 +39,7 @@ namespace Rasa.Test.TestSupport
             [47378] = 13999,    // the Plateau's Maligo Elite Guard (class 29059)
             [35823] = 14036,    // Redshirt_Forean_Gunner_Infected, the Plateau's Infected Forean
             [28518] = 13989,    // Boss_Enslaver (ConscriptionFacilityContent's Enslaver Xahn)
+            [23654] = 13890,    // Bane_Treeback (TreebackCampContent's Altered Treeback)
             [17734] = 13975,    // Creature_Magmonix(_Boss), on the Treeback's skeleton (Magma Caverns' Magmonix and Ember)
             [17409] = 13916,    // Creature_Atta_Queen_Boss (Queen Kardash)
             [16732] = 13892,    // the Treelurker (class 10347), Pools' Oakril (TargetsOfOpportunitySeed.Valverde)
