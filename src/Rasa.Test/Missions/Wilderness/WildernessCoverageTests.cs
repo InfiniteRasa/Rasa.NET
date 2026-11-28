@@ -32,7 +32,8 @@ namespace Rasa.Test.Missions.Wilderness
             // Colony's ten (KardashAttaColonyContent), the Phanin Research Facility's seven (PhaninResearchContent), the
             // Brann Water Refinery's five (BrannWaterRefineryContent), the Treeback Camp's thirteen (TreebackCampContent),
             // Tahrendra Base's three (TahrendraBaseContent), Purgas Station's five (PurgasStationMissionsV1,
-            // PurgasStationDepthsMissionsV1) and Guardian Prominence's four (GuardianProminenceContent),
+            // PurgasStationDepthsMissionsV1), Guardian Prominence's four (GuardianProminenceContent) and the Bane
+            // Conscription Facility's six (ConscriptionFacilityContent),
             // which are instances'. And the Plateau, Valverde Pools and Valverde Marshes ones.
             var battlefields = Rasa.Services.Preloader.TargetsOfOpportunitySeed.Zones.Select(zone => zone.MissionId)
                 .Concat(Plateau.PlateauMissionTests.MissionIds).Concat(Pools.PoolsMissionTests.MissionIds)
@@ -55,7 +56,8 @@ namespace Rasa.Test.Missions.Wilderness
                 .Concat(Rasa.Services.Preloader.TahrendraBaseContent.Missions)
                 .Concat(Rasa.Services.Preloader.Missions.Purgas.PurgasStationMissionsV1.All)
                 .Concat(Rasa.Services.Preloader.Missions.Purgas.PurgasStationDepthsMissionsV1.All)
-                .Concat(Rasa.Services.Preloader.GuardianProminenceContent.Missions).ToArray();
+                .Concat(Rasa.Services.Preloader.GuardianProminenceContent.Missions)
+                .Concat(Rasa.Services.Preloader.ConscriptionFacilityContent.Missions).ToArray();
             CollectionAssert.AreEquivalent(expected.Concat(WildernessMissionCases.ProtectedBootcampMissionIds)
                     .Concat(battlefields).Concat(ojasa).Concat(donn).Concat(den).Concat(pravus).Concat(minos).Concat(craterLake).Concat(ewc).Concat(kardash).Concat(phanin).ToArray(),
                 enabled.Select(entry => entry.MissionId).ToArray());

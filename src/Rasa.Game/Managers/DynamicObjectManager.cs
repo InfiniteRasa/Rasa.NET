@@ -365,6 +365,12 @@ namespace Rasa.Managers
                 ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, tahrendraRefusal);
                 return;
             }
+            // The Bane Conscription Facility's Bane teleporter, the queen's device and the cells' doors (ConscriptionFacility).
+            if (ConscriptionFacility.Refusal(client, obj) is { } conscriptionRefusal)
+            {
+                ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, conscriptionRefusal);
+                return;
+            }
             if (obj.MissionUseAction != null &&
                 (!MissionUseAvailable(client, obj) ||
                  !(_missionManager ?? MissionApplication.Instance).Scenes.CanUseObject(client, obj, packet.ActionArgId)))

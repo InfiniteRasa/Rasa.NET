@@ -245,6 +245,13 @@ namespace Rasa.Managers
                         break;
                     }
 
+                    // The Bane Conscription Facility's Bane teleporter, the queen's device or a cell's door (ConscriptionFacility), whatever its arg.
+                    if (ConscriptionFacility.IsUseOf(mapChannel, action))
+                    {
+                        ConscriptionFacility.UseRecovery(mapChannel, action);
+                        break;
+                    }
+
                     // A usable of the client's .map (MapUsables), whatever its arg: no object of
                     // the server's has its id.
                     if (MapUsables.IsUseOf(action))

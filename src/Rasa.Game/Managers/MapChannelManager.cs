@@ -496,6 +496,9 @@ namespace Rasa.Managers
                     // Tahrendra Base's barracks, crates, teleporters, Warden Bots, Donnaway and the wormhole, in each copy of it.
                     Guard("TahrendraBase.Worker", mapChannel, () => TahrendraBase.Worker(mapChannel));
 
+                    // The Bane Conscription Facility's front field, bombs, teleporter, Atta pit, Enslaver, cells and queen, in each copy of it.
+                    Guard("ConscriptionFacility.Worker", mapChannel, () => ConscriptionFacility.Worker(mapChannel));
+
                     // Guardian Prominence's jamming towers, the Chamber of Eternity's door, the Juggernauts and the reinforcements, in each copy of it.
                     Guard("GuardianProminence.Worker", mapChannel, () => GuardianProminence.Worker(mapChannel));
 
