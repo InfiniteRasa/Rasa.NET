@@ -107,7 +107,16 @@ namespace Rasa.Managers
     ///    at the main entrance (<see cref="End"/>). A team is chosen again at the teleporters,
     ///    which the upper floor has a set of too. A player who is dead when it ends is taken
     ///    off their team and left to revive.
-    ///  - The control points' waypoints are closed, and the two depots stand for nothing yet.
+    ///  - The control points' waypoints are closed to everyone (<see cref="IsClosedWaypoint"/>): not
+    ///    gained, listed or answered (WaypointInfo.Contested), the pad shown dark (USE_TS_STATE_0,
+    ///    the pad's state without its field) and its map marker not friendly. The two depots
+    ///    stand for nothing yet.
+    ///  - A point's hospital has a medic (Edmund_range_medics): the spawn pool linked to the point
+    ///    as its service (control_point_link kind 7) stands only while a team holds it, for that
+    ///    team - shown HOSTILE to the other team, which may kill it and not trade with it - and is
+    ///    set down afresh when the point changes hands. While the medic is dead the hospital is
+    ///    closed to the holder's dead, until the pool brings him back (its respawn time, the
+    ///    design's five minutes) or the point changes hands (<see cref="MedicUp"/>).
     ///  - A point's defences are its holder's (Edmund_range_defenses): its turrets, the spawn pools
     ///    linked to it as the AFS's (control_point_link kind 2), stand only while a team holds it
     ///    and fight for that team - its enemies' players and their creatures, shown HOSTILE to
@@ -270,6 +279,9 @@ namespace Rasa.Managers
 
             /// <summary>The team that announcement named.</summary>
             public uint ClaimAnnouncedFor { get; set; }
+
+            /// <summary>Whether its hospital's medic was standing on the worker's last pass (<see cref="MedicUp"/>).</summary>
+            public bool MedicWasUp { get; set; } = true;
 
             public uint Id => Source.Id;
             public string Name => Source.Name;
@@ -455,8 +467,9 @@ namespace Rasa.Managers
         public long FieldRespawnMs => Math.Max(1, Config.FieldRespawnSeconds) * 1000L;
 
         /// <summary>
-        /// The team a creature fights for: a turret of a point's defences (its pool linked as the
-        /// AFS's), the team that holds the point; 0 for any other creature, and while nobody does.
+        /// The team a creature is: a turret of a point's defences (its pool linked as the AFS's)
+        /// or its hospital's medic (linked as its service), the team that holds the point; 0 for
+        /// any other creature, and while nobody does.
         /// </summary>
         public uint TeamOf(Creature creature)
         {
@@ -470,7 +483,23 @@ namespace Rasa.Managers
             if (map == null || !_matches.TryGetValue(map, out var match))
                 return 0;
 
-            return match.Points.FirstOrDefault(p => p.Source.AfsPools.Contains(pool.DbId))?.Owner ?? 0;
+            return match.Points.FirstOrDefault(p => p.Source.AfsPools.Contains(pool.DbId) || p.Source.ServicePools.Contains(pool.DbId))?.Owner ?? 0;
+        }
+
+        /// <summary>Whether a team's creature fights for it (Pvp.SummonMayFight): a turret does; a medic is only there to be killed.</summary>
+        public bool FightsForTeam(Creature creature)
+        {
+            var pool = creature?.SpawnPool;
+
+            if (pool == null || _matches.Count == 0)
+                return false;
+
+            var map = creature.RuntimeMapChannel ?? pool.RuntimeMapChannel;
+
+            if (map == null || !_matches.TryGetValue(map, out var match))
+                return false;
+
+            return match.Points.FirstOrDefault(p => p.Source.AfsPools.Contains(pool.DbId))?.Owner is > 0;
         }
 
         /// <summary>
@@ -771,8 +800,8 @@ namespace Rasa.Managers
 
                 // The waypoints are closed: whose they are is not something a waypoint can say.
                 foreach (var id in point.Source.Waypoints)
-                    if (match.Map.Teleporters.TryGetValue(id, out var teleporter) && teleporter.ObjectData is WaypointInfo info)
-                        info.Contested = true;
+                    if (match.Map.Teleporters.TryGetValue(id, out var teleporter))
+                        CloseWaypoint(teleporter);
 
                 Defences(match, point);
                 ShowOwner(match, point, announce);
@@ -780,6 +809,59 @@ namespace Rasa.Managers
 
             if (announce)
                 SendGameScore(match);
+        }
+
+        /// <summary>
+        /// A point's waypoint closed to everyone: contested - neither gained, listed nor
+        /// answered (DynamicObjectManager) - and its pad shown without its field.
+        /// </summary>
+        private static void CloseWaypoint(DynamicObject teleporter)
+        {
+            if (!(teleporter?.ObjectData is WaypointInfo info))
+                return;
+
+            info.Contested = true;
+
+            if (teleporter.StateId == UseObjectState.TsState0)
+                return;
+
+            // One already shown (the worker puts the map's teleporters in the world): seen dark now.
+            teleporter.StateId = UseObjectState.TsState0;
+
+            if (teleporter.IsInWorld)
+                DynamicObjectManager.Instance.ForceState(teleporter, UseObjectState.TsState0, 0);
+        }
+
+        /// <summary>
+        /// Whether a teleporter is a battleground point's waypoint, which is closed: the state its
+        /// pad is put in the world in is the dark one (DynamicObjectManager's worker).
+        /// </summary>
+        public bool IsClosedWaypoint(DynamicObject teleporter) =>
+            teleporter?.ObjectData is WaypointInfo { WaypointType: WaypointType.Waypoint } info
+            && IsPointWaypoint(teleporter.MapContextId, info.WaypointId);
+
+        /// <summary>Whether a teleporter row is one of a battleground's control points' waypoints (MapMarkerManager: its marker is not friendly).</summary>
+        public bool IsPointWaypoint(uint mapContextId, uint teleporterId) =>
+            Definitions.ContainsKey(mapContextId) && PointsOn(mapContextId).Any(p => p.Waypoints.Contains(teleporterId));
+
+        /// <summary>The spawn pools of a point's medic: those linked to it as its service.</summary>
+        private static List<SpawnPool> MedicPoolsOf(MapChannel map, Point point)
+        {
+            if (map?.SpawnPools == null || point.Source.ServicePools.Count == 0)
+                return new List<SpawnPool>();
+
+            return map.SpawnPools.Where(p => p != null && point.Source.ServicePools.Contains(p.DbId)).ToList();
+        }
+
+        /// <summary>
+        /// Whether a point's hospital has its medic: it has none to lose, or one is standing or on
+        /// its way - set down for a new holder, or brought back by its pool.
+        /// </summary>
+        public bool MedicUp(Match match, Point point)
+        {
+            var pools = MedicPoolsOf(match?.Map, point);
+
+            return pools.Count == 0 || pools.Any(p => !p.HasSpawned || p.AliveCreatures + p.QueuedCreatures + p.DropshipQueue > 0);
         }
 
         /// <summary>The spawn pools of a point's turrets: those linked to it as the AFS's.</summary>
@@ -798,7 +880,8 @@ namespace Rasa.Managers
         /// </summary>
         private void Defences(Match match, Point point)
         {
-            var pools = TurretPoolsOf(match.Map, point);
+            // The turrets, and the hospital's medic with them.
+            var pools = TurretPoolsOf(match.Map, point).Concat(MedicPoolsOf(match.Map, point)).ToList();
 
             ControlPoints.TakeOffLiving(match.Map, pools);
 
@@ -809,6 +892,9 @@ namespace Rasa.Managers
                 pool.HasSpawned = false;
                 pool.UpdateTimer = pool.RespawnTime;
             }
+
+            // A new holder's medic is on his way: nothing to tell anyone.
+            point.MedicWasUp = true;
 
             foreach (var id in point.Source.Fields)
             {
@@ -1280,7 +1366,8 @@ namespace Rasa.Managers
             var team = match.Find(player).Team;
             var open = new HashSet<uint> { match.Definition.HospitalOf(team) };
 
-            foreach (var point in match.Points.Where(p => p.Owner == team))
+            // A point's while its medic stands: dead, his hospital takes nobody back.
+            foreach (var point in match.Points.Where(p => p.Owner == team && MedicUp(match, p)))
                 foreach (var id in point.Source.Hospitals)
                     open.Add(id);
 
@@ -1846,6 +1933,23 @@ namespace Rasa.Managers
                 var open = match.Phase == Phase.Running && GarrisonOf(match.Map, point.Source) != ControlPoints.Garrison.Standing;
 
                 DynamicObjectManager.Instance.SetEnabled(point.Object, open);
+
+                // The hospital's medic killed, or back: the holder's hospital markers, and word to them.
+                var medic = MedicUp(match, point);
+
+                if (medic != point.MedicWasUp)
+                {
+                    point.MedicWasUp = medic;
+
+                    if (point.Owner != 0)
+                        foreach (var member in match.Team(point.Owner))
+                        {
+                            ShowHospitals(match, member.Client);
+                            Say(member.Client, medic
+                                ? $"{point.Name}'s medic is back: its hospital is open to {TeamName(point.Owner)} again."
+                                : $"{point.Name}'s medic is dead: its hospital is closed until he is back.");
+                        }
+                }
             }
         }
 

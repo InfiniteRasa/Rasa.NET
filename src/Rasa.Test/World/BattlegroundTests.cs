@@ -1499,6 +1499,123 @@ namespace Rasa.Test.World
             }
         }
 
+        /// <summary>A point's medic's pool, as Edmund_range_medics links one (kind 7), with the medic standing.</summary>
+        private static (SpawnPool Pool, Creature Medic) Medic(Fixture f, uint point, uint poolId)
+        {
+            var pool = new SpawnPool
+            {
+                DbId = poolId,
+                Mode = SpawnPoolManager.ModeControlPoint,
+                RespawnTime = 300_000,
+                MapContextId = MapId,
+                RuntimeMapChannel = f.World.Map,
+                Position = f.Point(point).Source.Position,
+                SpawnSlot = new List<SpawnPoolSlot>()
+            };
+
+            f.World.Map.SpawnPools.Add(pool);
+            f.Point(point).Source.ServicePools.Add(poolId);
+
+            return (pool, new Creature { SpawnPool = pool, RuntimeMapChannel = f.World.Map, TargetCategory = TargetCategory.Friendly });
+        }
+
+        private static List<string> SystemLines(Client client) =>
+            Packets(client).OfType<SystemMessagePacket>().Select(p => p.TextMessage).ToList();
+
+        [TestMethod]
+        public void APointsMedicIsItsHoldersAndWhileHeIsDeadItsHospitalIsClosed()
+        {
+            using var f = new Fixture();
+            var red = f.Join(Battlegrounds.Red);
+            var blue = f.Join(Battlegrounds.Blue);
+            var (pool, medic) = Medic(f, Whiskey, 9501);
+
+            f.Begin();
+            Assert.AreEqual(0u, f.Grounds.TeamOf(medic));
+            CollectionAssert.DoesNotContain(f.Grounds.HospitalsFor(red.Player).Select(h => h.TeleporterId).ToList(), WhiskeyHospital);
+
+            f.Grounds.SetOwner(f.Match, f.Point(Whiskey), Battlegrounds.Red);
+            Assert.IsTrue(pool.IsGarrison, "set down for Red Team");
+            Assert.IsFalse(pool.Suspended);
+            Assert.AreEqual(pool.RespawnTime, pool.UpdateTimer, "at once");
+            Assert.AreEqual(Battlegrounds.Red, f.Grounds.TeamOf(medic));
+            Assert.IsTrue(Pvp.IsEnemySummon(blue.Player, medic), "Blue Team's to kill");
+            Assert.AreEqual(TargetCategory.Hostile, Pvp.CategoryFor(medic, blue.Player));
+            Assert.AreEqual(TargetCategory.Friendly, Pvp.CategoryFor(medic, red.Player));
+            Assert.IsFalse(f.Grounds.FightsForTeam(medic), "a medic fights nobody");
+            Assert.IsFalse(Pvp.SummonMayFight(medic, blue.Player.EntityId));
+            Assert.IsTrue(f.Grounds.MedicUp(f.Match, f.Point(Whiskey)), "on his way");
+            CollectionAssert.Contains(f.Grounds.HospitalsFor(red.Player).Select(h => h.TeleporterId).ToList(), WhiskeyHospital);
+
+            // Killed: the hospital is closed to Red Team, who are told.
+            pool.HasSpawned = true;
+            pool.AliveCreatures = 0;
+            Drain(red);
+            Drain(blue);
+            f.Tick(1000);
+            Assert.IsFalse(f.Grounds.MedicUp(f.Match, f.Point(Whiskey)));
+            CollectionAssert.DoesNotContain(f.Grounds.HospitalsFor(red.Player).Select(h => h.TeleporterId).ToList(), WhiskeyHospital);
+            CollectionAssert.Contains(f.Grounds.HospitalsFor(red.Player).Select(h => h.TeleporterId).ToList(), RedHospital, "their base's stays");
+            Assert.IsTrue(SystemLines(red).Any(t => t.Contains("Whiskey's medic is dead")));
+            Assert.IsFalse(SystemLines(blue).Any(t => t.Contains("medic")), "the other team is not told");
+
+            // His pool brings him back: open again.
+            pool.AliveCreatures = 1;
+            f.Tick(1000);
+            CollectionAssert.Contains(f.Grounds.HospitalsFor(red.Player).Select(h => h.TeleporterId).ToList(), WhiskeyHospital);
+            Assert.IsTrue(SystemLines(red).Any(t => t.Contains("Whiskey's medic is back")));
+
+            // Dead, and the point taken: Blue Team's medic is set down at once, and their hospital open.
+            pool.AliveCreatures = 0;
+            f.Tick(1000);
+            f.Grounds.SetOwner(f.Match, f.Point(Whiskey), Battlegrounds.Blue);
+            Assert.IsFalse(pool.HasSpawned);
+            Assert.AreEqual(Battlegrounds.Blue, f.Grounds.TeamOf(medic));
+            CollectionAssert.Contains(f.Grounds.HospitalsFor(blue.Player).Select(h => h.TeleporterId).ToList(), WhiskeyHospital);
+
+            f.Grounds.End(f.Match, Battlegrounds.Blue);
+            Assert.IsTrue(pool.Suspended, "nobody's: no medic");
+            Assert.AreEqual(0u, f.Grounds.TeamOf(medic));
+        }
+
+        [TestMethod]
+        public void APointsWaypointIsClosedAndShownDark()
+        {
+            using var f = new Fixture();
+            const uint waypointId = 528, otherId = 9999;
+            var info = new WaypointInfo(waypointId, false, WaypointType.Waypoint);
+            var pad = new DynamicObject
+            {
+                MapContextId = MapId, DynamicObjectType = DynamicObjectType.Waypoint, ObjectData = info,
+                StateId = UseObjectState.TsState1, EntityClassId = (EntityClasses)Battlegrounds.BlueTeleporterClassId
+            };
+
+            f.Grounds.PointsOn(MapId).Single(p => p.Id == Whiskey).Waypoints.Add(waypointId);
+            f.World.Map.Teleporters[waypointId] = pad;
+
+            Assert.IsNotNull(f.Match);
+            Assert.IsTrue(info.Contested, "closed: neither gained, listed nor answered");
+            Assert.AreEqual(UseObjectState.TsState0, pad.StateId, "the pad without its field");
+            Assert.IsTrue(f.Grounds.IsClosedWaypoint(pad));
+            Assert.IsTrue(f.Grounds.IsPointWaypoint(MapId, waypointId));
+            Assert.IsFalse(f.Grounds.IsPointWaypoint(MapId, otherId));
+            Assert.IsFalse(f.Grounds.IsPointWaypoint(999, waypointId), "no battleground there");
+            Assert.IsFalse(f.Grounds.IsClosedWaypoint(new DynamicObject
+            {
+                MapContextId = MapId, ObjectData = new WaypointInfo(otherId, false, WaypointType.Waypoint)
+            }), "a waypoint no point has");
+
+            // Through a whole match and its end, still closed.
+            f.Join(Battlegrounds.Red);
+            f.Join(Battlegrounds.Blue);
+            f.Begin();
+            f.Grounds.SetOwner(f.Match, f.Point(Whiskey), Battlegrounds.Red);
+            Assert.IsTrue(info.Contested, "a team holding the point opens nothing");
+            f.Grounds.End(f.Match, Battlegrounds.Red);
+            Assert.IsTrue(info.Contested);
+            Assert.AreEqual(UseObjectState.TsState0, pad.StateId);
+        }
+
         #endregion
 
         #region Fighting
@@ -2631,8 +2748,9 @@ namespace Rasa.Test.World
 
                 CollectionAssert.AreEqual(new[] { "101|Whiskey|10000071|134419591466262", "102|Charlie|10000071|134419591466263", "103|Echo|10000071|134419591466264" },
                     Rows("select id, name, class_id, marker_entity_id from control_point where map_context_id = 2374 order by id"));
-                // The seed's eleven, and the turrets' and fields' of Edmund_range_defenses.
-                Assert.AreEqual((11 + 2 * EdmundRangeDefenses.Spots.Length + EdmundRangeDefenses.Gates.Length).ToString(),
+                // The seed's eleven, the turrets' and fields' of Edmund_range_defenses, and the
+                // medics' of Edmund_range_medics.
+                Assert.AreEqual((11 + 2 * EdmundRangeDefenses.Spots.Length + EdmundRangeDefenses.Gates.Length + EdmundRangeMedics.PointMedics.Length).ToString(),
                     Rows("select count(*) from control_point_link where control_point_id between 101 and 103").Single());
 
                 CollectionAssert.AreEqual(new[] { "9003|2|2374", "9004|3|2374", "9005|4|2374", "9006|4|2374" },

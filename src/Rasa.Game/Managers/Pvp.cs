@@ -46,7 +46,8 @@ namespace Rasa.Managers
     /// What belongs to a team fights for it the same way: a battleground point's turret, while
     /// a team holds the point (Battlegrounds.TeamOf), may attack the other team's players and
     /// their creatures, and is shown HOSTILE to them and attackable by them. Its hits are its
-    /// own, a creature's, not a player's: not halved, and no kill of anyone's.
+    /// own, a creature's, not a player's: not halved, and no kill of anyone's. A point's medic
+    /// is the team's too, HOSTILE to the other team and theirs to kill, and fights nobody.
     ///
     /// The debuffs a player puts on an enemy player last PVP_EFFECT_DURATION_MODIFIER less
     /// (GameEffectManager.Attach); stuns and knockbacks are scaled where they are made
@@ -174,9 +175,13 @@ namespace Rasa.Managers
             if (creature is null)
                 return false;
 
-            // A team's creature: the other team's players, and the creatures of theirs.
+            // A team's creature that fights for it (a turret, not a medic): the other team's
+            // players, and the creatures of theirs.
             if (creature.MasterEntityId == 0)
             {
+                if (!Battlegrounds.Instance.FightsForTeam(creature))
+                    return false;
+
                 if (EntityManager.Instance.Players.TryGetValue(entityId, out var enemy))
                     return Battlegrounds.Instance.IsEnemyTeamCreature(enemy, creature);
 

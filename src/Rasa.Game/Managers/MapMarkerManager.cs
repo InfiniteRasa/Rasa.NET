@@ -251,8 +251,12 @@ namespace Rasa.Managers
                     // PvP rule that says where it is not safe. They are sent as what is true on
                     // this server rather than left out, because the client draws the dot from
                     // isFriendly and the tooltip line from all three.
+                    //
+                    // A battleground point's waypoint is closed to everyone (Battlegrounds): never
+                    // friendly, so the map does not offer what the pad will not do.
                     return MapMarkerState.Teleporter(marker.MarkerType, foundWaypoints.Contains(marker.ObjectId),
-                        isFriendly: marker.Source != MapMarkerSource.Teleporter || ControlPoints.Instance.IsOpen(marker.ObjectId));
+                        isFriendly: marker.Source != MapMarkerSource.Teleporter
+                                    || ControlPoints.Instance.IsOpen(marker.ObjectId) && !Battlegrounds.Instance.IsPointWaypoint(marker.MapContextId, marker.ObjectId));
 
                 case MapMarkerType.CraftingStation:
                     // Every station in the table is one the crafting handlers will serve.

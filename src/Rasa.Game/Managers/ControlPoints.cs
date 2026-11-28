@@ -208,6 +208,12 @@ namespace Rasa.Managers
             /// <summary>The world_destructible rows of the force fields that are the holder's.</summary>
             public HashSet<uint> Fields { get; } = new HashSet<uint>();
 
+            /// <summary>
+            /// A battleground point's service pools (control_point_link kind 7): its hospital's medic,
+            /// the holder's (Battlegrounds). An open-world point's are found by pool (ServicePointOf).
+            /// </summary>
+            public HashSet<uint> ServicePools { get; } = new HashSet<uint>();
+
             /// <summary>The usable on its map's own channel, once the map has it.</summary>
             public DynamicObject Object { get; set; }
 
@@ -377,7 +383,7 @@ namespace Rasa.Managers
                 }
 
                 // A battleground's point has its links and is found by none of them: its pools,
-                // hospital, waypoint and force fields are its match's to run (Battlegrounds).
+                // hospital and its medic, waypoint and force fields are its match's to run (Battlegrounds).
                 if (point.IsBattleground)
                 {
                     switch (link.Kind)
@@ -388,6 +394,7 @@ namespace Rasa.Managers
                         case ControlPointLinkEntry.KindWaypoint: point.Waypoints.Add(link.ObjectId); break;
                         case ControlPointLinkEntry.KindBoss: point.Bosses.Add(link.ObjectId); break;
                         case ControlPointLinkEntry.KindForceField: point.Fields.Add(link.ObjectId); break;
+                        case ControlPointLinkEntry.KindServicePool: point.ServicePools.Add(link.ObjectId); break;
                     }
 
                     continue;

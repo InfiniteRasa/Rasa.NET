@@ -626,8 +626,11 @@ namespace Rasa.Managers
                     if (teleporter.RespawnTime <= 0)
                     {
                         // Running before it is put in the world: AddToWorld shows it at once to
-                        // whoever is in range, in the state it has then (TeleporterRunningState).
-                        teleporter.StateId = TeleporterRunningState(teleporter.EntityClassId);
+                        // whoever is in range, in the state it has then (TeleporterRunningState) -
+                        // or dark, a battleground point's waypoint, which is closed (Battlegrounds).
+                        teleporter.StateId = Battlegrounds.Instance.IsClosedWaypoint(teleporter)
+                            ? UseObjectState.TsState0
+                            : TeleporterRunningState(teleporter.EntityClassId);
                         CellManager.Instance.AddToWorld(mapChannel, teleporter);
                         teleporter.IsInWorld = true;
                     }
