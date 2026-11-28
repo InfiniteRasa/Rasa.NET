@@ -243,9 +243,22 @@ namespace Rasa.Managers
         /// <summary>
         /// Whether a pool with nothing alive may spawn: it has never been cleared, or it was
         /// cleared the respawn time ago. With no respawn time (0 or less) a cleared pool stays
-        /// dead until the instance is closed.
+        /// dead until the instance is closed, and so does one of the pools that spawn once in a
+        /// copy (<see cref="SpawnPoolManager.SpawnsOncePerCopy"/>).
         /// </summary>
         public bool RespawnDue(SpawnPool pool)
+        {
+            if (pool == null || pool.ClearedAtUtcMs == 0)
+                return true;
+
+            if (SpawnPoolManager.SpawnsOncePerCopy(pool.DbId))
+                return false;
+
+            return RespawnTimePassed(pool);
+        }
+
+        /// <summary>Whether the instance's respawn time has passed since the pool was cleared; never with no respawn time.</summary>
+        public bool RespawnTimePassed(SpawnPool pool)
         {
             if (pool == null || pool.ClearedAtUtcMs == 0)
                 return true;

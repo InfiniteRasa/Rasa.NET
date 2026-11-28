@@ -10,6 +10,7 @@ namespace Rasa.Managers
     using Repositories.UnitOfWork;
     using Structures;
     using Structures.World;
+    using Services.Preloader.Missions.Pools;
 
     public class SpawnPoolManager
     {
@@ -374,7 +375,9 @@ namespace Rasa.Managers
 
                 if (squadState != null)
                 {
-                    if (!squadState.RespawnDue(spawnPool))
+                    // A pool that spawns once in a copy is back all the same while a mission in it still needs its drops.
+                    if (!squadState.RespawnDue(spawnPool) &&
+                        !(SpawnsOncePerCopy(spawnPool.DbId) && squadState.RespawnTimePassed(spawnPool) && WantedForMission(mapChannel, spawnPool)))
                         continue;
 
                     spawnPool.UpdateTimer = spawnPool.RespawnTime;
@@ -1240,6 +1243,79 @@ namespace Rasa.Managers
         /// its objective is open (Maligo Base's officers).
         /// </summary>
         private bool ReturnsOnOwnTime(uint poolId) => IsStaged(poolId) || IsNamedPublicSpawn(poolId);
+
+        /// <summary>
+        /// The pools that spawn once in each copy of their squad instance and never again once
+        /// cleared, until the copy is closed (SquadInstanceState.RespawnDue): the Retread Caves'
+        /// Miasmas, which stopped respawning in January 2008 (PoolsRetreadCavesV2). Outside a
+        /// squad instance they respawn as any pool does.
+        ///
+        /// A copy is kept until the weekly reset, so one exception: a cleared pool comes back on
+        /// the instance's respawn time while someone in the copy still needs what its creatures
+        /// drop for a mission (<see cref="WantedForMission"/>). Miasma Mutations' samples come only
+        /// from the Lair's Mutated Miasmas; a squad that had cleared the Lair before taking it, or
+        /// a second of its members taking it later, would otherwise wait for the reset.
+        /// </summary>
+        public static readonly IReadOnlySet<uint> OncePerCopy = new HashSet<uint>(PoolsRetreadCavesV2.MiasmaPools);
+
+        /// <summary>Whether the pool spawns once in a copy of its squad instance (<see cref="OncePerCopy"/>).</summary>
+        public static bool SpawnsOncePerCopy(uint poolId) => OncePerCopy.Contains(poolId);
+
+        /// <summary>
+        /// Whether a player in game on the map has a mission open whose items drop from one of the
+        /// pool's creatures on this map, the objective it counts for not yet done. Replaceable for tests.
+        /// </summary>
+        public static Func<MapChannel, SpawnPool, bool> WantedForMission { get; set; } = DropsForAnOpenMission;
+
+        internal static bool DropsForAnOpenMission(MapChannel map, SpawnPool pool)
+        {
+            if (map?.MapInfo == null || pool?.SpawnSlot == null || map.ClientList == null)
+                return false;
+
+            var creatures = pool.SpawnSlot.Where(slot => slot != null && slot.CreatureId != 0).Select(slot => slot.CreatureId).ToHashSet();
+            var mapContextId = map.MapInfo.MapContextId;
+
+            if (creatures.Count == 0)
+                return false;
+
+            MissionApplication missions;
+
+            try
+            {
+                missions = MissionApplication.Instance;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+
+            foreach (var client in map.ClientList.ToArray())
+            {
+                var player = client?.Player;
+
+                if (player == null || client.State != ClientState.Ingame || !ReferenceEquals(player.MapChannel, map))
+                    continue;
+
+                foreach (var log in player.Missions.Values.ToArray())
+                {
+                    if (log.State != MissionState.Active || missions?.TryGetOperationalMission(log.MissionId, out var mission) != true)
+                        continue;
+
+                    foreach (var binding in mission.Items.Values)
+                    {
+                        var drop = binding.Drop;
+
+                        if (drop == null || drop.ChancePercent == 0 || drop.MapContextId != mapContextId || !drop.CreatureIds.Any(creatures.Contains))
+                            continue;
+
+                        if (!log.Objectives.TryGetValue(drop.ObjectiveId, out var objective) || objective.State != MissionObjectiveState.Completed)
+                            return true;
+                    }
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// Every automatic pool of hostile creatures whose area comes within SafeClearance of a

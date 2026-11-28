@@ -55,6 +55,14 @@ namespace Rasa.Managers
     ///    <see cref="RearmMs"/> later. Its arg is the row's, or by its class's name: lightning,
     ///    geyser, hornito, a falling bomb, a large explosion for a mortar or a cannon, a small one
     ///    otherwise.
+    ///  - A mine (<see cref="MineClasses"/>: UsableTwoStateHumMineV01, a two-state switch whose
+    ///    change from USE_TS_STATE_0 to _1 plays battlefield_mine.pkg and leaves no mesh): it
+    ///    starts armed, in USE_TS_STATE_0, and is no use to anyone. A living player who comes
+    ///    within <see cref="MineTriggerRadius"/> of it sets it off - Use to USE_TS_STATE_1, the
+    ///    blast, OBJ_DAMAGE_MINE unless the row says otherwise - and it is spent: armed again
+    ///    after its row's reset, or never with none (the Mad Bomber's presents in the Retread
+    ///    Caves, armed again after the squad's respawn time). A player on the floor above or
+    ///    below, an untargetable game master or a creature sets none off.
     ///  - CONTROLPANEL, ACCESSMODULE, PRESSUREPLATESWITCH, POWERMODULE, POWEREDACCESSMODULE,
     ///    POWERGENERATOR, ENERGYHOPPER, OVERLOADER, ADVENTURELAUNCHER, ADVENTUREEXTRACTOR,
     ///    BENEFACTORDISKPUZZLEPIECE, MECHPAD: shown in their state; nothing more is known of them
@@ -86,6 +94,7 @@ namespace Rasa.Managers
             Acceptor,           // ITEMACCEPTOR 43
             Bomb,               // BOMB 42
             Explosion,          // RANDOMEXPLOSION 48
+            Mine,               // a two-state mine (MineClasses), set off by a player close by
             Display             // the rest that can be shown in a state
         }
 
@@ -104,6 +113,18 @@ namespace Rasa.Managers
         public const uint DefaultExplosionDamageMin = 100;
         public const uint DefaultExplosionDamageMax = 200;
         public const double DefaultExplosionRadius = 6;
+        public const uint DefaultMineDamageMin = 60;
+        public const uint DefaultMineDamageMax = 120;
+        public const double DefaultMineRadius = 5;
+
+        /// <summary>How near a living player has to come to a mine to set it off, across the ground.</summary>
+        public const float MineTriggerRadius = 2.5f;
+
+        /// <summary>The mine classes: two-state switches that go off as a player steps by (<see cref="Kind.Mine"/>).</summary>
+        public static readonly IReadOnlySet<EntityClasses> MineClasses = new HashSet<EntityClasses>
+        {
+            (EntityClasses)6201,    // UsableTwoStateHumMineV01: TS_STATE_0 -> _1 plays battlefield_mine.pkg, _1 has no mesh (usabledata)
+        };
 
         /// <summary>How long after a blast a random explosion's state effect is put back.</summary>
         public const long RearmMs = 3000;
@@ -327,8 +348,18 @@ namespace Rasa.Managers
 
             long Seconds(uint value, uint fallback) => (value != 0 ? value : fallback) * 1000L;
 
-            var damageMin = row.DamageMin != 0 ? row.DamageMin : kind == Kind.Bomb ? DefaultBombDamageMin : DefaultExplosionDamageMin;
-            var damageMax = Math.Max(damageMin, row.DamageMax != 0 ? row.DamageMax : kind == Kind.Bomb ? DefaultBombDamageMax : DefaultExplosionDamageMax);
+            var damageMin = row.DamageMin != 0 ? row.DamageMin : kind switch
+            {
+                Kind.Bomb => DefaultBombDamageMin,
+                Kind.Mine => DefaultMineDamageMin,
+                _ => DefaultExplosionDamageMin
+            };
+            var damageMax = Math.Max(damageMin, row.DamageMax != 0 ? row.DamageMax : kind switch
+            {
+                Kind.Bomb => DefaultBombDamageMax,
+                Kind.Mine => DefaultMineDamageMax,
+                _ => DefaultExplosionDamageMax
+            });
             var intervalMin = kind == Kind.Bomb ? Seconds(row.IntervalMinSeconds, DefaultBombFuseSeconds) : Seconds(row.IntervalMinSeconds, DefaultExplosionMinSeconds);
             var intervalMax = Math.Max(intervalMin, kind == Kind.Bomb ? intervalMin : Seconds(row.IntervalMaxSeconds, DefaultExplosionMaxSeconds));
 
@@ -342,7 +373,7 @@ namespace Rasa.Managers
                 Position = row.Position,
                 Rotation = row.Rotation,
                 State = state,
-                Usable = row.Usable != 0 && kind is not (Kind.Explosion or Kind.Display),
+                Usable = row.Usable != 0 && kind is not (Kind.Explosion or Kind.Mine or Kind.Display),
                 ItemTemplateId = row.ItemTemplateId,
                 ItemClassId = row.ItemClassId,
                 ItemCount = Math.Max(1, row.ItemCount),
@@ -357,8 +388,18 @@ namespace Rasa.Managers
                 IntervalMaxMs = intervalMax,
                 DamageMin = damageMin,
                 DamageMax = damageMax,
-                Radius = (float)(row.Radius > 0 ? row.Radius : kind == Kind.Bomb ? DefaultBombRadius : DefaultExplosionRadius),
-                ActionArg = row.ActionArg != 0 ? row.ActionArg : kind == Kind.Bomb ? BombBlast : ArgOf(className),
+                Radius = (float)(row.Radius > 0 ? row.Radius : kind switch
+                {
+                    Kind.Bomb => DefaultBombRadius,
+                    Kind.Mine => DefaultMineRadius,
+                    _ => DefaultExplosionRadius
+                }),
+                ActionArg = row.ActionArg != 0 ? row.ActionArg : kind switch
+                {
+                    Kind.Bomb => BombBlast,
+                    Kind.Mine => Mine,
+                    _ => ArgOf(className)
+                },
                 Comment = row.Comment ?? "",
                 IsPutDown = isPutDown
             };
@@ -387,7 +428,7 @@ namespace Rasa.Managers
                 return $"entity class {(uint)classId} ({classInfo.ClassName}) is no usable this places";
 
             augmentation = mine[0];
-            kind = KindOf(augmentation);
+            kind = MineClasses.Contains(classId) && augmentation == AugmentationType.TwoStateSwitch ? Kind.Mine : KindOf(augmentation);
             return null;
         }
 
@@ -869,6 +910,18 @@ namespace Rasa.Managers
                         Show(live, placement.State, 0);
                 }
 
+                if (placement.Kind == Kind.Mine)
+                {
+                    if (live.State == UseObjectState.TsState0 && SetOff(live) is { } stepper)
+                    {
+                        Show(live, UseObjectState.TsState1, stepper.EntityId);
+                        Blast(live);
+                        live.ResetAt = placement.ResetMs > 0 ? now + placement.ResetMs : 0;
+                    }
+
+                    continue;
+                }
+
                 if (placement.Kind != Kind.Explosion)
                     continue;
 
@@ -894,6 +947,34 @@ namespace Rasa.Managers
                     live.NextBlastAt = now + NextWait(placement);
                 }
             }
+        }
+
+        /// <summary>The living player in game who has come within <see cref="MineTriggerRadius"/> of an armed mine, if any: the nearest.</summary>
+        private static Manifestation SetOff(Live mine)
+        {
+            var origin = mine.Object.Position;
+            Manifestation nearest = null;
+            var best = float.MaxValue;
+
+            foreach (var client in mine.Map.ClientList.ToList())
+            {
+                var player = client?.Player;
+
+                if (player == null || client.State != ClientState.Ingame || !ReferenceEquals(player.MapChannel, mine.Map) ||
+                    player.IsGone || player.State == CharacterState.Dead || player.State == CharacterState.Dying ||
+                    player.GmUntargetable || Math.Abs(player.Position.Y - origin.Y) > MineTriggerRadius)
+                    continue;
+
+                var across = new Vector2(player.Position.X - origin.X, player.Position.Z - origin.Z).Length();
+
+                if (across <= MineTriggerRadius && across < best)
+                {
+                    best = across;
+                    nearest = player;
+                }
+            }
+
+            return nearest;
         }
 
         /// <summary>
