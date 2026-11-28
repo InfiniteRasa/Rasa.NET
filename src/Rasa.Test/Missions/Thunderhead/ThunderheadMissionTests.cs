@@ -1685,21 +1685,28 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
-        /// 20271115000950 alone (play follow-up, to-fix rows 27 and 28): 1414's scene gives Lt. Brown's role a defeat sequence (no
-        /// intent: his death stops the follow); Pfund's and Kundla's pools stand on the colony's north step. Down (to 20271115000900)
-        /// puts the set 7 follow-up's exact scene (000750's, as deployed) and set 8's two places back and changes no other scene,
-        /// marker, mission or pool row; Up again, the play follow-up's.
+        /// 20271115000950 alone (play follow-up, to-fix rows 27, 28 and 31): 1414's scene gives Lt. Brown's role a defeat sequence
+        /// (no intent: his death stops the follow); Pfund's and Kundla's pools stand on the colony's north step; 1425's three
+        /// technicians stand in the chunnel (their roles' places only) and Kill the Technicians' marker with technician 1. Down (to
+        /// 20271115000900) puts the set 7 follow-up's exact 1414 scene (000750's, as deployed), set 8's exact 1425 scene and
+        /// marker and set 8's two places back and changes no other scene, marker, mission or pool row; Up again, the play
+        /// follow-up's.
         /// </summary>
         [TestMethod]
         public void ThePlayFollowUpRollsBackAlone()
         {
             using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: PlayFollowUp);
             var world = harness.World;
-            string Bindings() => world.Set<MissionSceneBindingEntry>().AsNoTracking()
-                .Single(entry => entry.ContentRevision == Revision && entry.MissionId == 1414 && entry.ScriptKey == "data.sequence").Bindings;
-            string Others() => string.Join(";", world.Set<MissionSceneBindingEntry>().AsNoTracking().Where(entry => entry.MissionId != 1414)
+            string Bindings(uint mission = 1414) => world.Set<MissionSceneBindingEntry>().AsNoTracking()
+                .Single(entry => entry.ContentRevision == Revision && entry.MissionId == mission && entry.ScriptKey == "data.sequence").Bindings;
+            var doorMarker = ThunderheadPlayFollowUpV1.TechnicianMarker;
+            string Marker() => world.MissionIndicatorEntries.AsNoTracking()
+                .Where(entry => entry.ContentRevision == Revision && entry.MissionId == 1425 && entry.ObjectiveId == ThunderheadSlamTheDoorClosedV1.KillTheTechnicians && entry.IndicatorId == doorMarker)
+                .AsEnumerable().Select(entry => System.FormattableString.Invariant($"({entry.PosX:0.00}, {entry.PosY:0.00}, {entry.PosZ:0.00}) r{entry.Radius:0}")).Single();
+            string Others() => string.Join(";", world.Set<MissionSceneBindingEntry>().AsNoTracking().Where(entry => entry.MissionId != 1414 && entry.MissionId != 1425)
                     .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ContentRevision).Select(entry => entry.MissionId + ":" + entry.Bindings).ToList()) + "|" +
-                string.Join(";", world.MissionIndicatorEntries.AsNoTracking().OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ThenBy(entry => entry.IndicatorId)
+                string.Join(";", world.MissionIndicatorEntries.AsNoTracking().Where(entry => !(entry.MissionId == 1425 && entry.IndicatorId == doorMarker))
+                    .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ThenBy(entry => entry.IndicatorId)
                     .Select(entry => entry.MissionId + "." + entry.IndicatorId + ":" + entry.PosX + "," + entry.PosY + "," + entry.PosZ).ToList()) + "|" +
                 string.Join(";", world.MissionContentDefinitionEntries.AsNoTracking().OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ContentRevision)
                     .Select(entry => entry.MissionId + ":" + entry.Enabled).ToList()) + "|" +
@@ -1717,15 +1724,35 @@ namespace Rasa.Test.Missions.Thunderhead
             var down = scene.Sequences[ThunderheadPlayFollowUpV1.BrownDownSequence];
             Assert.AreEqual((0, 0, 0, 0), (down.World.Count, down.Character.Count, down.Signals.Count, down.Timers.Count), "the defeat only: no intent, signal or timer");
             Assert.AreEqual(scene.Sequences.Count - 1, ThunderheadSet7FollowUpV1.TroopsScene().Sequences.Count, "one sequence more, nothing else");
+
+            // 1425 (row 31): set 8's scene as deployed is ThunderheadSlamTheDoorClosedV1.Scene's JSON; since, the technicians' places only.
+            var doorBefore = ThunderheadSet7FollowUpV1.Json(ThunderheadSlamTheDoorClosedV1.Scene());
+            var doorNow = ThunderheadSet7FollowUpV1.Json(ThunderheadPlayFollowUpV1.DoorScene());
+            Assert.AreEqual(doorBefore, ThunderheadSet7FollowUpV1.Json(ThunderheadPlayFollowUpV1.DoorSceneBefore()), "before: 000800's scene");
+            Assert.AreEqual(doorNow, Bindings(1425), "1425: the follow-up's scene stored");
+            var door = Scenes(harness).Single(entry => entry.MissionId == 1425).Scene;
+            var setEight = ThunderheadSlamTheDoorClosedV1.Scene();
+            for (var index = 0; index < ThunderheadPlayFollowUpV1.TechniciansNow.Length; index++)
+            {
+                var role = ThunderheadSlamTheDoorClosedV1.TechnicianRole(index);
+                Assert.AreEqual(ThunderheadPlayFollowUpV1.TechniciansNow[index], door.Actors[role].Position, $"technician {index + 1}'s place");
+                door.Actors[role] = setEight.Actors[role];
+            }
+            Assert.AreEqual(doorBefore, ThunderheadSet7FollowUpV1.Json(door), "1425: nothing else in its scene");
+            Assert.AreEqual("(-188.00, 105.78, 116.00) r10", Marker(), "1425's marker on technician 1");
             var others = Others();
             world.GetService<IMigrator>().Migrate(FaultLeverSet);
             world.ChangeTracker.Clear();
             Assert.AreEqual(deployed, Bindings(), "Down: 000750's exact scene");
+            Assert.AreEqual(doorBefore, Bindings(1425), "Down: 000800's exact 1425 scene");
+            Assert.AreEqual("(-187.00, 105.78, 103.00) r10", Marker(), "Down: 1425's marker at set 8's technician 1");
             Assert.AreEqual("800043 (31.00, 152.50, -461.00); 800045 (41.00, 152.50, -461.00)", Officers(), "Down: set 8's places");
             Assert.AreEqual(others, Others(), "Down: no other scene, marker or mission");
             world.GetService<IMigrator>().Migrate(PlayFollowUp);
             world.ChangeTracker.Clear();
             Assert.AreEqual(now, Bindings(), "Up again");
+            Assert.AreEqual(doorNow, Bindings(1425), "Up again: 1425's");
+            Assert.AreEqual("(-188.00, 105.78, 116.00) r10", Marker(), "Up again: 1425's marker");
             Assert.AreEqual("800043 (33.50, 154.90, -441.00); 800045 (40.50, 155.00, -441.00)", Officers(), "Up again: the north step");
             Assert.AreEqual(others, Others(), "Up again: the rest as it was");
         }

@@ -430,7 +430,9 @@ and the client floor 2026-11-16).
 - [ ] 1425 Slam the Door Closed: Kundla, level 43. 1 the two Power Generators (name 245) in the Bane Incursion's chunnel
   ((-191, 105.61, 113), (-192, 105.61, 135); marker 243 between them): use the Detonation Device beside each ((-188, 105.61,
   110), (-188, 105.61, 139)) (the generators cannot be shot down: not interactable, a hit does nothing, as Ashen's 1500);
-  2 then three Thrax Technicians come at (-187, 105.8, 103): kill all three.
+  walk to device 1 along x -188 from the north and use it from (-188, 105.75, 113.5) (3.5 m; from the generator's west
+  side, (-191.9, 114.2), the generator is in the way); 2 then three Thrax Technicians come in the chunnel by generator 1
+  ((-188, 105.78, 116), (-185, 105.92, 118), (-188, 105.84, 120); play follow-up, row 31): kill all three.
   Turn-in at Kundla: 180000 XP, 10250 credits, one of 12119, 47916, 49172, 11983. Look: the generators blow, the
   technicians come and attack.
 - [ ] 1426 Anthill Exterminator: Westhead, level 43. 2 in the Burial Chamber (marker at (81, 29.18, -38), r20) kill the
@@ -458,7 +460,8 @@ and the client floor 2026-11-16).
 - Every leg is a declared line of corners on the client floor (ThunderheadRivasaTests.Walks, there and back); see the
   triage's set 8 notes for the legs that needed hand corners.
 - The colony is hostile all through (upstream's Atta and Bane pools, D81): 1425's generator 1 and device 1 stand 3.7 and
-  4.5 m inside the Bane Incursion's pool 531789 (generator 2, device 2 and the technicians at its edge); 1427's devices
+  4.5 m inside the Bane Incursion's pool 531789 (generator 2 and device 2 at its edge; the technicians, since the play
+  follow-up, 8-12 m inside it); 1427's devices
   Alpha, Charlie, Delta, Echo, Foxtrot 15.5, 12.5, 3.1, 13.5, 8.3 m inside pools 531788, 531786, 531790, 531787, 531789,
   Bravo 20.5 m outside 531786; the Imperial Guard 3.9 m inside the Queen's Chamber pool 531769. The way out of the arrival
   room passes pool 531773 (Atta Soldiers, (37, 161.7, -396.8), r13.6).
@@ -681,7 +684,7 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
 
 ## Play follow-up (migration `20271115000950_Thunderhead_play_follow_up`)
 
-From the real-client play of 2026-11-27 (to-fix rows 27 and 28 and the tester's notes).
+From the real-client play of 2026-11-27 and 2026-11-28 (to-fix rows 27, 28 and 31 and the tester's notes).
 
 - 1414 (data): Lt. Brown can fall on the way to Lacey: the station's foes may kill him during the escort. His role now has a
   defeat sequence: his death is the scene's defeat (the death ends his follow; no reward or objective change). Walk on to Lacey
@@ -701,6 +704,16 @@ From the real-client play of 2026-11-27 (to-fix rows 27 and 28 and the tester's 
   the arrival room (D79). No straight walk between two officers or from an officer to the colony way north comes within
   7 m (r + 1) of the link's centre; a walk from the arrival leaves the circle and does not come back (test
   NoOfficerWalkEntersTheExitLink). On the navmesh and the client floor, seen from 2 and 4 m on all four sides.
+- 1425 (data, row 31): set 8's three technicians stood at (-187, 105.8, 103), (-190, 105.6, 101), (-185, 105.6, 101):
+  south of the chunnel's closed south bulkhead door (client entity 134419591464525, its collision plane at z 104.5), on a
+  13.6 m2 navmesh island. They stayed there, did not attack, and every shot was "wholly behind cover" (0.1 of the damage)
+  even from 3 m; their Repair outran it. They now come in the chunnel by generator 1, inside both doors: (-188, 105.78, 116),
+  (-185, 105.92, 118), (-188, 105.84, 120), 3.6-4 m apart, on the player's region (a path to device 1), each seen with all
+  six cover points clear from 2 and 4 m on all four sides (local and upstream cover), and seen by the client's sight rule.
+  Kill the Technicians' marker moves to technician 1. Look: they attack at once; full hits, no "behind cover" line in
+  game.log. Device 1: walk to it along x -188 from the north; use it from (-188, 105.75, 113.5) (its use point 3.5 m off)
+  or from the south (-186, 105.74, 106.5); not from the generator's west side (test
+  SlamTheDoorClosedsTechniciansStandInTheChunnelInSightAndReach).
 - 1412, warehouse 1: the Juggernaut pool 800039 is in reach of upstream's Thrax Technician Lieutenants (pools 531757,
   531761; pool points 34 m and 44 m from 800039's): their CreatureSupport Repair (20 m) heals the Juggernauts (real client).
   Kill the technicians first. The way to warehouse 1

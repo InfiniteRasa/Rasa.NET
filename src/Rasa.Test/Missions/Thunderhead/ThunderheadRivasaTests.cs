@@ -155,6 +155,92 @@ namespace Rasa.Test.Missions.Thunderhead
         /// bodies usable. Both searched: 1 done, ten flares, 3 and #1 open, #1's spot only usable. In order, each spot's use takes
         /// a flare, shows it placed, opens the next; #10: Westhead pays once, and no flare is left.
         /// </summary>
+        /// <summary>
+        /// Play follow-up (to-fix row 31, real client 2026-11-28): set 8 stood 1425's technicians south of the chunnel's closed
+        /// south bulkhead door (client entity 134419591464525, its collision plane at z 104.5), on a 13.6 m2 navmesh island: they
+        /// stayed there, did not attack, and every shot was "wholly behind cover" (Cover.MinModifier) even from 3 m. Since, the
+        /// three come at their places in the chunnel (ThunderheadPlayFollowUpV1.TechniciansNow; within 3 m: they set out at once),
+        /// the places 2 m or more apart, each on the
+        /// player's navmesh region with a whole path to device 1 and to the player's stand there; from every navmesh spot 2 and
+        /// 4 m north, south, east and west of each (at least six of the eight) a player's shot gets more than Cover.MinModifier
+        /// through and the technician sees the player (BehaviorManager.Sees, its attack's sight test). Set 8's places, the same
+        /// technicians moved there: no region, no path, and from the play's stand 3 m north of them a shot gets the floor only.
+        /// </summary>
+        [TestMethod]
+        public void SlamTheDoorClosedsTechniciansStandInTheChunnelInSightAndReach()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            ThunderheadSubstationTests.EnterThunderhead(harness);
+            var copy = IntoRivasa(harness);
+            // The harness loads no cover; the server reads the map's navmesh/<map>.cover (NavMeshManager.LoadFiles).
+            copy.Cover ??= Rasa.Navigation.CoverMesh.Read(Rasa.Navigation.CoverMesh.PathFor(System.IO.Path.Combine(F.RepositoryRoot(), "navmesh"), "adv_arieki_ligo_thunderhead_rivasaattacolony"));
+            Accept(harness, P.Giver(copy, N.Kundla), Door.MissionId);
+            for (var index = 0; index < Door.DevicesAt.Length; index++)
+            {
+                P.Use(harness, copy, P.SceneObject(harness, copy, Door.MissionId, Door.DeviceRole(index)), Door.UseArgument);
+                P.Tick(harness, copy, 250);
+            }
+            var technicians = Enumerable.Range(0, Door.TechniciansAt.Length).Select(index => P.SceneCreature(harness, copy, Door.MissionId, Door.TechnicianRole(index))).ToList();
+            Assert.IsTrue(technicians.All(technician => technician != null), "the three came");
+            var device = At(Door.DevicesAt[0]);
+            var stand = new Vector3(-188f, 105.75f, 113.5f);   // the play sheet's stand at device 1, from the north (3.5 m)
+            var player = harness.Client.Player;
+            var failures = new List<string>();
+            for (var index = 0; index < technicians.Count; index++)
+            {
+                var technician = technicians[index];
+                var label = $"technician {index + 1}";
+                var place = At(ThunderheadPlayFollowUpV1.TechnicianAt(index));
+                // Each came at its place and is already on its way to the member (the attack): within 3 m of it.
+                if (Vector2.Distance(new(technician.Position.X, technician.Position.Z), new(place.X, place.Z)) > 3f)
+                    failures.Add($"{label}: came at {technician.Position}");
+                for (var other = index + 1; other < technicians.Count; other++)
+                    if (Vector3.Distance(place, At(ThunderheadPlayFollowUpV1.TechnicianAt(other))) < 2f)
+                        failures.Add($"{label} and {other + 1} stacked");
+                technician.Position = place;
+                if (copy.NavMesh.Connected(technician.Position, device) != true)
+                    failures.Add($"{label}: not on the player's region");
+                foreach (var (to, what) in new[] { (device, "device 1"), (stand, "the stand at device 1") })
+                {
+                    copy.NavMesh.FindPath(technician.Position, to, out var complete);
+                    if (!complete)
+                        failures.Add($"{label}: no whole path to {what}");
+                }
+                var spots = 0;
+                foreach (var radius in new[] { 2f, 4f })
+                    foreach (var (side, step) in new[] { ("north", Vector3.UnitZ), ("south", -Vector3.UnitZ), ("east", Vector3.UnitX), ("west", -Vector3.UnitX) })
+                    {
+                        var at = technician.Position + step * radius;
+                        if (copy.NavMesh.GroundHeight(at + new Vector3(0, 2, 0)) is not { } y || System.Math.Abs(y - at.Y) > 1.5f || copy.NavMesh.Connected(at with { Y = y }, device) != true)
+                            continue;
+                        spots++;
+                        player.Position = at with { Y = y };
+                        var modifier = Cover.Modifier(copy, player, technician);
+                        if (modifier <= Cover.MinModifier)
+                            failures.Add(System.FormattableString.Invariant($"{label}: shot from {radius} m {side} gets {modifier:0.00}"));
+                        if (!BehaviorManager.Sees(copy.Cover, technician, player))
+                            failures.Add($"{label}: does not see the player {radius} m {side}");
+                    }
+                if (spots < 6)
+                    failures.Add($"{label}: {spots} spots round it on the player's region");
+            }
+            Assert.IsEmpty(failures, string.Join("; ", failures));
+
+            // Set 8's places (behind the south door): the same technicians there.
+            var play = new Vector3(-187.97f, 105.8f, 106.97f);   // the real client's stand, 3 m from technician 2534 (2026-11-28 04:07)
+            for (var index = 0; index < technicians.Count; index++)
+            {
+                var technician = technicians[index];
+                technician.Position = At(Door.TechniciansAt[index]);
+                Assert.AreNotEqual(true, copy.NavMesh.Connected(technician.Position, device), $"set 8's technician {index + 1}: off the player's region");
+                copy.NavMesh.FindPath(technician.Position, device, out var complete);
+                Assert.IsFalse(complete, $"set 8's technician {index + 1}: no path");
+                player.Position = play;
+                Assert.AreEqual(Cover.MinModifier, Cover.Modifier(copy, player, technician), 1e-9, $"set 8's technician {index + 1}: wholly behind cover");
+                Assert.IsFalse(BehaviorManager.Sees(copy.Cover, technician, player), $"set 8's technician {index + 1}: does not see the player");
+            }
+        }
+
         [TestMethod]
         public void AnthillExterminatorPlacesTheFlaresInOrder()
         {
@@ -563,7 +649,8 @@ namespace Rasa.Test.Missions.Thunderhead
         /// <summary>
         /// The set's places in the copy, each within 0.5 m of the navmesh and the client's floor (the client .map's meshes): the
         /// officers, the Guard, Zothgar, the generators, devices, bodies, guards, technicians and flare spots; the officers 6 m or
-        /// more off the arrival. Each officer and each usable object (devices, bodies, spots) seen by the client's sight rule from
+        /// more off the arrival. Each officer, each usable object (devices, bodies, spots) and 1425's technicians (to-fix row 31)
+        /// seen by the client's sight rule from
         /// every standable spot 2 and 4 m north, south, east and west (male and female avatar), at least three of them standable.
         /// The copy's creatures standing on the navmesh.
         /// </summary>
@@ -578,7 +665,7 @@ namespace Rasa.Test.Missions.Thunderhead
             var geometry = Rasa.ClientData.MapGeometry.Load(System.IO.Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, N.Rivasa)), meshes, 1);
             var failures = new List<string>();
             var seen = Places().Where(place => place.Seen).ToList();
-            Assert.AreEqual(4 + 2 + 2 + (int)Ants.Locations + 6, seen.Count, "the officers, 1425's devices, the bodies, the spots, 1427's devices");
+            Assert.AreEqual(4 + 2 + 3 + 2 + (int)Ants.Locations + 6, seen.Count, "the officers, 1425's devices and technicians, the bodies, the spots, 1427's devices");
             foreach (var (label, at, sight) in Places())
             {
                 var height = copy.NavMesh.GroundHeight(at + new Vector3(0, 2, 0));
@@ -694,7 +781,7 @@ namespace Rasa.Test.Missions.Thunderhead
             CollectionAssert.Contains(before, "Lt. Colonel Kundla - Rivasa (1425) to Captain Westhead - Rivasa (1426)", "set 8's places: Kundla to Westhead crossed it");
         }
 
-        /// <summary>The set's places in the copy; Seen: an officer or a usable object, checked from round it.</summary>
+        /// <summary>The set's places in the copy; Seen: an officer, a usable object or a technician, checked from round it.</summary>
         internal static IEnumerable<(string Label, Vector3 At, bool Seen)> Places()
         {
             foreach (var officer in N.Officers)
@@ -707,7 +794,7 @@ namespace Rasa.Test.Missions.Thunderhead
                 yield return ($"1425 device {index + 1}", At(Door.DevicesAt[index]), true);
             }
             for (var index = 0; index < Door.TechniciansAt.Length; index++)
-                yield return ($"1425 technician {index + 1}", At(Door.TechniciansAt[index]), false);
+                yield return ($"1425 technician {index + 1}", At(ThunderheadPlayFollowUpV1.TechnicianAt(index)), true);
             for (var index = 0; index < Ants.BodiesAt.Length; index++)
                 yield return ($"1426 body {index + 1}", At(Ants.BodiesAt[index]), true);
             for (var index = 0; index < Ants.GuardsAt.Length; index++)
