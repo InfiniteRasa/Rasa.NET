@@ -417,7 +417,8 @@ copied to (-376, -17.33, 309)); Lt. Brown 800042 (name 9601, Harris' look, frien
 Set 8 (branch thunderhead_set8, migration 20271115000800_Thunderhead_rivasa_colony, not deployed). All four in the squad's
 copy of Rivasa Atta Colony (2112, through Ligo Thunderhead's door, map link 91 at (-955, 390, 111.8); arrival (36.8, 152.1,
 -453.9)), each taken and turned in at its officer in the arrival room. No requirements (TaRapedia). New rows: the officers
-Colonel Pfund 800043 (31, 152.5, -461), Major Sharman 800044 (31, 154.43, -444), Lt. Colonel Kundla 800045 (41, 152.5, -461),
+Colonel Pfund 800043 (31, 152.5, -461; (33.5, 154.9, -441) since the play follow-up), Major Sharman 800044 (31, 154.43,
+-444), Lt. Colonel Kundla 800045 (41, 152.5, -461; (40.5, 155, -441) since the play follow-up),
 Captain Westhead 800046 (41, 154.43, -444) (friendly, level 44, server-only packages); the Atta Imperial Guard 800047 (copy
 of 520002) in pool 800048 (-48, 67.05, 402) and General Zothgar 800049 (Thrax boss class 10504, level 44, 4900 hp) in pool
 800050 (-56, 66.93, 416), both in the Queen's Chamber, 300 s. Next free id 800051. All places ESTIMATE (probed on the navmesh
@@ -447,8 +448,10 @@ and the client floor 2026-11-16).
 
 ### Play sheet, set 8
 
-- Into the colony: through map link 91 on Ligo Thunderhead; the officers stand 8-12 m from the arrival, on the room's floor
-  and its north step. The way down to the deep colony crosses the navmesh seam (day-one D76): the walks join the seam top
+- Into the colony: through map link 91 on Ligo Thunderhead; the officers stand 11-14 m north of the arrival, on the room's
+  north step (since the play follow-up: Sharman and Westhead in front, Pfund and Kundla a row behind). The arrival is the exit
+  link 120 itself (r6): walk straight from it to an officer or on north to the colony; do not walk back across the arrival
+  spot (it sends the player to Ligo Thunderhead). The way down to the deep colony crosses the navmesh seam (day-one D76): the walks join the seam top
   (-83.6, 118.9, 9.6) and the seam foot (-50, 92.5, 70.8) on one straight line (ThunderheadRivasaTests.Walks, "the seam
   foot to the seam top"); the day-one seam points (-59.6, 102.9, 56.4) and (-58.4, 98.5, 60.8) lie 1.5 and 2.6 m off that
   line and are not corners of it. Creatures do not follow across the seam.
@@ -675,6 +678,35 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
 - 1766: Danners cannot die (no fail text). He follows the member from the North station's entrance (the client's "take him
   to the Lever Control Room"), not the other way; he does not take the pads: he waits inside the North station after 1.
   The Bane come at the accept, not by the upper teleporter outside the fault.
+
+## Play follow-up (migration `20271115000950_Thunderhead_play_follow_up`)
+
+From the real-client play of 2026-11-27 (to-fix rows 27 and 28 and the tester's notes).
+
+- 1414 (data): Lt. Brown can fall on the way to Lacey: the station's foes may kill him during the escort. His role now has a
+  defeat sequence: his death is the scene's defeat (the death ends his follow; no reward or objective change). Walk on to Lacey
+  anyway: 7 (the player in her r8 area) still completes, then 4, the hidden 8 and the radio turn-in (tests
+  MissingTroopsLtBrownKilledOnTheWayIsTheScenesDefeat, MissingTroopsWalksOnToLaceyAfterLtBrownFell).
+- 1414, Brown's cell: walk the line (-361.3, 189.9) -> (-360.5, 195) -> (-359.2, 200) (from the chunnel floor up to the raised
+  east bank). A straight line from Sandra's cell (-359, 188) stops at (-359.2, 190.6) (real client; the client-floor check
+  refuses it there too).
+- 1391, the walk back down from the top floor: the corner (-10.44, 16.75, 144.48) is not reachable on the client floor from
+  (-11.5, 16.8, 153.3) (real client). Use the line (-8, 150) -> (-10, 140). The client-floor check passes that line both
+  ways. It does not show the stop at the old corner, so the real client is the only evidence for it. No test or play-sheet
+  leg declared the old corner.
+- Rivasa Atta Colony (data, row 28): the arrival is the exit link 120 itself ((36.8, 152.1, -453.9), r6; the link fires on
+  entering its circle). Set 8's south pair stood on the far side of it: a real-client walk from Kundla (41, -461) to Westhead
+  (41, -444) crossed the circle and sent the player out to Ligo Thunderhead. Pfund moves to (33.5, 154.9, -441) and Kundla
+  to (40.5, 155, -441), on the north step a row behind Sharman (31, 154.43, -444) and Westhead (41, 154.43, -444), still in
+  the arrival room (D79). No straight walk between two officers or from an officer to the colony way north comes within
+  7 m (r + 1) of the link's centre; a walk from the arrival leaves the circle and does not come back (test
+  NoOfficerWalkEntersTheExitLink). On the navmesh and the client floor, seen from 2 and 4 m on all four sides.
+- 1412, warehouse 1: the Juggernaut pool 800039 is in reach of upstream's Thrax Technician Lieutenants (pools 531757,
+  531761; pool points 34 m and 44 m from 800039's): their CreatureSupport Repair (20 m) heals the Juggernauts (real client).
+  Kill the technicians first. The way to warehouse 1
+  crosses upstream's pool 531750 ((60, 13, 41.5), r40), a big group.
+- Squads: a member with a full bag holds back his later shared credits when a shared credit gives an item (1426's flares,
+  D85; 1413's poison). Free a slot. The held credits then arrive.
 
 ## Set 7 follow-up (migration `20271115000750_Thunderhead_set7_follow_up`)
 

@@ -431,6 +431,84 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
+        /// Play follow-up (to-fix row 27): Missing Troops, the escort, Brown killed on the way by one of the station's foes (a
+        /// Juggernaut): his defeat is the scene's (a defeated-quasso-lt-brown message, handled, its defeat sequence), no living Brown
+        /// follows; nothing else changes: 7 and 4 stay open, the mission is not yet to be radioed in.
+        /// </summary>
+        [TestMethod]
+        public void MissingTroopsLtBrownKilledOnTheWayIsTheScenesDefeat()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var copy = IntoTheCells(harness);
+            BrownKilledOnTheWay(harness, copy);
+        }
+
+        /// <summary>
+        /// Play follow-up (to-fix row 27): after Brown fell on the way, the player walks on to Lacey (her area, in steps of 1 m, his
+        /// body gone): 7 and 4 done, 8 and 9 follow, to be radioed in; Headquarters pays once.
+        /// </summary>
+        [TestMethod]
+        public void MissingTroopsWalksOnToLaceyAfterLtBrownFell()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var copy = IntoTheCells(harness);
+            BrownKilledOnTheWay(harness, copy);
+            P.Tick(harness, copy, 1000);
+            P.Tick(harness, copy, 1000);
+
+            var lacey = At(Q.LaceyAt);
+            Step(harness, copy, lacey + new Vector3(0, 0, -(float)Troops.LaceyRadius - 6), lacey);
+            P.Tick(harness, copy, 250);
+            P.Tick(harness, copy, 250);
+            Assert.AreEqual((MissionObjectiveState.Completed, MissionObjectiveState.Completed, MissionObjectiveState.Completed, MissionObjectiveState.Completed, true),
+                (Objective(harness, Troops.MissionId, Troops.ToLacey), Objective(harness, Troops.MissionId, Troops.HelpBrown), Objective(harness, Troops.MissionId, Troops.Found),
+                    Objective(harness, Troops.MissionId, Troops.Rewarded), harness.Client.Player.Missions[Troops.MissionId].Completeable),
+                "at Lacey: 7 and 4 done, 8 and 9 follow, to be radioed in");
+            var before = harness.Context.ReadRewardTotals();
+            Assert.IsTrue(harness.Manager.TryCompleteRadioMission(harness.Client, Troops.MissionId, 0, null), "Headquarters by radio");
+            harness.Drain();
+            var after = harness.Context.ReadRewardTotals();
+            Assert.AreEqual((before.Experience + Troops.Experience, before.Credits + (int)Troops.Credits), (after.Experience, after.Credits));
+            Assert.IsFalse(harness.Manager.TryCompleteRadioMission(harness.Client, Troops.MissionId, 0, null), "and only once");
+        }
+
+        /// <summary>The cell opened, Brown following, a few metres on the way; then a Juggernaut kills him.</summary>
+        private static void BrownKilledOnTheWay(WildernessRuntimeTestHarness harness, MapChannel copy)
+        {
+            var door = P.SceneObject(harness, copy, Troops.MissionId, Troops.CellDoorRole);
+            P.Use(harness, copy, door, Troops.UseArgument);
+            P.Tick(harness, copy, 250);
+            P.Tick(harness, copy, 250);
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Troops.MissionId, Troops.ToLacey), "7 open");
+            var brown = E.Follower(harness, copy, Troops.MissionId, Troops.BrownRole);
+            Step(harness, copy, At(C.BrownAt), At(Troops.PrisonAt));
+            P.Tick(harness, copy, 250);
+
+            var foe = harness.Creatures.CreateCreature(C.Juggernaut, null);
+            Assert.IsNotNull(foe, "a Juggernaut");
+            Assert.AreEqual(TargetCategory.Hostile, foe.TargetCategory, "a foe");
+            brown.Attributes[Attributes.Health].Current = 0;
+            harness.Creatures.HandleCreatureKill(copy, brown, foe);
+            P.Tick(harness, copy, 250);
+            P.Tick(harness, copy, 250);
+            Assert.AreEqual(CharacterState.Dead, brown.State, "Brown killed");
+
+            using (var unit = harness.Context.CreateChar())
+            {
+                var run = unit.CharacterMissions.Runtime.Scenes(harness.Client.Player.Id, Troops.MissionId).Single();
+                var messages = unit.CharacterMissions.Runtime.Messages(run.RunId).Where(message => message.OperationKey == $"defeated-{Troops.BrownRole}").ToList();
+                Assert.AreEqual("Handled", messages.SingleOrDefault()?.Status, "his defeat is the scene's: defeated-quasso-lt-brown handled");
+                Assert.AreEqual(ThunderheadPlayFollowUpV1.BrownDownSequence, messages.Single().SequenceId, "his defeat sequence");
+                Assert.AreEqual("Defeated", unit.CharacterMissions.Runtime.ActorStates(run.RunId).Single(actor => actor.ActorRole == Troops.BrownRole).Outcome, "Brown defeated");
+            }
+            Assert.IsNull(E.SceneCreature(harness, copy, Troops.MissionId, Troops.BrownRole), "no living Brown follows");
+            Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Incomplete, MissionObjectiveState.Completed, MissionObjectiveState.Failed),
+                (Objective(harness, Troops.MissionId, Troops.ToLacey), Objective(harness, Troops.MissionId, Troops.HelpBrown), Objective(harness, Troops.MissionId, Troops.OpenCell),
+                    Objective(harness, Troops.MissionId, Troops.KillSwitch)), "7 and 4 still open, 6 done, 5 failed");
+            Assert.IsFalse(harness.Client.Player.Missions[Troops.MissionId].Completeable, "not yet");
+        }
+
+        /// <summary>
         /// The set's places on the navmesh and the client's floor (the client .map's meshes) in the station, each within 0.5 m of
         /// both: the panel, the four Kill Switches and controls, the poison, the receptor, Brown, the cells, the Juggernauts' and
         /// Room 04's pools; set 7's twenty markers on the navmesh and over a client floor at most 2 m under them; the objects
@@ -561,6 +639,42 @@ namespace Rasa.Test.Missions.Thunderhead
             var there = AshenFixBTests.ClientFloorWalk(copy.NavMesh, station, At(Q.TechAt), At(C.SecondKillSwitchAt));
             var back = AshenFixBTests.ClientFloorWalk(copy.NavMesh, station, At(C.SecondKillSwitchAt), At(Q.TechAt));
             Assert.AreEqual(((string)null, (string)null), (there, back), "the console room to the second Kill Switch and back");
+        }
+
+        /// <summary>
+        /// Play follow-up (real client, 2026-11-27): the play sheet's lines on the client's floor (AshenFixBTests.ClientFloorLine,
+        /// half width 0.5 m), both ways. 1391's walk back down from the top floor's ramp: the line (-8, 150) -> (-10, 140) passes (the
+        /// real client walked it; the corner (-10.44, 16.75, 144.48) was not reachable there from (-11.5, 16.8, 153.3), a stop the
+        /// check does not reproduce). 1414's way to Brown's cell: (-361.3, 189.9) -> (-360.5, 195) -> (-359.2, 200) passes; the
+        /// straight line from Sandra's cell (-359, 188) to Brown's (-359, 200) is refused within 1 m of the real client's stop at
+        /// (-359.2, 190.6).
+        /// </summary>
+        [TestMethod]
+        public void ThePlaySheetLinesPassOnTheClientsFloor()
+        {
+            const float HalfWidth = 0.5f;
+            var dataDir = F.ClientData();
+            using var meshes = new Rasa.ClientData.MeshLibrary(dataDir, F.MeshCsv());
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var station = Rasa.ClientData.MapGeometry.Load(System.IO.Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, Q.Quasso)), meshes, 1);
+            Vector3 Floor(float x, float y, float z)
+            {
+                var at = new Vector3(x, y, z);
+                var floor = F.FloorAt(F.Near(station, new List<Vector3> { at }, 3)[0], at, y - 3, y + 3);
+                Assert.IsNotNull(floor, $"a client floor at {at}");
+                return at with { Y = floor.Value };
+            }
+            string Line(params Vector3[] corners) => AshenFixBTests.ClientFloorLine(station, corners, corners[^1], null, HalfWidth);
+            var down = new[] { Floor(-8f, 16.75f, 150f), Floor(-10f, 16.75f, 140f) };
+            var cell = new[] { Floor(-361.3f, -47.39f, 189.9f), Floor(-360.5f, -46.8f, 195f), Floor(-359.2f, -45.51f, 200f) };
+            Assert.AreEqual(((string)null, (string)null), (Line(down), Line(down.Reverse().ToArray())), "1391: (-8, 150) -> (-10, 140) and back");
+            Assert.AreEqual(((string)null, (string)null), (Line(cell), Line(cell.Reverse().ToArray())), "1414: the line to Brown's cell and back");
+            var straight = Line(At(C.SandraAt), At(C.BrownAt));
+            Assert.IsNotNull(straight, "1414: the straight line from Sandra's cell to Brown's is refused");
+            var stop = System.Text.RegularExpressions.Regex.Match(straight, @"from \((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)");
+            Assert.IsTrue(stop.Success, straight);
+            var at = new Vector2(float.Parse(stop.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), float.Parse(stop.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture));
+            Assert.IsLessThan(1f, Vector2.Distance(at, new Vector2(-359.2f, 190.6f)), $"refused near the real client's stop: {straight}");
         }
 
         /// <summary>

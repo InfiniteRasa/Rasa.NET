@@ -598,9 +598,9 @@ namespace Rasa.Test.Missions.Thunderhead
             var link = harness.World.MapLinkEntries.AsNoTracking().First(row => row.DestMapContextId == N.Rivasa);
             var arrival = new Vector3((float)link.DestPosX, (float)link.DestPosY, (float)link.DestPosZ);
             foreach (var officer in N.Officers)
-                Assert.IsGreaterThan(6f, Vector3.Distance(At(officer.At), arrival), $"{officer.Comment} off the arrival");
+                Assert.IsGreaterThan(6f, Vector3.Distance(At(ThunderheadPlayFollowUpV1.OfficerAt(officer.Id)), arrival), $"{officer.Comment} off the arrival");
             foreach (var pool in N.Pools)
-                QT.SpawnNear(harness, copy, pool, N.At(pool));
+                QT.SpawnNear(harness, copy, pool, ThunderheadPlayFollowUpV1.OfficerAt(pool));
             foreach (var creature in P.Here(copy).Where(one => one.SpawnPool != null && N.Pools.Contains(one.SpawnPool.DbId)))
                 AssertOnGround(copy, creature.Position, $"{creature.DbId}");
         }
@@ -642,11 +642,63 @@ namespace Rasa.Test.Missions.Thunderhead
                 Assert.IsTrue(ends.Any(end => Vector3.Distance(end, at) < 3f), $"{label}: a walk reaches it");
         }
 
+        /// <summary>
+        /// Play follow-up (to-fix row 28, real client 2026-11-27): the arrival is the exit map link 120 itself (the World DB's row:
+        /// its centre and radius; the link fires on entering its radius, 2D, MapLinkManager). No straight walk between two
+        /// officers, and none from an officer to the colony way's first corner (42, 157.56, -394), comes within the radius + 1 m
+        /// of the centre; a straight walk from the arrival to an officer leaves that circle once and does not come back. Set 8's
+        /// places fail it (Kundla to Westhead crossed the circle and sent the player to Ligo Thunderhead).
+        /// </summary>
+        [TestMethod]
+        public void NoOfficerWalkEntersTheExitLink()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var link = harness.World.MapLinkEntries.AsNoTracking().Single(row => row.MapContextId == N.Rivasa && row.DestMapContextId == ThunderheadMissionDataV1.MapContextId);
+            Assert.AreEqual(120u, link.Id, "the colony's exit link");
+            var centre = new Vector2((float)link.PosX, (float)link.PosZ);
+            var keep = (float)link.Radius + 1f;
+            var arrival = harness.World.MapLinkEntries.AsNoTracking().Single(row => row.DestMapContextId == N.Rivasa);
+            Assert.IsLessThan(0.01f, Vector2.Distance(centre, new Vector2((float)arrival.DestPosX, (float)arrival.DestPosZ)), "the arrival is the link's centre");
+            var way = Leg("the arrival to the seam top")[1];
+            List<string> Crossings(System.Func<uint, (double X, double Y, double Z)> at)
+            {
+                var crossings = new List<string>();
+                Vector2 Flat((double X, double Y, double Z) place) => new((float)place.X, (float)place.Z);
+                bool Enters(Vector2 from, Vector2 to, bool fromInside)
+                {
+                    var outside = !fromInside;
+                    for (var step = 0; step <= 1000; step++)
+                    {
+                        var inside = Vector2.Distance(Vector2.Lerp(from, to, step / 1000f), centre) < keep;
+                        if (inside && outside)
+                            return true;
+                        outside |= !inside;
+                    }
+                    return false;
+                }
+                foreach (var one in N.Officers)
+                {
+                    foreach (var other in N.Officers.Where(other => other.Id != one.Id))
+                        if (Enters(Flat(at(one.Id)), Flat(at(other.Id)), false))
+                            crossings.Add($"{one.Comment} to {other.Comment}");
+                    if (Enters(Flat(at(one.Id)), new Vector2(way.X, way.Z), false))
+                        crossings.Add($"{one.Comment} to the colony way");
+                    if (Enters(centre, Flat(at(one.Id)), true))
+                        crossings.Add($"the arrival to {one.Comment}");
+                }
+                return crossings;
+            }
+            var now = Crossings(ThunderheadPlayFollowUpV1.OfficerAt);
+            Assert.IsEmpty(now, string.Join("; ", now));
+            var before = Crossings(N.At);
+            CollectionAssert.Contains(before, "Lt. Colonel Kundla - Rivasa (1425) to Captain Westhead - Rivasa (1426)", "set 8's places: Kundla to Westhead crossed it");
+        }
+
         /// <summary>The set's places in the copy; Seen: an officer or a usable object, checked from round it.</summary>
         internal static IEnumerable<(string Label, Vector3 At, bool Seen)> Places()
         {
             foreach (var officer in N.Officers)
-                yield return (officer.Comment, At(officer.At), true);
+                yield return (officer.Comment, At(ThunderheadPlayFollowUpV1.OfficerAt(officer.Id)), true);
             yield return ("the Imperial Guard", At(N.GuardAt), false);
             yield return ("General Zothgar", At(N.ZothgarAt), false);
             for (var index = 0; index < Door.GeneratorsAt.Length; index++)
@@ -678,8 +730,8 @@ namespace Rasa.Test.Missions.Thunderhead
         /// </summary>
         internal static readonly (string Label, Vector3[] Corners)[] Walks =
         {
-            ("the arrival to Pfund", new Vector3[] { new(36.82f, 152.14f, -453.94f), new(31f, 152.5f, -461f) }),
-            ("the arrival to Kundla", new Vector3[] { new(36.82f, 152.14f, -453.94f), new(41f, 152.5f, -461f) }),
+            ("the arrival to Pfund", new Vector3[] { new(36.82f, 152.14f, -453.94f), new(33.5f, 154.9f, -441f) }),
+            ("the arrival to Kundla", new Vector3[] { new(36.82f, 152.14f, -453.94f), new(40.5f, 155f, -441f) }),
             ("the arrival to Sharman", new Vector3[] { new(36.82f, 152.14f, -453.94f), new(31f, 154.43f, -444f) }),
             ("the arrival to Westhead", new Vector3[] { new(36.82f, 152.14f, -453.94f), new(41f, 154.43f, -444f) }),
             ("the arrival to the seam top", new Vector3[] { new(36.82f, 152.14f, -453.94f), new(42f, 157.56f, -394f), new(33f, 147.87f, -356f), new(29f, 146.13f, -349f), new(14f, 142.01f, -333f), new(8f, 137.41f, -312f), new(2f, 136.52f, -300f), new(-13f, 134.06f, -244f), new(-67f, 119.56f, -184f), new(-87f, 121.31f, -146f), new(-86f, 120.59f, -123f), new(-84f, 121.54f, -111f), new(-83f, 122.86f, -105f), new(-83f, 123.17f, -102f), new(-83f, 123.31f, -101f), new(-83f, 123.45f, -100f), new(-83f, 124f, -99f), new(-80f, 122.71f, -95f), new(-80f, 122.52f, -91f), new(-77f, 122.77f, -87f), new(-77f, 122.94f, -83f), new(-77f, 122.07f, -72f), new(-85f, 120.98f, -12f), new(-83.6f, 118.9f, 9.6f) }),

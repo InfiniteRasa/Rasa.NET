@@ -49,7 +49,8 @@ namespace Rasa.Test.Missions.Thunderhead
         private const string SetSevenFollowUp = "20271115000750_Thunderhead_set7_follow_up";
         private const string RivasaColony = "20271115000800_Thunderhead_rivasa_colony";
         private const string FaultLeverSet = "20271115000900_Thunderhead_fault_lever";
-        private const string Latest = FaultLeverSet;
+        private const string PlayFollowUp = "20271115000950_Thunderhead_play_follow_up";
+        private const string Latest = PlayFollowUp;
 
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
         private const uint Yrun = 800006, Grundran = 800007, Irial = 510045, Swona = 510048, Cisra = 510047;
@@ -337,7 +338,8 @@ namespace Rasa.Test.Missions.Thunderhead
             // level 44, 4900 hp, armour 420; each alone in his pool (300 s) in the Queen's Chamber; no package.
             foreach (var (id, name, copy, x, y, z) in new (uint, uint, uint, double, double, double)[]
             {
-                (Pfund, 9567, 510011, 31, 152.5, -461), (Sharman, 9568, 510008, 31, 154.43, -444), (Kundla, 9569, 510008, 41, 152.5, -461), (Westhead, 9570, 510011, 41, 154.43, -444)
+                // Pfund and Kundla on the north step since the play follow-up (row 28: set 8's (31, 152.5, -461), (41, 152.5, -461)).
+                (Pfund, 9567, 510011, 33.5, 154.9, -441), (Sharman, 9568, 510008, 31, 154.43, -444), (Kundla, 9569, 510008, 40.5, 155, -441), (Westhead, 9570, 510011, 41, 154.43, -444)
             })
             {
                 var officer = world.CreatureEntries.AsNoTracking().Single(row => row.Id == id);
@@ -1680,6 +1682,52 @@ namespace Rasa.Test.Missions.Thunderhead
             world.ChangeTracker.Clear();
             Assert.AreEqual(mine, State(true), "Up again: set 9 back");
             Assert.AreEqual(others, State(false), "Up again: the rest as it was");
+        }
+
+        /// <summary>
+        /// 20271115000950 alone (play follow-up, to-fix rows 27 and 28): 1414's scene gives Lt. Brown's role a defeat sequence (no
+        /// intent: his death stops the follow); Pfund's and Kundla's pools stand on the colony's north step. Down (to 20271115000900)
+        /// puts the set 7 follow-up's exact scene (000750's, as deployed) and set 8's two places back and changes no other scene,
+        /// marker, mission or pool row; Up again, the play follow-up's.
+        /// </summary>
+        [TestMethod]
+        public void ThePlayFollowUpRollsBackAlone()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: PlayFollowUp);
+            var world = harness.World;
+            string Bindings() => world.Set<MissionSceneBindingEntry>().AsNoTracking()
+                .Single(entry => entry.ContentRevision == Revision && entry.MissionId == 1414 && entry.ScriptKey == "data.sequence").Bindings;
+            string Others() => string.Join(";", world.Set<MissionSceneBindingEntry>().AsNoTracking().Where(entry => entry.MissionId != 1414)
+                    .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ContentRevision).Select(entry => entry.MissionId + ":" + entry.Bindings).ToList()) + "|" +
+                string.Join(";", world.MissionIndicatorEntries.AsNoTracking().OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ThenBy(entry => entry.IndicatorId)
+                    .Select(entry => entry.MissionId + "." + entry.IndicatorId + ":" + entry.PosX + "," + entry.PosY + "," + entry.PosZ).ToList()) + "|" +
+                string.Join(";", world.MissionContentDefinitionEntries.AsNoTracking().OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ContentRevision)
+                    .Select(entry => entry.MissionId + ":" + entry.Enabled).ToList()) + "|" +
+                string.Join(";", world.SpawnPoolEntries.AsNoTracking().Where(entry => entry.Id != Pfund && entry.Id != Kundla).OrderBy(entry => entry.Id)
+                    .Select(entry => entry.Id + ":" + entry.PosX + "," + entry.PosY + "," + entry.PosZ).ToList());
+            string Officers() => string.Join("; ", world.SpawnPoolEntries.AsNoTracking().Where(entry => entry.Id == Pfund || entry.Id == Kundla).OrderBy(entry => entry.Id).AsEnumerable()
+                .Select(entry => System.FormattableString.Invariant($"{entry.Id} ({entry.PosX:0.00}, {entry.PosY:0.00}, {entry.PosZ:0.00})")));
+            Assert.AreEqual("800043 (33.50, 154.90, -441.00); 800045 (40.50, 155.00, -441.00)", Officers(), "Pfund and Kundla on the north step");
+            var now = ThunderheadSet7FollowUpV1.Json(ThunderheadPlayFollowUpV1.TroopsScene());
+            var deployed = ThunderheadSet7FollowUpV1.Scenes().Single(entry => entry.Mission == 1414).Now;
+            Assert.AreEqual(deployed, ThunderheadSet7FollowUpV1.Json(ThunderheadPlayFollowUpV1.TroopsSceneBefore()), "before: 000750's scene");
+            Assert.AreEqual(now, Bindings(), "the follow-up's scene stored");
+            var scene = Scenes(harness).Single(entry => entry.MissionId == 1414).Scene;
+            Assert.AreEqual(ThunderheadPlayFollowUpV1.BrownDownSequence, scene.DefeatSequences[ThunderheadMissingTroopsV1.BrownRole], "Brown's defeat sequence");
+            var down = scene.Sequences[ThunderheadPlayFollowUpV1.BrownDownSequence];
+            Assert.AreEqual((0, 0, 0, 0), (down.World.Count, down.Character.Count, down.Signals.Count, down.Timers.Count), "the defeat only: no intent, signal or timer");
+            Assert.AreEqual(scene.Sequences.Count - 1, ThunderheadSet7FollowUpV1.TroopsScene().Sequences.Count, "one sequence more, nothing else");
+            var others = Others();
+            world.GetService<IMigrator>().Migrate(FaultLeverSet);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(deployed, Bindings(), "Down: 000750's exact scene");
+            Assert.AreEqual("800043 (31.00, 152.50, -461.00); 800045 (41.00, 152.50, -461.00)", Officers(), "Down: set 8's places");
+            Assert.AreEqual(others, Others(), "Down: no other scene, marker or mission");
+            world.GetService<IMigrator>().Migrate(PlayFollowUp);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(now, Bindings(), "Up again");
+            Assert.AreEqual("800043 (33.50, 154.90, -441.00); 800045 (40.50, 155.00, -441.00)", Officers(), "Up again: the north step");
+            Assert.AreEqual(others, Others(), "Up again: the rest as it was");
         }
 
         /// <summary>
