@@ -525,15 +525,24 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
   West and East pads land inside a Thrax pool (531739, 531741: retail's station entrances are guarded).
 - Every leg is a declared line of corners (ThunderheadFaultLeverTests.Walks). 24 are proven on the client floor there and
   back (F1, 2026-11-27: Zlinar to West conduit 1, conduit 1 to conduit 2, conduit 2 to pad 931, pad 931 to Atta pools
-  531729 and 531728, the secure room to 531731, 531731 to 531727). The West routes: out of the entrance room (319.6) by
+  531729 and 531728, the secure room to 531731, 531731 to 531727). The other three (the West entrance to the crate, the
+  crate to the Whiskey Lock, pad 931 to the secure room) the real client walked on 2026-11-28 with the corners below; the
+  test's client-floor check still refuses a few of their spots (WestLegsRefused: the entrance room at (-296, 319.6, 180),
+  pad 931's start at (-301, 319.6, 195), the deck at (-232, 335.6, 205), the ramp top at (-176, 343.1, 209), the 351.8
+  floor along z 369 at x -182..-186), so the test does not assert them. The West routes: out of the entrance room (319.6) by
   its west stair along z 232 down to the landing (315.1) and the diagonal flight to the 311.6 floor; north along x -331,
-  east under the walkway along z 283 to (-296, 311.6, 280), up the stair west along z 280 onto the walkway (x -310) and
-  north on it; on the 335.6 deck keep its west edge (x -305, z 241-264), not the machine pit's ramps (x -303..-268,
-  z 244-260). Zlinar's deck to the 351 floor: the walkway south to the stair at z 276 (down east to (-184, 351.5, 276)).
-  The Atta pool legs end on the floor at the pool's point (531727's point is 8.8 m under the ground, the others over
-  it). Open (WestLegsOpen): the West entrance to the crate, the crate to the Whiskey Lock, pad 931 to the secure room;
-  all three cross the stair band at z 299-302 (x -205..-190) between the crate's floor (351.6) and the 359 walkways
-  (risers over the 1.1 m step, rails): walk them with care, the real-client pass gives their corners.
+  but by (-335.7, 311.6, 270.1): straight on, the client stops at a collision at (-331.2, 311.6, 269.9); east under the
+  walkway along z 283 to (-296, 311.6, 280), up the stair west along z 280 onto the walkway (x -310) and north on it; on
+  the 335.6 deck keep its west edge (x -305, z 241-264), not the machine pit's ramps (x -303..-268, z 244-260): by (-302,
+  337.2, 249), over the hump to (-297, 335.6, 242) and east along z 240 (the navmesh corner (-299.75, 336.03, 240.55) does
+  not pass); east to (-188, 335.6, 206), up the ramp and north on the x -175 floor to (-174, 348.8, 262); climb by (-174,
+  350.3, 265), (-177, 351.3, 274) to (-184, 351.5, 276) (the navmesh corner (-174.8, 350.2, 264.4) stalls 1 m low). To the
+  crate: the z 276 stair up west to the 359 walkway, north on x -206 to z 331, east to x -190 and south on it to z 308,
+  down the z 308 stair east to the 351.8 floor, north on x -170 to z 369, west along z 369 and south-west to the crate. The
+  crate to the Whiskey Lock: the same way back up the z 308 stair, north on x -190 to the lock. Pad 931 to the secure
+  room: as to the crate, then west along z 343 to (-274, 351.8, 343) and north by (-277, 351.8, 354) into the room. Zlinar's
+  deck to the 351 floor: the walkway south to the stair at z 276 (down east to (-184, 351.5, 276)). The Atta pool legs end
+  on the floor at the pool's point (531727's point is 8.8 m under the ground, the others over it).
 - Squads: each member's kills and uses count for every member with the mission; 1765's and 1766's tallies are open from the
   accept (no gate), a late or off-copy member finishes with their own Atta / Bane (tests). Zlinar's key drops for each member
   whose 6 is open; a late member waits for his 300 s respawn.
