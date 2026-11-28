@@ -689,7 +689,7 @@ namespace Rasa.Test.Missions.Thunderhead
             ("Sandra's cell", At(C.SandraAt), new uint[0]), ("Alex' cell", At(C.AlexAt), new uint[0]), ("Brown", At(C.BrownAt), new uint[0]),
             ("the prison's Kill Switch", At(C.KillSwitchAt), new uint[0]), ("the Cell Door Control", At(ThunderheadSet7FollowUpV1.CellDoorNow), new uint[0]),
             ("the first warehouse's Juggernauts", At(C.FirstJuggernautsAt), null), ("the second warehouse's Juggernauts", At(C.SecondJuggernautsAt), null),
-            ("Room 04's pool", At(C.StasisRoom4PoolAt), null)
+            ("Room 04's pool", At(ThunderheadGroundFixesV1.StasisRoom4PoolNow), null)
         };
 
         /// <summary>Missing Troops taken by radio after the chain, and the three cells walked into in steps of 1 m: 1-3 done.</summary>

@@ -51,7 +51,8 @@ namespace Rasa.Test.Missions.Thunderhead
         private const string FaultLeverSet = "20271115000900_Thunderhead_fault_lever";
         private const string PlayFollowUp = "20271115000950_Thunderhead_play_follow_up";
         private const string DannersStays = "20271115000960_Thunderhead_1766_danners_stays";
-        private const string Latest = DannersStays;
+        private const string GroundFixes = "20271115000970_Thunderhead_ground_fixes";
+        private const string Latest = GroundFixes;
 
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
         private const uint Yrun = 800006, Grundran = 800007, Irial = 510045, Swona = 510048, Cisra = 510047;
@@ -322,7 +323,8 @@ namespace Rasa.Test.Missions.Thunderhead
             foreach (var (pool, creature, min, max, x, y, z, respawn, radius) in new (uint, uint, byte, byte, double, double, double, int, double)[]
             {
                 (800039, Juggernaut, 2, 2, 137.2, 15.53, 227.8, 3000, 6), (800040, Juggernaut, 2, 2, -102, 15.53, 355.4, 3000, 6),
-                (800041, 531101, 2, 3, -376, -17.33, 309, 1200, 15.3)
+                // Room 04's pool 1.41 m onto the navmesh since the ground fixes (20271115000970: set 7's (-376, -17.33, 309)).
+                (800041, 531101, 2, 3, -377, -17.33, 308, 1200, 15.3)
             })
             {
                 var row = world.SpawnPoolEntries.AsNoTracking().Single(entry => entry.Id == pool);
@@ -1813,6 +1815,59 @@ namespace Rasa.Test.Missions.Thunderhead
             world.GetService<IMigrator>().Migrate(DannersStays);
             world.ChangeTracker.Clear();
             Assert.AreEqual(now, Bindings(), "Up again");
+            Assert.AreEqual(others, Others(), "Up again: the rest as it was");
+        }
+
+        /// <summary>
+        /// 20271115000970 alone (MissionGroundTests on the upstream meshes): 1230's second Beam Manta on the client's floor (height
+        /// only) and Room 04's pool (800041) 1.41 m onto the navmesh. Down (to 20271115000960) puts set 3's exact 1230 scene and set
+        /// 7's pool place back and changes no other scene, marker, mission or pool row; Up again, the fixes'.
+        /// </summary>
+        [TestMethod]
+        public void TheGroundFixesRollBackAlone()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: GroundFixes);
+            var world = harness.World;
+            var rotten = ThunderheadRottenToTheCoreV1.MissionId;
+            const uint Room4 = ThunderheadQuassoChainNpcsV1.StasisRoom4Pool;
+            string Bindings() => world.Set<MissionSceneBindingEntry>().AsNoTracking()
+                .Single(entry => entry.ContentRevision == Revision && entry.MissionId == rotten && entry.ScriptKey == "data.sequence").Bindings;
+            string Pool() => world.SpawnPoolEntries.AsNoTracking().Where(entry => entry.Id == Room4).AsEnumerable()
+                .Select(entry => string.Format(System.Globalization.CultureInfo.InvariantCulture, "({0:0.00}, {1:0.00}, {2:0.00}) r{3:0.0} map {4}",
+                    entry.PosX, entry.PosY, entry.PosZ, entry.Radius, entry.MapContextId)).Single();
+            string Others() => string.Join(";", world.Set<MissionSceneBindingEntry>().AsNoTracking().Where(entry => entry.MissionId != rotten)
+                    .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ContentRevision).Select(entry => entry.MissionId + ":" + entry.Bindings).ToList()) + "|" +
+                string.Join(";", world.MissionIndicatorEntries.AsNoTracking().OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ThenBy(entry => entry.IndicatorId)
+                    .Select(entry => entry.MissionId + "." + entry.IndicatorId + ":" + entry.PosX + "," + entry.PosY + "," + entry.PosZ).ToList()) + "|" +
+                string.Join(";", world.MissionContentDefinitionEntries.AsNoTracking().OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ContentRevision)
+                    .Select(entry => entry.MissionId + ":" + entry.Enabled).ToList()) + "|" +
+                string.Join(";", world.SpawnPoolEntries.AsNoTracking().Where(entry => entry.Id != Room4).OrderBy(entry => entry.Id)
+                    .Select(entry => entry.Id + ":" + entry.PosX + "," + entry.PosY + "," + entry.PosZ).ToList());
+            var deployed = ThunderheadSet7FollowUpV1.Json(ThunderheadRottenToTheCoreV1.Scene());
+            var now = ThunderheadSet7FollowUpV1.Json(ThunderheadGroundFixesV1.Scene());
+            Assert.AreEqual(deployed, ThunderheadSet7FollowUpV1.Json(ThunderheadGroundFixesV1.SceneBefore()), "before: 000300's scene");
+            Assert.AreEqual(now, Bindings(), "the fixes' scene stored");
+            Assert.AreEqual("(-377.00, -17.33, 308.00) r15.3 map 2105", Pool(), "Room 04's pool onto the navmesh");
+
+            var scene = Scenes(harness).Single(entry => entry.MissionId == rotten).Scene;
+            var manta = ThunderheadRottenToTheCoreV1.MantaRole(ThunderheadGroundFixesV1.MantaIndex);
+            Assert.AreEqual("ambush-manta-2", manta);
+            var at = scene.Actors[manta].Position;
+            Assert.AreEqual((-286f, 338.36f, -336f), (at.X, at.Y, at.Z), "the second manta on the client's floor");
+            var setThree = ThunderheadRottenToTheCoreV1.Scene();
+            scene.Actors[manta] = scene.Actors[manta] with { Position = setThree.Actors[manta].Position };
+            Assert.AreEqual(deployed, ThunderheadSet7FollowUpV1.Json(scene), "nothing else in the scene");
+
+            var others = Others();
+            world.GetService<IMigrator>().Migrate(DannersStays);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(deployed, Bindings(), "Down: 000300's exact scene");
+            Assert.AreEqual("(-376.00, -17.33, 309.00) r15.3 map 2105", Pool(), "Down: set 7's place");
+            Assert.AreEqual(others, Others(), "Down: no other scene, marker, mission or pool");
+            world.GetService<IMigrator>().Migrate(GroundFixes);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(now, Bindings(), "Up again");
+            Assert.AreEqual("(-377.00, -17.33, 308.00) r15.3 map 2105", Pool(), "Up again: the pool");
             Assert.AreEqual(others, Others(), "Up again: the rest as it was");
         }
 
