@@ -42,7 +42,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     /// and every cover ray to or from them hits the door plane (6 of 6, local and upstream cover alike), so their own sight test
     /// failed (no attack) and every shot was cut to Cover.MinModifier ("wholly behind cover" from 3 m). They now stand in the
     /// chunnel by generator 1, inside both doors (TechniciansNow): on the player's region, 3.6-4 m apart, each seen with all six
-    /// points clear from 2 and 4 m on all four sides (probe 2026-11-28, ScratchRow31). Kill the Technicians' marker moves with
+    /// points clear from 2 and 4 m on all four sides (probe 2026-11-28). Kill the Technicians' marker moves with
     /// technician 1.
     ///
     /// The scene rows are swapped only where they hold the deployed JSON (1414: set 7 follow-up's

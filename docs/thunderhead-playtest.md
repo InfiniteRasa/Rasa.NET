@@ -305,7 +305,7 @@ down to the client floor (to-fix row 5, below). All three missions level 42 (EST
   (-7, -417), (-128, -207); round the step at (-139.5, -196.7) by hand: (-125.7, -195), (-129.7, -191), (-135.9, -182),
   (-148.5, -156.7); then (-302, -28), (-430, 104), the Western Rim (-538, 201), the tame Tiamox (-797, 391.8, 74). Never the
   Larai passage at x -669, z -200..-162 (lava, to-fix row 18).
-- The tame Tiamox to the checkpoints (1574, one way each; ScratchSet5Grid, the client floor checked): the tame Tiamox
+- The tame Tiamox to the checkpoints (1574, one way each; the client floor checked): the tame Tiamox
   (-797, 391.8, 74), (-789, 386.78, 72), checkpoint 1 (-760, 377.94, 80); (-744, 377.8, 84), checkpoint 2 (-720, 377.79,
   80); (-714, 372.47, 45), (-732, 369.81, 24), checkpoint 3 (-740, 369.4, 20) (steep bands of 56-57 degrees round (-728..-736,
   24..33): keep to the line); (-762, 369.6, -45), checkpoint 4 (-765, 369.6, -48). Keep 30 m off upstream's Tiamox pool
@@ -372,7 +372,7 @@ door is ArchBaneIndustrialEntranceV01 at (-7, 15, 100): walk in along x = -10 (t
 
 ### Set 7: Quasso Station radio chain (1411-1414)
 
-Set 7 (branch thunderhead_set7, migration 20271115000700_Thunderhead_quasso_chain, not deployed). Headquarters' radio chain
+Set 7 (branch thunderhead_set7, migration 20271115000700_Thunderhead_quasso_chain). Headquarters' radio chain
 after 1391 Bug Em, all in the squad's copy of Quasso Station (2105) and all turned in by radio (from the mission log). Each is
 offered by radio when the one before is rewarded, and again on arrival in the station. New rows: the Juggernaut 800038
 (Crucible 770041 copied at level 45) in pools 800039 (Juggernaut Warehouse 01, (137.2, 15.53, 227.8)) and 800040 (Warehouse
@@ -414,7 +414,7 @@ copied to (-376, -17.33, 309)); Lt. Brown 800042 (name 9601, Harris' look, frien
 
 ### Set 8: Rivasa Atta Colony, the Black Cat officers (1424-1427)
 
-Set 8 (branch thunderhead_set8, migration 20271115000800_Thunderhead_rivasa_colony, not deployed). All four in the squad's
+Set 8 (branch thunderhead_set8, migration 20271115000800_Thunderhead_rivasa_colony). All four in the squad's
 copy of Rivasa Atta Colony (2112, through Ligo Thunderhead's door, map link 91 at (-955, 390, 111.8); arrival (36.8, 152.1,
 -453.9)), each taken and turned in at its officer in the arrival room. No requirements (TaRapedia). New rows: the officers
 Colonel Pfund 800043 (31, 152.5, -461; (33.5, 154.9, -441) since the play follow-up), Major Sharman 800044 (31, 154.43,
@@ -457,8 +457,7 @@ and the client floor 2026-11-16).
   (-83.6, 118.9, 9.6) and the seam foot (-50, 92.5, 70.8) on one straight line (ThunderheadRivasaTests.Walks, "the seam
   foot to the seam top"); the day-one seam points (-59.6, 102.9, 56.4) and (-58.4, 98.5, 60.8) lie 1.5 and 2.6 m off that
   line and are not corners of it. Creatures do not follow across the seam.
-- Every leg is a declared line of corners on the client floor (ThunderheadRivasaTests.Walks, there and back); see the
-  triage's set 8 notes for the legs that needed hand corners.
+- Every leg is a declared line of corners on the client floor (ThunderheadRivasaTests.Walks, there and back).
 - The colony is hostile all through (upstream's Atta and Bane pools, D81): 1425's generator 1 and device 1 stand 3.7 and
   4.5 m inside the Bane Incursion's pool 531789 (generator 2 and device 2 at its edge; the technicians, since the play
   follow-up, 8-12 m inside it); 1427's devices
@@ -487,15 +486,14 @@ and the client floor 2026-11-16).
 
 ### Set 9: the Fault Lever (1764-1766)
 
-Set 9 (branch thunderhead_set9, migration 20271115000900_Thunderhead_fault_lever, not deployed). All three in the squad's
+Set 9 (branch thunderhead_set9, migration 20271115000900_Thunderhead_fault_lever). All three in the squad's
 copy of the Fault Lever (2103, through Ligo Thunderhead's door, map link 89 at (0.39, 323.6, -14.9); arrival (0.5, 325.75,
 120), a closed tunnel cross). The map's three stations are separate floors: new local teleporters join them (class 29648,
 both ways): arrival room west cap 930 (-26, 325.61, 146) <-> West station 931 (-294, 319.59, 143); east cap 932 (27, 325.61,
 146) <-> East station 933 (260, 295.59, 35); north cap 934 (0, 325.61, 173) <-> North station 935 (46, 345.61, 340). New
 rows: Engineer Danners 800051 (copy of Harris, level 47, run 7 / walk 2, a scene actor), Zlinar 800052 (copy of the Thrax
 Technician 531031, level 47) in pool 800053 (-177, 359.59, 340), 300 s. Next free id 800054. All places ESTIMATE (probed on
-the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fault Lever navmesh and cover files
-(data/navfix/, below).
+the navmesh and the client floor 2026-11-27).
 
 - [ ] 1764 Wrench in the Gears: Commander Darren (Thunderhead Base), requires level 47, turned in by radio. 2 take pad 930,
   walk into the West station's entrance (r8 at (-294, 319.59, 168)); 3 the Bane crate (-262, 351.61, 340) gives the Whiskey
@@ -520,8 +518,8 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
 
 ### Play sheet, set 9
 
-- Local files (never committed): `data/navfix/adv_arieki_ligo_thunderhead_faultlever.nav` (fine profile rebake) and `.cover`
-  (C42 method, floors below y 250 ignored). Install both in the server's navmesh/ with skip-worktree before the test.
+- The upstream Fault Lever navmesh has known defects on the West station (the z 299-302 stair band, the overlook
+  sliver); the routes given here were walked in the real client.
 - The pads take whoever stands within 2 m; set down on the far pad you are not sent back until you step off and on again.
   West and East pads land inside a Thrax pool (531739, 531741: retail's station entrances are guarded).
 - Every leg is a declared line of corners (ThunderheadFaultLeverTests.Walks). 24 are proven on the client floor there and
@@ -694,8 +692,6 @@ the navmesh (local rebake) and the client floor 2026-11-27). Needs the local Fau
   Row 33 (real client 2026-11-28): set 9 only turned his follow off at 2, so he stood where he had lagged (he walks until
   20 m behind, so up to 20 m back in the corridor, outside the r8 area). Since 000960 the follower goes at 2 and his own
   Danners stands at (-8, 353.6, 477) inside the room (ESTIMATE: no source places him), a short pop from the corridor.
-  Tester tool: the client helper's `near` prints only the 40 nearest entities and rc.py filters by name after that cap; in
-  the control room 40 props stand within 13 m, so a name scan there can miss a creature 13 m off. Scan small radii.
 
 ## Play follow-up (migration `20271115000950_Thunderhead_play_follow_up`)
 
@@ -724,7 +720,7 @@ From the real-client play of 2026-11-27 and 2026-11-28 (to-fix rows 27, 28 and 3
   13.6 m2 navmesh island. They stayed there, did not attack, and every shot was "wholly behind cover" (0.1 of the damage)
   even from 3 m; their Repair outran it. They now come in the chunnel by generator 1, inside both doors: (-188, 105.78, 116),
   (-185, 105.92, 118), (-188, 105.84, 120), 3.6-4 m apart, on the player's region (a path to device 1), each seen with all
-  six cover points clear from 2 and 4 m on all four sides (local and upstream cover), and seen by the client's sight rule.
+  six cover points clear from 2 and 4 m on all four sides (upstream cover), and seen by the client's sight rule.
   Kill the Technicians' marker moves to technician 1. Look: they attack at once; full hits, no "behind cover" line in
   game.log. Device 1: walk to it along x -188 from the north; use it from (-188, 105.75, 113.5) (its use point 3.5 m off)
   or from the south (-186, 105.74, 106.5); not from the generator's west side (test

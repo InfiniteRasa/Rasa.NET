@@ -34,8 +34,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     /// map teleporter's id stays under 1000: the window keeps waypoints and wormholes in one list by id, and the wormholes' are
     /// entity ids from 1000 up (PersonalWaypointTests.TheWindowsNameAndTheWormholesIdsAreNoWaypointOfTheWorld). It becomes 929,
     /// the first free id under 1000 (the World DB's teleporters 900-928 and 946-998 are taken; the live DB has no 929; the
-    /// client's waypointlanguage has no 929; Ashen fix Q (/tmp/ashen-fixq, AshenFixQV1) used 929/930 but is dropped, so no kept
-    /// code names it), with its two links to and from the Atta Collector 550: the row is copied to 929 (only while 929 is free),
+    /// client's waypointlanguage has no 929), with its two links to and from the Atta Collector 550: the row is copied to 929 (only while 929 is free),
     /// the links moved onto that copy (its id, map, class and description), then 800030 deleted once both links name 929; Down
     /// the same back. Nothing else names the pad (no mission row; wormhole_lock has none of it). Set 5's data class
     /// (ThunderheadAttaStandstillV1's evidence "a new pad 800030") stays as written: applied data.

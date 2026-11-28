@@ -586,7 +586,6 @@ namespace Rasa.Test.Missions.Thunderhead
             {
                 var place = scenes[mission].Actors[role].Position;
                 var unseen = Unseen(station, new Vector3(place.X, place.Y, place.Z), out var standable);
-                System.Console.WriteLine($"{label} at ({place.X}, {place.Y}, {place.Z}): {standable} standable, unseen from [{string.Join(", ", unseen)}]");
                 if (standable < StandableSpots)
                     failures.Add($"{label}: only {standable} standable spots round it");
                 if (unseen.Count > 0)

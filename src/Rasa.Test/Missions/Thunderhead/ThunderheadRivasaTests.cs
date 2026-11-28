@@ -150,12 +150,6 @@ namespace Rasa.Test.Missions.Thunderhead
         }
 
         /// <summary>
-        /// Anthill Exterminator: Westhead's; 2 open (counter Guards Killed), 1 and 3-13 waiting. The bodies lie closed and not
-        /// usable, the ten spots not usable, three Atta Soldiers (hostile) guard them; the three killed: 2 done, 1 opens, the
-        /// bodies usable. Both searched: 1 done, ten flares, 3 and #1 open, #1's spot only usable. In order, each spot's use takes
-        /// a flare, shows it placed, opens the next; #10: Westhead pays once, and no flare is left.
-        /// </summary>
-        /// <summary>
         /// Play follow-up (to-fix row 31, real client 2026-11-28): set 8 stood 1425's technicians south of the chunnel's closed
         /// south bulkhead door (client entity 134419591464525, its collision plane at z 104.5), on a 13.6 m2 navmesh island: they
         /// stayed there, did not attack, and every shot was "wholly behind cover" (Cover.MinModifier) even from 3 m. Since, the
@@ -241,6 +235,12 @@ namespace Rasa.Test.Missions.Thunderhead
             }
         }
 
+        /// <summary>
+        /// Anthill Exterminator: Westhead's; 2 open (counter Guards Killed), 1 and 3-13 waiting. The bodies lie closed and not
+        /// usable, the ten spots not usable, three Atta Soldiers (hostile) guard them; the three killed: 2 done, 1 opens, the
+        /// bodies usable. Both searched: 1 done, ten flares, 3 and #1 open, #1's spot only usable. In order, each spot's use takes
+        /// a flare, shows it placed, opens the next; #10: Westhead pays once, and no flare is left.
+        /// </summary>
         [TestMethod]
         public void AnthillExterminatorPlacesTheFlaresInOrder()
         {

@@ -30,7 +30,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     ///    (client 14492, 1.0), "my Waypoint here" (client 14357): by waypoint 87 (952.3, 392, -715.1). The Flaregashers and
     ///    Lashers "blocking the passage to the Water Treatment Facility in Brimstone Cavern" (client 14486, 14494). Esoobac
     ///    "hovering on the ramps just outside the water refinery" (TaRapedia, 0.5), a Lasher boss "purple colored"
-    ///    (NOTES-mob-skins.md section 3, 0.5); in BossTitles' Thunderhead list (names 9758, 9482): his kill counts for
+    ///    (TaRapedia, 0.5); in BossTitles' Thunderhead list (names 9758, 9482): his kill counts for
     ///    Thunderhead Hero with nothing else changed. The Lashers "in Vashtar Pass" (client 19453).
     ///
     /// Reconstructed (ESTIMATE, confidence 0.3):

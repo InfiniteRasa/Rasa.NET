@@ -563,23 +563,23 @@ namespace Rasa.Test.Missions.Ashen
             // 55 degree rule passes. The rock ridge east of (684, 56): 38-48 degrees from (751.2, 75.5) to (757.5, 77.3), 1 m up per
             // metre for 5 m, stop at (753.3, 363.5, 76.3) (the client went round by (760, 90) and (780, 85)). The slope south of
             // (772, 252): 51-55 degrees from (780.1, 224.6) to (777.5, 233.2), stop at (774.9, 401.8, 230.6) (through by (770, 234)
-            // and (769, 242)). Measured on this heightmap 2026-11-15 (ScratchRidge).
+            // and (769, 242)). Measured on this heightmap 2026-11-15.
             (Thunderhead, "the rock ridge east of (684, 56) (Ligo Thunderhead, row 1)", new(750.5f, 73.5f), new(758, 79.5f), 361.4f, 367.8f),
             (Thunderhead, "the slope south of (772, 252) (Ligo Thunderhead, row 1)", new(774, 222), new(782, 237), 401.5f, 407.8f),
             // Row 1 (b) (real client, 2026-11-15): the walks back to E-104's door from the valley stopped three times at about
             // (883-900, 449, 483-491), north of the door's line: there the ground rises 27-51 degrees, a hump at (883-887, 486-489)
-            // up to 449.1 and from (889, 486) to (899, 491) up to 451.2 (ScratchRidge 2026-11-15), each step under 1.1 m per metre.
+            // up to 449.1 and from (889, 486) to (899, 491) up to 451.2 (measured 2026-11-15), each step under 1.1 m per metre.
             // The door's line itself (z 474-483, the navmesh's way to Howry) is outside the box.
             (Thunderhead, "the slope north of E-104's door line (Ligo Thunderhead, row 1 b)", new(882.5f, 484.5f), new(899.5f, 492), 447.5f, 452),
             // Thunderhead to-fix row 14 (real client, 2026-11-15): set 3's 1228 climb west of the Warden Abomination failed going up
             // and works down only: the leg (-507.2, 388.2, -445.3) to (-536, 400, -446) stopped at (-514.4, 391.1, -447.3) and
             // (-510.5, 386.5, -448.3), the line (-518, 392.9, -444) to (-554, 408.6, -438) failed going up too; (-554, -438) to
             // (-483, -447) works down. The ground there: 47-51 degrees from x -507 to -520 (y 387-397), 38-42 to -525, 29-42 on to
-            // -536 (y 403), each rise under 1.1 m per metre and under 55 degrees (ScratchTh4Probe slope, 2026-11-15).
+            // -536 (y 403), each rise under 1.1 m per metre and under 55 degrees (slope probe, 2026-11-15).
             (Thunderhead, "the climb west of the Warden Abomination (Ligo Thunderhead, row 14)", new(-556, -451), new(-505, -436), 385, 410),
             // Thunderhead, the Larai walk (real client, 2026-11-15, 3 of 3): set 2's walk to the Larai lift stopped at (-396.8, 359.4,
             // -293.8) on the hump south of the play sheet's line (the line's floor there is 355.9-356.2): 42-58 degrees from (-394.5,
-            // -294) to (-401, -294) and from (-397, -296) to (-397, -291.5), up to 361.1 (ScratchTh4Probe slope, 2026-11-15).
+            // -294) to (-401, -294) and from (-397, -296) to (-397, -291.5), up to 361.1 (slope probe, 2026-11-15).
             (Thunderhead, "the hump on the Larai walk at (-397, -294) (Ligo Thunderhead, set 2 Larai stop)", new(-401.5f, -297.5f), new(-394, -290.5f), 357, 362)
         };
 

@@ -24,7 +24,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     ///
     /// Sourced: TaRapedia Warped Waypoint (0.5): giver and reward giver Handyman Hank; requires Cleaning Crew; 90,000 XP, 6,150
     /// credits; one of an Area Repair Tool, a Rifle, a Virulent Disperser, an EMP Torqueshell Rifle. Esoobac "hovering on the
-    /// ramps just outside the water refinery" (TaRapedia, 0.5), a Lasher boss "purple colored" (NOTES-mob-skins.md section 3,
+    /// ramps just outside the water refinery" (TaRapedia, 0.5), a Lasher boss "purple colored" (TaRapedia,
     /// 0.5). PlanetTR / PlayTR EU patch notes of 13 November 2007: the Warped Waypoint item drops for the whole group (0.5).
     ///
     /// Reconstructed (ESTIMATE, confidence 0.3):

@@ -15,10 +15,8 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
     /// beyond, so behind a member at run speed (4.5 m/s) he is up to 20 m back when the member enters the control room's r8 area:
     /// he stayed in the corridor, out of the control room (harness, the declared leg in 1 m steps at 4.5 m/s: stopped at
     /// (-9.2, 353.4, 467.0), 13 m from the room's centre; the real client's last sighting 15:23:43, 3.7 m behind the member, who
-    /// then walked 46 m in about 7 s). He was not despawned: no destroy packet, still in the client's view. The tester's scans
-    /// after 2 missed him because the client helper's "near" prints only the 40 nearest entities (clientmod_quest_helper
-    /// _cmd_near, found[:40]) and rc.py's name filter runs on those 40: in the control room the 40 nearest were props within
-    /// 12.9 m.
+    /// then walked 46 m in about 7 s). He was not despawned: no destroy packet, still in the client's view. A scan of the
+    /// 40 nearest entities after 2 missed him: in the control room the 40 nearest were props within 12.9 m.
     ///
     /// Since: sequence 4 turns the follow off, removes the following Danners (DannersNorthRole) and ensures his own Danners in the
     /// control room (RoomRole, at RoomAt, inside the r8 area, beside the member's way in), as sequence 2 moves him from the

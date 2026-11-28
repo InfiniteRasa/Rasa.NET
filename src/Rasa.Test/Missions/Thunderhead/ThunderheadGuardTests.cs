@@ -105,7 +105,7 @@ namespace Rasa.Test.Missions.Thunderhead
         /// <summary>The Viddia hospital 172 (World DB).</summary>
         internal static readonly Vector3 ViddiaHospital = V(0.25381, 337.2181, -437.22839);
 
-        /// <summary>The hospital east out of the camp and along the base road to (568, -424) (ScratchFlood A*, 2026-11-15).</summary>
+        /// <summary>The hospital east out of the camp and along the base road to (568, -424) (a client-floor A*, 2026-11-15).</summary>
         internal static readonly Vector3[] ViddiaToBaseRoad =
         {
             V(0.25381, 337.2181, -437.22839), V(-6, 337.2, -434), V(-8, 337.2, -436), V(-10, 337.29, -444), V(-10, 337.57, -446), V(-4, 337.24, -450),
@@ -117,7 +117,7 @@ namespace Rasa.Test.Missions.Thunderhead
 
         /// <summary>
         /// The play sheet's walks: label, corners (start first, end last), whether the way back is walked too, the hostile pools
-        /// that are the leg's own (its targets). The corners are a client-floor search's (ScratchFlood A*, the probe of
+        /// that are the leg's own (its targets). The corners are a client-floor search's (an A* probe of
         /// 2026-11-15; ESTIMATE of a player's line). Thunderhead Base to E-104 is one way: no mission sends the player back.
         /// </summary>
         internal static readonly (string Label, Vector3[] Corners, bool Back, uint[] Own)[] Places =
@@ -126,14 +126,14 @@ namespace Rasa.Test.Missions.Thunderhead
             ("waypoint 178 to Howry", new[] { V(984.1, 436.22, 450.1), V(990, 436.2, 472), V(986, 437.7, 474), V(960, 440.6, 472), V(958, 440.6, 470), V(955.3, 440.6, 455.2) }, true, Array.Empty<uint>()),
             // Fix A (to-fix row 1 b, real client 2026-11-15): the valley's walks meet E-104 at DoorLine and go to Howry by the
             // navmesh's line through the door (z 474-482): the walks back to the door from north of that line stopped on the rock
-            // at (883-900, 449, 483-491) (AshenFixBTests.RefusedSlopes). ScratchFlood A*, 2026-11-15.
+            // at (883-900, 449, 483-491) (AshenFixBTests.RefusedSlopes). A client-floor A*, 2026-11-15.
             ("Howry to the door line", new[] { V(955.3, 440.6, 455.2), V(950, 440.6, 470), V(948, 440.6, 472), V(936, 443.95, 474), DoorLine }, true, Array.Empty<uint>()),
             ("the door line to monitor L", new[] { DoorLine, V(870, 442.49, 506), V(848, 433.51, 530), V(840, 427.66, 555) }, true, Array.Empty<uint>()),
             ("monitor L to M", new[] { V(840, 427.66, 555), V(810, 427.74, 600) }, true, Array.Empty<uint>()),
             ("monitor M to N", new[] { V(810, 427.74, 600), V(786, 421.79, 576), V(716, 415.57, 555) }, true, Array.Empty<uint>()),
             ("monitor N to O", new[] { V(716, 415.57, 555), V(765, 419.66, 515) }, true, Array.Empty<uint>()),
             ("monitor O to the door line", new[] { V(765, 419.66, 515), V(822, 431.08, 496), V(824, 435.96, 490), DoorLine }, true, Array.Empty<uint>()),
-            // Fix A (to-fix row 2): pool 800003 moved off 1560's way to (840, 444.35, 360); its legs anew (ScratchFlood A*, 2026-11-15).
+            // Fix A (to-fix row 2): pool 800003 moved off 1560's way to (840, 444.35, 360); its legs anew (a client-floor A*, 2026-11-15).
             // To-fix row 10 (real client 2026-11-15): (856, 482) -> (842, 466) stopped at (849.0, 446.1, 474.8) twice; the real
             // client's working path (y: the navmesh's lower floor).
             ("the door line to Thrax pool 800003", new[] { DoorLine, V(854, 447.51, 482), V(849, 445.6, 478), V(844, 445.88, 473), V(839, 445.55, 468),
@@ -145,7 +145,7 @@ namespace Rasa.Test.Missions.Thunderhead
             // Fix A (row 1 a): the walk ends at (645, 525), 15 m east of Juroaz; (674, 524) was 44.5 m from him.
             ("the door line to Juroaz", new[] { DoorLine, V(822, 434.93, 490), V(834, 431.04, 500), V(754, 420.95, 520), V(674, 407.46, 524), V(645, 405.12, 525) }, true, Thrax.Append(N.JuroazPool).ToArray()),
             ("the door line to the Ashen door", new[] { DoorLine, V(874, 444, 516), V(888, 432.39, 582), V(884, 428.75, 586), V(878, 427.89, 660), AshenDoor }, true, Array.Empty<uint>()),
-            // Set 2, the Viddia Syndicate Camp (ScratchFlood A*, 2026-11-15). The camp's waypoint 88 is never gained (class 0,
+            // Set 2, the Viddia Syndicate Camp (a client-floor A*, 2026-11-15). The camp's waypoint 88 is never gained (class 0,
             // upstream C38, real client): the walks start at its hospital 172, where a player comes back, or at Jacobs.
             ("the Viddia hospital to Irial", new[] { ViddiaHospital, V(-6, 337.2, -434), V(-2, 337.42, -432), V(1.9, 337.46, -428.4) }, true, Array.Empty<uint>()),
             // Set 3 (to-fix row 7, real client 2026-11-15): Yrun moved to (-12, 337.25, -428), open ground west of the hut.
@@ -174,7 +174,7 @@ namespace Rasa.Test.Missions.Thunderhead
             // foot and onto lift 576 (real client 2026-11-15: lift 576 PASS both ways). Both ways since set 3 (1233: Dyro sends the
             // player to Viddia). 1230's ambush area is on it at (-268, -356). Set 4 (real client 2026-11-15, 3 of 3): set 3's (-393.2,
             // -293.7) -> (-398, -289.3) stopped at (-396.8, 359.4, -293.8) on the hump there (now a refused slope); round its foot
-            // by (-395, 354.79, -287) and (-398, 355.7, -284) (ScratchTh4Probe, both ways).
+            // by (-395, 354.79, -287) and (-398, 355.7, -284) (navmesh corners on the client floor, both ways).
             ("the Viddia hospital to the Larai lift", new[]
             {
                 ViddiaHospital, V(-6, 337.2, -434), V(-18, 337.2, -444), V(-38, 337, -444), V(-70, 339.5, -430), V(-156, 339.12, -428), V(-268, 337.13, -356),
@@ -188,8 +188,8 @@ namespace Rasa.Test.Missions.Thunderhead
             ("the Larai deck to Cisra's talk spot", new[] { V(-536, 380.5, -202.6), V(-534.8, 380.5, -203.5), V(-533.57, 380.46, -205.08) }, true, Array.Empty<uint>()),
             // Set 3: from deck pad 847 (real client 2026-11-15: arrival (-536.0, 380.6, -202.6)) to Dyro.
             ("the Larai deck to Dyro", new[] { V(-536, 380.5, -202.6), V(-534.7, 380.45, -203.6), V(-533.9, 380.6, -206.4) }, true, Array.Empty<uint>()),
-            // Set 3, 1227 / 1233: west of the camp past the bodies' field to the Abomination at TaRapedia's place (ScratchTh3Probe,
-            // navmesh corners checked on the client floor, 2026-11-15).
+            // Set 3, 1227 / 1233: west of the camp past the bodies' field to the Abomination at TaRapedia's place (navmesh
+            // corners checked on the client floor, 2026-11-15).
             ("the Viddia hospital to the Abomination", new[]
             {
                 ViddiaHospital, V(-6, 337.2, -434), V(-18, 337.2, -444), V(-38, 337, -444), V(-70, 339.5, -430), V(-156, 339.12, -428),
@@ -211,8 +211,7 @@ namespace Rasa.Test.Missions.Thunderhead
             // 1228 going up (to-fix row 14): from the Larai tower's foot by the tester's route (real client 2026-11-15 16:53, PASS),
             // the ridge at (-742, -433) passed by (-739, 422.09, -440) and (-745, 422.7, -446) (TheFacilityRidgeStopIsRefused), the
             // 1.1 m drop at (-745.4, -479.4) by (-743.5, 417.43, -474.2), a knee-high rock at (-541.6, -294.9) by (-540.8, -293.5) and
-            // (-542.5, -296.5). One way (the way back is the slope above). ScratchTh4Probe,
-            // navmesh corners on the client floor, 2026-11-15.
+            // (-542.5, -296.5). One way (the way back is the slope above). Navmesh corners on the client floor, 2026-11-15.
             ("the Larai foot to the Brann terminal", new[]
             {
                 V(-532, 365.54, -248), V(-541, 365.84, -253), V(-541.2, 366.4, -289.7), V(-540.8, 366.41, -293.5), V(-542.5, 365.62, -296.5),
@@ -227,14 +226,14 @@ namespace Rasa.Test.Missions.Thunderhead
             ("Jacobs to Howry", new[]
             {
                 // Fix A (to-fix row 1, real client 2026-11-15): round the rock ridge by (760, 90) and (780, 85), through the slope
-                // south of (772, 252) by (770, 234) and (769, 242), the client-floor heights; then (ScratchFlood A*) 45 m and more
+                // south of (772, 252) by (770, 234) and (769, 242), the client-floor heights; then (a client-floor A*) 45 m and more
                 // from 1564's moved pool 800003 to the door line and on through the door to Howry (row 1 b).
                 V(700, 339.27, -475), V(708, 339.25, -484), V(704, 339.2, -492), V(688, 339.26, -508), V(640, 340.62, -492), V(568, 343.33, -424), V(556, 345.62, -404),
                 V(548, 343.14, -364), V(560, 348.11, -312), V(584, 353.43, -152), V(600, 344.13, 0), V(684, 354.93, 56), V(760, 369.3, 90), V(780, 375.3, 85),
                 V(808, 389.18, 92), V(812, 395, 116), V(784, 394.55, 192), V(768, 397.82, 228), V(770, 398.72, 234), V(769, 400.4, 242), V(772, 402.77, 252),
                 V(786, 431.47, 332), V(806, 437.41, 410), V(816, 442.59, 444), DoorLine, V(936, 443.95, 474), V(948, 440.6, 472), V(950, 440.6, 470), V(955.3, 440.6, 455.2)
             }, false, null),
-            // Set 4 (ScratchTh4Probe: navmesh corners on the client floor, 2026-11-15).
+            // Set 4 (navmesh corners on the client floor, 2026-11-15).
             // 1570: waypoint 85 west by the base road (Jacobs to Viddia's (568, -424), (544, -408), (500, -440)), then the navmesh's way
             // up the south-west climb to Tonnes at the Brimstone Cavern's mouth (its own corner (544.8, -411.7) has a knee-high rock).
             ("waypoint 85 to Tonnes", new[]
@@ -317,7 +316,7 @@ namespace Rasa.Test.Missions.Thunderhead
             }, true, AttaPools),
             ("Atta pool 800027 to 800026", new[] { V(-350, 355.74, -350), V(-380, 355.7, -360) }, true, AttaPools),
             ("Atta pool 800027 to 800028", new[] { V(-350, 355.74, -350), V(-340, 352.24, -352), V(-330, 348.2, -350) }, true, AttaPools),
-            // Set 5 (ScratchSet5Grid: a navmesh grid A* off lava and 30 m off the hostile pools, cut to corners on the client
+            // Set 5 (a navmesh grid A* off lava and 30 m off the hostile pools, cut to corners on the client
             // floor, 2026-11-15). 1574: the tame Tiamox to the four checkpoints in turn (30 m outside upstream's Tiamox pool 520064,
             // hidden from the player but fighting). One way: the lure goes on from each checkpoint; from 4 the player goes home.
             ("the tame Tiamox to checkpoint 1", new[] { V(-797, 391.8, 74), V(-789, 386.78, 72), V(-760, 377.94, 80) }, false, Array.Empty<uint>()),
@@ -811,7 +810,7 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.IsEmpty(failures, string.Join("; ", failures));
         }
 
-        /// <summary>The Ashen arrival of E-104's door (map link 86) to Karter at Shadow's Edge Post (1566), on Ashen Desert (ScratchFlood A*, 2026-11-15).</summary>
+        /// <summary>The Ashen arrival of E-104's door (map link 86) to Karter at Shadow's Edge Post (1566), on Ashen Desert (a client-floor A*, 2026-11-15).</summary>
         internal static readonly Vector3[] ArrivalToKarter =
         {
             V(80.7, 319.25, -955.7), V(96, 317.28, -948), V(132, 319.18, -948), V(141, 316.58, -945), V(162, 310.73, -927), V(168, 314.74, -897),

@@ -576,8 +576,6 @@ namespace Rasa.Test.Missions.Thunderhead
             E.Tick(harness, thunderhead, 250);
             Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, 121303), "no key at the abandon");
             Assert.IsNull(MarshesPreoDasTests.FindSceneObject(harness, thunderhead, Pills.MissionId, Pills.ConsoleRole("Alpha")), "the consoles go");
-            var oldAlive = Alive(thunderhead).Contains(first);
-            System.Console.WriteLine($"1886 abandon: the old Alpha guard alive {oldAlive} (not asserted: to-fix row 13 kind)");
 
             var console = Pills.Pillboxes[0].Console;
             harness.MoveTo(new Vector3(console.X, console.Y, console.Z) + new Vector3(0, 0, 1.5f));

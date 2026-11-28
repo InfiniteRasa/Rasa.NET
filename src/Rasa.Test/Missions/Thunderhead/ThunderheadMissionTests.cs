@@ -1761,8 +1761,8 @@ namespace Rasa.Test.Missions.Thunderhead
         /// <summary>
         /// 20271115000960 alone (to-fix row 33): 1766's scene gets Danners' control room role (the follower's, at RoomAt, no
         /// follow offset) and sequence 4 turns the follow off, removes the follower and ensures the control room role. Down (to
-        /// 20271115000950) puts set 9's exact 1766 scene back and changes no other scene, marker, mission or pool row; Down
-        /// twice changes nothing more; Up again, the follow-up's.
+        /// 20271115000950) puts set 9's exact 1766 scene back and changes no other scene, marker, mission or pool row; Up
+        /// again, the follow-up's.
         /// </summary>
         [TestMethod]
         public void TheDannersStaysFollowUpRollsBackAlone()
@@ -1816,16 +1816,16 @@ namespace Rasa.Test.Missions.Thunderhead
             Assert.AreEqual(others, Others(), "Up again: the rest as it was");
         }
 
-        /// <summary>
-        /// Whether a set 6 or set 7 marker is in Quasso Station: set 6's all but Andrews', Jawan's and the station's door (1391's
-        /// markers 1 and 2, 1415's and 1454's 1); set 7's all.
-        /// </summary>
         /// <summary>Whether a marker is in Rivasa Atta Colony: set 8's all.</summary>
         internal static bool InRivasa(uint mission) => mission is 1424 or 1425 or 1426 or 1427;
 
         /// <summary>Whether a marker is in the Fault Lever: set 9's all.</summary>
         internal static bool InFaultLever(uint mission) => mission is 1764 or 1765 or 1766;
 
+        /// <summary>
+        /// Whether a set 6 or set 7 marker is in Quasso Station: set 6's all but Andrews', Jawan's and the station's door (1391's
+        /// markers 1 and 2, 1415's and 1454's 1); set 7's all.
+        /// </summary>
         internal static bool InQuasso(uint mission, uint indicator) =>
             mission is 1411 or 1412 or 1413 or 1414 ||
             mission is 1391 or 1578 or 1415 or 1454 && !(mission == 1391 && indicator is MissionIndicator.UnnamedFrom + 1 or MissionIndicator.UnnamedFrom + 2)
