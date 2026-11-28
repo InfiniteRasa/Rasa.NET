@@ -773,7 +773,9 @@ namespace Rasa.Test.Missions.Pools
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id BETWEEN 760213 AND 760220"),
                 Count("SELECT COUNT(*) AS Value FROM creature_action WHERE id IN (760038, 760039)"),
                 Count("SELECT COUNT(*) AS Value FROM mission_scene_binding WHERE mission_id IN (896, 898, 903)"));
-            int Stays() => Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE map_context_id = 1465 AND id NOT BETWEEN 760213 AND 760220");
+            // The garrison of Lamna_armory_garrison (789100-789199), which comes later, goes with that one.
+            int Stays() => Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE map_context_id = 1465 AND id NOT BETWEEN 760213 AND 760220 " +
+                "AND id NOT BETWEEN 789100 AND 789199");
 
             Assert.IsTrue(missions.All(Has));
             Assert.AreEqual((8, 6, 3, 2, 3), All());

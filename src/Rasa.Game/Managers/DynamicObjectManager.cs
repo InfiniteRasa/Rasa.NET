@@ -359,6 +359,12 @@ namespace Rasa.Managers
                 ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, treebackRefusal);
                 return;
             }
+            // The Lamna Armory's Level 1 terminal (LamnaArmory).
+            if (LamnaArmory.Refusal(client, obj) is { } lamnaRefusal)
+            {
+                ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, lamnaRefusal);
+                return;
+            }
             // Tahrendra Base's crates, AFS teleporter and red light (TahrendraBase).
             if (TahrendraBase.Refusal(client, obj) is { } tahrendraRefusal)
             {

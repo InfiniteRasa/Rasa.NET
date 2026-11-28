@@ -502,6 +502,9 @@ namespace Rasa.Managers
                     // Guardian Prominence's jamming towers, the Chamber of Eternity's door, the Juggernauts and the reinforcements, in each copy of it.
                     Guard("GuardianProminence.Worker", mapChannel, () => GuardianProminence.Worker(mapChannel));
 
+                    // The Lamna Armory's laser gates, its terminal, Vanduahl's death and Kwel, in each copy of it.
+                    Guard("LamnaArmory.Worker", mapChannel, () => LamnaArmory.Worker(mapChannel));
+
                     // The Caves of Donn's story, in each copy of them.
                     Guard("CavesOfDonn.Worker", mapChannel, () => CavesOfDonn.Worker(mapChannel));
 

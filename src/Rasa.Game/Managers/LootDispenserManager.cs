@@ -542,6 +542,9 @@ namespace Rasa.Managers
                 drops = ordinary != null ? ordinary.Roll(_lootRoll) :
                     _lootRoll(0, 2) == 0 ? Array.Empty<(uint, uint)>() : new[] { (28U, 3U) };
             }
+            // A Lamna Security Card from a Bane of the Lamna Armory's (LamnaArmory): no roll, so no
+            // other map's sequence of rolls moves.
+            drops = drops.Concat(LamnaArmory.Cards(mapContextId, creatureId));
             // The drops are rolled before the credits, as they always were: a test's sequence of
             // rolls depends on it.
             var rolled = drops.ToArray();

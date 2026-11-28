@@ -238,6 +238,13 @@ namespace Rasa.Managers
                         break;
                     }
 
+                    // The Lamna Armory's Level 1 terminal (LamnaArmory), whatever its arg.
+                    if (LamnaArmory.IsUseOf(mapChannel, action))
+                    {
+                        LamnaArmory.UseRecovery(mapChannel, action);
+                        break;
+                    }
+
                     // One of Tahrendra Base's crates, its AFS teleporter or the red light (TahrendraBase), whatever its arg.
                     if (TahrendraBase.IsUseOf(mapChannel, action))
                     {
