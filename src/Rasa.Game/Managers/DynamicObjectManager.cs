@@ -365,6 +365,12 @@ namespace Rasa.Managers
                 ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, lamnaRefusal);
                 return;
             }
+            // The Turpis Refinery's holding cell panel (TurpisRefinery).
+            if (TurpisRefinery.Refusal(client, obj) is { } turpisRefusal)
+            {
+                ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, turpisRefusal);
+                return;
+            }
             // Tahrendra Base's crates, AFS teleporter and red light (TahrendraBase).
             if (TahrendraBase.Refusal(client, obj) is { } tahrendraRefusal)
             {

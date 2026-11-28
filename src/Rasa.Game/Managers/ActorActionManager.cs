@@ -245,6 +245,13 @@ namespace Rasa.Managers
                         break;
                     }
 
+                    // The Turpis Refinery's holding cell panel (TurpisRefinery), whatever its arg.
+                    if (TurpisRefinery.IsUseOf(mapChannel, action))
+                    {
+                        TurpisRefinery.UseRecovery(mapChannel, action);
+                        break;
+                    }
+
                     // One of Tahrendra Base's crates, its AFS teleporter or the red light (TahrendraBase), whatever its arg.
                     if (TahrendraBase.IsUseOf(mapChannel, action))
                     {
