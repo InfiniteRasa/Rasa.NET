@@ -114,6 +114,21 @@ namespace Rasa.Services.Preloader.Missions.Plateau
         }
 
         /// <summary>
+        /// Accepted on <paramref name="acceptance"/> and turned in on <paramref name="completion"/>
+        /// (mission_channel_policy), a radio acceptance from <paramref name="sources"/>. A radio completion is
+        /// radio-completeable. Construct the mission with the giver and receiver its NPC channels name.
+        /// </summary>
+        public void Channels(MissionChannel acceptance, MissionChannel completion, params MissionOfferSourceDefinition[] sources)
+        {
+            if (completion.HasFlag(MissionChannel.Radio))
+                _migration.UpdateData("mission_content_definition", new[] { "mission_id", "content_revision" },
+                    new object[] { _missionId, Revision }, "radio_completeable", true);
+            _migration.InsertData("mission_channel_policy",
+                new[] { "mission_id", "content_revision", "acceptance_channel", "completion_channel", "radio_sources" },
+                new object[] { _missionId, Revision, (int)acceptance, (int)completion, JsonSerializer.Serialize(sources) });
+        }
+
+        /// <summary>
         /// <paramref name="objective"/> fails, and the mission with it, when <paramref name="seconds"/> pass after it
         /// becomes Incomplete (MissionDeadlineService), as WildernessDaghdasUrnV1's timed objectives: its transition
         /// <paramref name="transition"/> to Failed on a timer trigger. The way it completes is another transition.

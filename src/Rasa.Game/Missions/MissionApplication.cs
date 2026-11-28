@@ -876,12 +876,19 @@ namespace Rasa.Managers
                         gift && previousLog.State == MissionState.Completed))
                     return Reject($"Rejected mission {missionId}: character {client.Player.Id} already has it.");
 
+                // A radio offer to a squad mate of the actor's owner: the mission joins the owner's run instead of taking her.
+                var follow = !sharedSourceEntityId.HasValue && !npcEntityId.HasValue && !gift
+                    ? PublicActors.SquadFollowFor(client, missionId) : null;
                 Game.Missions.World.PublicActorLeaseService.Reservation reservation = null;
-                if (!sharedSourceEntityId.HasValue && !PublicActors.TryPrepare(client, missionId, definition.ContentRevision,
-                        out reservation, out var reservationFailure))
+                if (!sharedSourceEntityId.HasValue && follow == null && !PublicActors.TryPrepare(client, missionId,
+                        definition.ContentRevision, out reservation, out var reservationFailure))
                     return Reject($"Rejected mission {missionId}: {reservationFailure}");
                 using var admission = reservation;
                 var objectiveLogs = definition.CreateInitialObjectiveLogs();
+                if (follow != null)
+                    foreach (var objective in objectiveLogs.Values)
+                        if (follow.Objectives.TryGetValue(objective.ObjectiveId, out var followed))
+                            objective.State = followed;
                 var initialCompleteable = MissionRuntime.IsComplete(definition,
                     objectiveLogs.ToDictionary(entry => entry.Key, entry => entry.Value.State));
                 MissionLog log = null;
@@ -911,6 +918,15 @@ namespace Rasa.Managers
                             : radioOffer.Source.Kind == MissionOfferSourceKind.Party))
                         {
                             prerequisiteFailure = "the callback does not match this offer's source and channel.";
+                            return;
+                        }
+                        // A squad-follow offer only joins a squad mate's run, and only it does.
+                        if ((follow != null) != (radioOffer?.Source is
+                            { Kind: MissionOfferSourceKind.ServerEvent, Key: global::Rasa.Missions.Scenes.PublicEncounterBinding.SquadFollowKey }))
+                        {
+                            prerequisiteFailure = follow == null
+                                ? "no squad mate's run is under way to join."
+                                : "the squad mate's run is joined only from its own offer.";
                             return;
                         }
                         if (gift ? !CanGive(client.Player, definition, unitOfWork, out prerequisiteFailure)
@@ -966,7 +982,7 @@ namespace Rasa.Managers
                                     client.Player.Id,
                                     missionId,
                                     objective.ObjectiveId,
-                                    (byte)objective.InitialState.Value);
+                                    (byte)objectiveLogs[objective.ObjectiveId].State);
                                 foreach (var counter in objective.Counters)
                                     entry.Counters.Add(new CharacterMissionObjectiveCounterEntry(
                                         client.Player.Id,
@@ -985,6 +1001,8 @@ namespace Rasa.Managers
                             }));
                         if (radioOffer?.Source is { Kind: MissionOfferSourceKind.Party, Generation: > 0 } shared)
                             Scenes.AttachSharedAssignment(unitOfWork, assignment, shared);
+                        else if (follow != null)
+                            Scenes.AttachSharedAssignment(unitOfWork, assignment, follow.Source);
                         else if (admission != null)
                             admission.Persist(unitOfWork, assignment);
                         else
@@ -1064,7 +1082,7 @@ namespace Rasa.Managers
                             definition,
                             log)));
 
-                if (radioOffer?.Source is not { Kind: MissionOfferSourceKind.Party, Generation: > 0 })
+                if (radioOffer?.Source is not { Kind: MissionOfferSourceKind.Party, Generation: > 0 } && follow == null)
                     TryPublish(() => _scenarioService.OnMissionAccepted(client, missionId),
                         $"mission {missionId} acceptance world state");
                 TryPublish(() => Scenes.MissionChanged(client, missionId, "Accepted"),

@@ -46,6 +46,13 @@ namespace Rasa.Game.Missions.Content
 
         internal static void ValidateSharing(Mission mission, MissionSceneDefinition scene)
         {
+            if (scene.PublicEncounter is { SquadFollowObjective: not 0 } follow &&
+                (!mission.Objectives.ContainsKey(follow.SquadFollowObjective) ||
+                 !mission.AcceptanceChannel.HasFlag(MissionChannel.Radio) ||
+                 !mission.RadioSources.Any(source => source.Kind == MissionOfferSourceKind.ServerEvent &&
+                     source.Key == PublicEncounterBinding.SquadFollowKey)))
+                throw new MissionRuleException($"Mission {mission.MissionId}: a squad-follow encounter needs its objective " +
+                    $"and a radio acceptance from the {PublicEncounterBinding.SquadFollowKey} source.");
             if (mission.Shareable == true && scene.Script != null &&
                 (scene.PublicEncounter?.AllowPartyJoin != true || !SupportsSharedAssignment(mission)))
                 throw new MissionRuleException($"Mission {mission.MissionId}: scripted assignments must be nonshareable " +
