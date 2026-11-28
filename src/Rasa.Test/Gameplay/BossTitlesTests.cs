@@ -108,12 +108,15 @@ namespace Rasa.Test.Gameplay
             // Plateau's fifth, the Prototype Juggernaut, is PlateauPrototypeJuggernautV1's; Pools'
             // Cainynix, Grumble and Oakril are TargetsOfOpportunitySeed.Valverde's; Crucible's Molitor,
             // Krubb, Mungrel, Sedge and Ugoretz are the Crucible quests' rows, Derge upstream's; the
-            // Ashen Desert's sixth, Overseer Jirex 790523, is AshenAshokaNpcsV1's.)
+            // Ashen Desert's sixth, Overseer Jirex 790523, is AshenAshokaNpcsV1's; Thunderhead's Tiamox
+            // 520064 and Painrox 520063 are upstream's, Juroaz 800001 ThunderheadSubstationNpcsV1's,
+            // Esoobac 800016 ThunderheadBaseNpcsV1's, the Warden Abomination 800010
+            // ThunderheadViddiaChainNpcsV1's.)
             CollectionAssert.AreEquivalent(
                 new Dictionary<string, int>
                 {
                     ["Wilderness"] = 6, ["Divide"] = 5, ["Palisades"] = 8, ["Plateau"] = 5, ["Pools"] = 10, ["Marshes"] = 9,
-                    ["Descent"] = 1, ["Plains"] = 4, ["Mires"] = 7, ["Incline"] = 4, ["Ashen Desert"] = 6, ["Thunderhead"] = 2,
+                    ["Descent"] = 1, ["Plains"] = 4, ["Mires"] = 7, ["Incline"] = 4, ["Ashen Desert"] = 6, ["Thunderhead"] = 5,
                     ["Abyss"] = 1, ["Crucible"] = 6
                 }.ToArray(),
                 BossTitles.Zones.ToDictionary(
