@@ -211,6 +211,9 @@ namespace Rasa.Structures
         /// <summary>When they last stood in lava and when it may next burn them (Managers.LavaDamage).</summary>
         public LavaContact Lava { get; } = new LavaContact();
 
+        /// <summary>When they last waded in the Bane goo and when it may next poison them (Managers.RadiationMuck).</summary>
+        public LavaContact Muck { get; } = new LavaContact();
+
         /// <summary>
         /// Always false: this server has no trial accounts. The single source for every packet
         /// that reports the flag (IsTrialAccount, WhoAck), so the client never shows the trial

@@ -697,6 +697,9 @@ namespace Rasa.Managers
 
                         // Lava: whoever is standing in it burns, moving or not.
                         Guard("LavaDamage.Worker", mapChannel, () => LavaDamage.Worker(mapChannel));
+
+                        // The Bane goo: whoever wades in it is poisoned, moving or not.
+                        Guard("RadiationMuck.Worker", mapChannel, () => RadiationMuck.Worker(mapChannel));
                     }
 
                     // a second's health, armour, power and chi for everyone here

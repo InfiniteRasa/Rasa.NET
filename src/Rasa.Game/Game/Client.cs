@@ -809,6 +809,9 @@ namespace Rasa.Game
                 // narrow lake is not missed between two passes of the worker.
                 LavaDamage.OnMove(this);
 
+                // Into the Bane goo, or out of it (RadiationMuck), as lava.
+                RadiationMuck.OnMove(this);
+
                 if (moveMessage != null)
                     FallDamage.ShowMoveFlags(this, moveMessage, previousPosition);
 
