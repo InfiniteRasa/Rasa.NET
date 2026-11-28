@@ -1623,6 +1623,20 @@ namespace Rasa.Managers
                 if (mapChannel == null)
                     continue;
 
+                // A row with no place on the cell grid (86, Thunderhead's "Waypoint: Outpost
+                // Aurora", z -14538672) cannot be put in the world. CellManager.AddToWorld threw
+                // on it, every tick, so the teleporters after it and the map's other dynamic
+                // objects (its dropship pad's ship) were never put in the world.
+                if (!CellManager.TryGetCellCoordinates(teleporter.Position, out _, out _))
+                {
+                    Logger.WriteLog(LogType.Error, $"InitTeleporters: teleporter {teleporter.Id} ({teleporter.Description}) at {teleporter.Position} is off the cell grid; not placed.");
+
+                    MapErrorManager.Instance.Record(teleporter.MapContextId,
+                        $"Teleporter {teleporter.Id} ({teleporter.Description}) is at {teleporter.Position}, off the cell grid, and is not placed.");
+
+                    continue;
+                }
+
                 var newTeleporter = new DynamicObject
                 {
                     Position = teleporter.Position,
