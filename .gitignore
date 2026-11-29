@@ -264,6 +264,12 @@ docs/*
 !docs/pools-playtest.md
 !docs/marshes-playtest.md
 !docs/marshes-mission-crossref.md
+!docs/crucible-playtest.md
+!docs/crucible-mission-crossref.md
+!docs/ashen-playtest.md
+!docs/ashen-mission-crossref.md
+!docs/thunderhead-playtest.md
+!docs/thunderhead-mission-crossref.md
 !docs/gm-commands.md
 
 # Local runtime files
