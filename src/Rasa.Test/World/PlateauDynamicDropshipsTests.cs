@@ -266,7 +266,7 @@ namespace Rasa.Test.World
                 rifleman.Controller.ActionFighting.TargetEntityId = garrison[0].EntityId;
                 Tick();
                 Assert.AreNotEqual(BehaviorManager.BehaviorActionFighting, rifleman.Controller.CurrentAction, "the strayed rifleman gives up its fight");
-                Assert.IsTrue(Vector3.Distance(rifleman.Controller.ActionWander.WanderDestination, Walk(point.Position, "point")) < 1f, "and makes for the point");
+                Assert.IsTrue(Vector3.Distance(rifleman.Controller.ActionWander.WanderDestination, AfsSorties.Post(_world.Map, point, rifleman)) < 1f, "and makes for its post by the point");
 
                 // The garrison falls; its return time passes while the sortie runs: it does not come back.
                 foreach (var creature in garrison) Kill(creature);

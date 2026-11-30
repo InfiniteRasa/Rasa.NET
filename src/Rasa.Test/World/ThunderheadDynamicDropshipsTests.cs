@@ -751,6 +751,25 @@ namespace Rasa.Test.World
             Assert.AreEqual(ControlPoints.Bane, point.Owner, "no claim by the squad");
         }
 
+        /// <summary>
+        /// A sortie's troopers wait round the point, off it: real client 2026-11-30, Eastern Rim, the
+        /// squad on the point kept the player 5.2 m from it, out of use range (AfsSorties.PostRadius).
+        /// </summary>
+        [TestMethod]
+        public void ASortieWaitsRoundThePointNotOnIt()
+        {
+            foreach (var plan in Content.Assaults)
+            {
+                var point = Point(plan.PointId);
+                for (ulong id = 0; id < 8; id++)
+                {
+                    var post = AfsSorties.Post(_world.Map, point, new Creature { EntityId = 1000 + id });
+                    var from = new Vector2(post.X - point.Position.X, post.Z - point.Position.Z).Length();
+                    Assert.IsTrue(from >= AfsSorties.PostRadius / 2 && from <= AfsSorties.PostRadius + 3, $"point {point.Id} slot {id}: post {from:0.0} m out");
+                }
+            }
+        }
+
         /// <summary>A point the Bane took and players retake: its AFS garrison back, the Bane garrison and mortars gone, and its next assault after its first delay.</summary>
         [TestMethod]
         public void ARetakenPointGetsItsAfsGarrisonBackAndItsNextAssaultAfterItsFirstDelay()

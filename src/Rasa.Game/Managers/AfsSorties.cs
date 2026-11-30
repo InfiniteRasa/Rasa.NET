@@ -179,12 +179,42 @@ namespace Rasa.Managers
                 var target = strayed ? null : garrison.Where(c => !state.Watch.Shuns(trooper, c, now))
                     .OrderBy(c => Emplacements.Is(c)).ThenBy(c => Vector3.DistanceSquared(c.Position, trooper.Position)).FirstOrDefault();
                 if (target == null || !BehaviorManager.Instance.TrySetActionFighting(trooper, target.EntityId))
-                    Approach(trooper, Destination(map, point));
+                    Approach(trooper, Post(map, point, trooper));
             }
         }
 
-        private static Vector3 Destination(MapChannel map, ControlPoints.Point point) =>
-            NavMeshManager.NearestWalkable(map, point.Position) ?? point.Position;
+        /// <summary>
+        /// How far from the point a trooper waits. Real client 2026-11-30, Eastern Rim: the squad
+        /// (with its mech) stood on the point, 0 m out, and the player could get no nearer than 5.2 m
+        /// to it, out of use range ("The target is out of range"); with the squad gone, 3.1 m.
+        /// </summary>
+        internal const float PostRadius = 8f;
+
+        /// <summary>
+        /// Where a trooper waits: on a ring of <see cref="PostRadius"/> round the point, its own place
+        /// on it by its entity id (one of eight), on the navmesh; the point itself if none is near.
+        /// </summary>
+        internal static Vector3 Post(MapChannel map, ControlPoints.Point point, Creature trooper)
+        {
+            var slot = (int)(trooper.EntityId % 8);
+            var posts = Posts.GetValue(map, _ => new Dictionary<(uint, int), Vector3>());
+            if (!posts.TryGetValue((point.Id, slot), out var post))
+                posts[(point.Id, slot)] = post = FindPost(map, point, slot);
+            return post;
+        }
+
+        private static readonly ConditionalWeakTable<MapChannel, Dictionary<(uint, int), Vector3>> Posts = new();
+
+        private static Vector3 FindPost(MapChannel map, ControlPoints.Point point, int slot)
+        {
+            var angle = slot * MathF.PI / 4;
+            var spot = point.Position + new Vector3(MathF.Cos(angle), 0, MathF.Sin(angle)) * PostRadius;
+            var ground = NavMeshManager.NearestWalkable(map, spot);
+            if (ground.HasValue && Flat(ground.Value, point.Position) >= PostRadius / 2 &&
+                NavMeshManager.FindPathBounded(map, ground.Value, NavMeshManager.NearestWalkable(map, point.Position) ?? point.Position, out var complete)?.Count > 0 && complete)
+                return ground.Value;
+            return NavMeshManager.NearestWalkable(map, point.Position) ?? point.Position;
+        }
 
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Z - b.Z).Length();
 
@@ -231,7 +261,7 @@ namespace Rasa.Managers
                     creature.AggroRange = 35;
                     // It seeks out the point's Bane garrison only (Creature.SeeksOnly).
                     creature.SeeksOnly = target => target?.SpawnPool != null && point.BanePools.Contains(target.SpawnPool.DbId);
-                    BehaviorManager.Instance.WalkIn(creature, NavMeshManager.NearestWalkable(map, point.Position) ?? point.Position);
+                    BehaviorManager.Instance.WalkIn(creature, Post(map, point, creature));
                     // Home is the point (WalkIn sets it to where it walks): a trooper that leashes runs back to it.
                     creature.HomePos.Position = point.Position;
                 }
