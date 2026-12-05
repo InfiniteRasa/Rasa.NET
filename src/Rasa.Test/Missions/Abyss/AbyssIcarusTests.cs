@@ -112,7 +112,12 @@ namespace Rasa.Test.Missions.Abyss
             FailedTurnInPaysNothing(harness, perry, Edge.MissionId, 1);
             WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, perry, Edge.MissionId, 1, Edge.Experience, Edge.Credits);
             Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Edge.MissionId), "MissionRewarded once");
-            Assert.IsGreaterThanOrEqualTo(1U, WildernessRanjaGorgeTests.Held(harness, offer.SelectableReward[1].ItemTemplateId), "the stack chosen");
+            var stacks = new System.Collections.Generic.Dictionary<uint, uint>
+            {
+                [Edge.AdvancedMedPack] = 2, [Edge.ArmorCharger] = 2, [Edge.ConcussionGrenade] = 4, [Edge.FragGrenade] = 4
+            };
+            var chosen = offer.SelectableReward[1].ItemTemplateId;
+            Assert.AreEqual(stacks[chosen], WildernessRanjaGorgeTests.Held(harness, chosen), "the whole stack chosen");
             Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, walters, Edge.MissionId), "done once");
         }
 
