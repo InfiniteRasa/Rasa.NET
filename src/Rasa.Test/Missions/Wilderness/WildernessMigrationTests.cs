@@ -36,7 +36,7 @@ namespace Rasa.Test.Missions.Wilderness
         /// revision pools_1_16_5) and the Valverde Marshes missions (MarshesMissionDataV1, revision marshes_1_16_5)
         /// and the Ligo Crucible missions (CrucibleMissionDataV1, revision crucible_1_16_5) and the Ligo Ashen Desert missions
         /// (AshenMissionDataV1, revision ashen_1_16_5) and the Ligo Thunderhead missions (ThunderheadMissionDataV1, revision
-        /// thunderhead_1_16_5).
+        /// thunderhead_1_16_5) and the Abyss missions (AbyssMissionDataV1, revision abyss_1_16_5).
         /// </summary>
         private static readonly uint[] BattlefieldMissions =
             TargetsOfOpportunitySeed.Zones.Select(zone => zone.MissionId).Concat(PlateauMissionTests.MissionIds)
@@ -45,7 +45,8 @@ namespace Rasa.Test.Missions.Wilderness
                 .Concat(Rasa.Test.Missions.Crucible.CrucibleMissionTests.MissionIds)
                 .Concat(Rasa.Test.Missions.Ashen.AshenMissionTests.MissionIds)
                 .Concat(Rasa.Test.Missions.Ashen.AshenMissionTests.OnCrucibleRevision)
-                .Concat(Rasa.Test.Missions.Thunderhead.ThunderheadMissionTests.MissionIds).ToArray();
+                .Concat(Rasa.Test.Missions.Thunderhead.ThunderheadMissionTests.MissionIds)
+                .Concat(Rasa.Test.Missions.Abyss.AbyssMissionTests.MissionIds).ToArray();
 
         /// <summary>
         /// Every mission enabled by a migration dated after the Wilderness ones: the
@@ -643,7 +644,8 @@ namespace Rasa.Test.Missions.Wilderness
                     entry.ContentRevision != Rasa.Services.Preloader.Missions.Marshes.MarshesMissionDataV1.Revision &&
                     entry.ContentRevision != Rasa.Services.Preloader.Missions.Crucible.CrucibleMissionDataV1.Revision &&
                     entry.ContentRevision != Rasa.Services.Preloader.Missions.Ashen.AshenMissionDataV1.Revision &&
-                    entry.ContentRevision != Rasa.Services.Preloader.Missions.Thunderhead.ThunderheadMissionDataV1.Revision)
+                    entry.ContentRevision != Rasa.Services.Preloader.Missions.Thunderhead.ThunderheadMissionDataV1.Revision &&
+                    entry.ContentRevision != Rasa.Services.Preloader.Missions.Abyss.AbyssMissionDataV1.Revision)
                 // Wilderness_reward_consumables and Wilderness_reward_modules, dated after the
                 // Wilderness migrations, add their own.
                 .Where(entry => entry.SourceUri != "repository:WildernessRewardConsumables" &&
@@ -688,6 +690,7 @@ namespace Rasa.Test.Missions.Wilderness
             var crucible = rows.Where(row => row.ContentRevision == Rasa.Services.Preloader.Missions.Crucible.CrucibleMissionDataV1.Revision && !Echoes(row)).ToArray();
             var ashen = rows.Where(row => row.ContentRevision == Rasa.Services.Preloader.Missions.Ashen.AshenMissionDataV1.Revision || Echoes(row)).ToArray();
             var thunderhead = rows.Where(row => row.ContentRevision == Rasa.Services.Preloader.Missions.Thunderhead.ThunderheadMissionDataV1.Revision).ToArray();
+            var abyss = rows.Where(row => row.ContentRevision == Rasa.Services.Preloader.Missions.Abyss.AbyssMissionDataV1.Revision).ToArray();
 
             Assert.AreEqual(12, bootcamp.Length);
             // 97 from the Wilderness migrations, and Kill Proctor Fulgor's (427/6) from
@@ -702,8 +705,9 @@ namespace Rasa.Test.Missions.Wilderness
                 Rasa.Test.Missions.Ashen.AshenMissionTests.HiveIndicators + Rasa.Test.Missions.Ashen.AshenMissionTests.EntryIndicators +
                 Rasa.Test.Missions.Ashen.AshenMissionTests.QueenIndicators, ashen.Length);
             Assert.AreEqual(Rasa.Test.Missions.Thunderhead.ThunderheadMissionTests.Indicators, thunderhead.Length);
+            Assert.AreEqual(Rasa.Test.Missions.Abyss.AbyssMissionTests.Indicators, abyss.Length);
             Assert.AreEqual(rows.Length, bootcamp.Length + wilderness.Length + plateau.Length + pools.Length + marshes.Length + crucible.Length + ashen.Length +
-                thunderhead.Length);
+                thunderhead.Length + abyss.Length);
             // Bootcamp's keys are missionobjectiveindicatorlanguage ids: 430 "Eloh Approach" to 439
             // "Cave-in Location".
             foreach (var row in bootcamp)
@@ -735,7 +739,9 @@ namespace Rasa.Test.Missions.Wilderness
                     (row.MissionId, row.ObjectiveId) is not (1225, 1) and not (1884, 2) and not (1228, 1) and not (1570, 3) and not (1571, 2)
                     and not (1882, 9) && row.MissionId != 1575 && (row.MissionId != 1574 || row.ObjectiveId == 3) && (row.MissionId != 1886 || row.ObjectiveId == 2) &&
                     (row.MissionId, row.ObjectiveId) is not (1391, 4) and not (1391, 5) and not (1578, 4) and not (1578, 5) and not (1415, 1) and not (1454, 1)
-                    && !(row.MissionId is 1411 or 1412 or 1413 or 1414 or 1424 or 1425 or 1427 or 1764 && row.IndicatorId < Rasa.Structures.MissionIndicator.UnnamedFrom))))
+                    && !(row.MissionId is 1411 or 1412 or 1413 or 1414 or 1424 or 1425 or 1427 or 1764 && row.IndicatorId < Rasa.Structures.MissionIndicator.UnnamedFrom)))
+                // Abyss's are all keyed above UnnamedFrom so far (set 1: the client has no names for them).
+                .Concat(abyss))
                 Assert.IsTrue(row.IndicatorId > Rasa.Structures.MissionIndicator.UnnamedFrom,
                     $"mission {row.MissionId} objective {row.ObjectiveId} indicator {row.IndicatorId}");
 
