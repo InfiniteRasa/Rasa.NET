@@ -32,7 +32,7 @@ namespace Rasa.Test.Missions.Abyss
     ///  - the NPCs and every marker stand on a client floor, the markers on the navmesh too;
     ///  - the bosses stand 35 m or more outside every other hostile pool's circle (QUEST-RULES "bosses 35 m");
     ///  - each Abyss World migration's Up and Down are plain SQL, safe to run twice (#205).
-    /// The client-floor walks giver -> objectives -> turn-in are the zone readiness run's (QUEST-RULES Zone flow step 2).
+    ///  - the play sheet's walks (Walks) go on the client floor with a player's width, both ways.
     /// </summary>
     [TestClass]
     [DoNotParallelize]
@@ -92,6 +92,80 @@ namespace Rasa.Test.Missions.Abyss
                     var gap = Vector2.Distance(new((float)at.X, (float)at.Z), new((float)hostile.PosX, (float)hostile.PosZ)) - (float)hostile.Radius;
                     Assert.IsGreaterThanOrEqualTo(BossClearance, gap, $"boss pool {pool} and hostile pool {hostile.Id}");
                 }
+        }
+
+        /// <summary>A player's half width for the walks (as ThunderheadGuardTests).</summary>
+        private const float HalfWidth = 0.5f;
+
+        /// <summary>Each walk is also walked with its start moved this far along its first stretch (samples fall elsewhere).</summary>
+        private static readonly float[] StartShifts = { 0, 0.13f, 0.27f, 0.4f };
+
+        /// <summary>
+        /// The play sheet's walks (docs/abyss-playtest.md, Set 1). The navmesh does not join Icarus Post and the Devil's Cauldron
+        /// (its walk is by a pad), and its own walks there touch props at a player's width; these corners come from a grid search
+        /// on the client floor (probe of 2026-12-05). Icarus to the Cauldron passes the ridge gap at (27, -497) .. (26, -490).
+        /// </summary>
+        internal static readonly (string Label, Vector3[] Corners)[] Walks =
+        {
+            ("Stanzler to the Cauldron", new[]
+            {
+                V(-6.0, 535.87, -545.0), V(26.0, 535.31, -532.4), V(30.0, 539.44, -508.0), V(34.0, 541.00, -504.0), V(35.0, 541.20, -505.0),
+                V(27.0, 541.26, -497.0), V(26.0, 539.99, -490.0), V(28.0, 540.89, -484.0), V(31.8, 539.81, -474.0), V(38.5, 538.47, -468.8),
+                V(46.0, 540.10, -448.0), V(44.0, 541.38, -440.0), V(46.5, 536.90, -419.7), V(46.2, 534.81, -400.2)
+            }),
+            ("Cauldron pool 540153 to 540152", new[]
+            {
+                V(46.2, 534.81, -400.2), V(18.5, 532.71, -380.0), V(9.5, 532.12, -377.0), V(2.0, 532.88, -374.0), V(-1.0, 532.23, -372.5),
+                V(-10.0, 533.06, -365.0), V(-19.0, 533.95, -362.0), V(-24.8, 534.36, -357.5), V(-27.7, 536.28, -353.4)
+            }),
+            ("Cauldron to the Colony King", new[]
+            {
+                V(46.2, 534.81, -400.2), V(90.0, 536.36, -371.9), V(96.0, 537.8, -371.0), V(101.0, 539.0, -369.0), V(110.0, 541.2, -369.0),
+                V(116.0, 541.21, -366.0), V(129.0, 539.78, -364.0), V(130.0, 539.27, -364.0), V(136.0, 539.51, -360.0), V(138.0, 539.98, -358.0),
+                V(170.0, 545.61, -344.0), V(183.4, 549.51, -348.1)
+            }),
+            ("Whitney to Mustang Sally", new[]
+            {
+                V(-0.5, 536.06, -535.1), V(-6.8, 535.91, -540.0), V(-9.2, 535.71, -540.0), V(-27.2, 536.11, -539.2), V(-28.0, 535.91, -540.4),
+                V(-29.2, 535.91, -541.6), V(-35.2, 535.91, -542.0), V(-36.8, 535.91, -542.0), V(-68.8, 530.91, -535.6), V(-73.6, 531.11, -534.4),
+                V(-120.4, 533.11, -507.6), V(-129.6, 530.71, -502.8), V(-132.4, 530.91, -501.6), V(-166.8, 532.51, -489.2), V(-172.0, 533.21, -484.0),
+                V(-184.0, 530.44, -490.0), V(-192.4, 529.71, -496.4), V(-206.4, 528.91, -495.2), V(-236.8, 526.51, -494.4), V(-239.2, 525.11, -494.4),
+                V(-262.8, 521.51, -503.2), V(-314.8, 523.11, -530.0), V(-319.4, 524.91, -531.0)
+            })
+        };
+
+        /// <summary>
+        /// The play sheet's walks on the client's floor with a player's width, there and back, from the start and from the start
+        /// moved StartShifts along its first stretch; each ends at its place (the walk's last corner is the NPC, pool or boss).
+        /// </summary>
+        [TestMethod]
+        public void ThePlaySheetsWalksGoOnTheClientsFloor()
+        {
+            var dataDir = F.ClientData();
+            using var harness = WildernessRuntimeTestHarness.Create();
+            AbyssIcarusTests.EnterAbyss(harness);
+            using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
+            var failures = new List<string>();
+            var walked = 0;
+            foreach (var (label, corners) in Walks)
+                foreach (var (direction, way) in new[] { ("there", corners), ("back", corners.Reverse().ToArray()) })
+                {
+                    var first = Vector2.Distance(new(way[0].X, way[0].Z), new(way[1].X, way[1].Z));
+                    foreach (var shift in StartShifts.Where(shift => shift == 0 || first > shift + 0.05f))
+                    {
+                        walked++;
+                        var line = way.ToList();
+                        line[0] = Vector3.Lerp(way[0], way[1], shift / first);
+                        if (Ashen.AshenFixBTests.ClientFloorLine(geometry, line, line[^1], null, HalfWidth) is { } why)
+                            failures.Add(FormattableString.Invariant($"{label} {direction} (start +{shift} m): {why}"));
+                    }
+                }
+            var ends = new[] { (Walks[0].Corners[0], N.StanzlerAt), (Walks[2].Corners[^1], N.ColonyKingAt), (Walks[3].Corners[0], N.WhitneyAt), (Walks[3].Corners[^1], N.MustangSallyAt) };
+            foreach (var (end, at) in ends)
+                Assert.IsLessThan(0.5f, Vector2.Distance(new(end.X, end.Z), new((float)at.X, (float)at.Z)), $"walk end {end} at {at}");
+            Assert.IsGreaterThanOrEqualTo(2 * Walks.Length, walked, "the walks are walked");
+            Assert.IsEmpty(failures, $"{failures.Count}: " + string.Join("; ", failures));
         }
 
         /// <summary>

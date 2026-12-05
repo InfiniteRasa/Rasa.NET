@@ -82,7 +82,7 @@ namespace Rasa.Services.Preloader.Missions.Abyss
                 "the Tampeii waypoint; Ellatha forum (215, -438) in Ellatha's form (z 79 off the World DB's).");
             mission.Evidence(3, MissionEvidenceSourceKind.Reconstruction, "repository:AbyssScorpionKingV1",
                 "Level45, 110000XP, 6600 credits estimated; after 1436. Colony King 810002 (class 25620, pool 810003) in the " +
-                "tunnel E of the Cauldron (205, 547.9, -345); the egg sac his 100% drop while 1 is open, own, kept at an abandon, " +
+                "tunnel E of the Cauldron (183.4, 549.51, -348.1); the egg sac his 100% drop while 1 is open, own, kept at an abandon, " +
                 "taken at the turn-in. Boots 19435, 33362, 24235, 39489, one to choose.", 0.3);
 
             var scene = new MissionSceneDefinition

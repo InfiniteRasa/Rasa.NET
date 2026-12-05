@@ -98,7 +98,7 @@ namespace Rasa.Test.Missions.Abyss
 
             foreach (var (pool, creature, x, y, z) in new (uint, uint, double, double, double)[]
             {
-                (810001, Walters, -28.2, 535.96, -547.7), (810003, ColonyKing, 205, 547.9, -345), (810005, MustangSally, -319.4, 524.9, -531),
+                (810001, Walters, -28.2, 535.96, -547.7), (810003, ColonyKing, 183.4, 549.51, -348.1), (810005, MustangSally, -319.4, 524.9, -531),
                 (Heard, Heard, -30.8, 535.96, -542.1), (Stanzler, Stanzler, -6.0, 535.9, -545.0)
             })
             {

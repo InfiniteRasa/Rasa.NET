@@ -30,8 +30,9 @@ namespace Rasa.Services.Preloader.Missions.Abyss
     ///    with the Beam Manta boss Plains Devil Lord's (520049). Both on the Abyss boss row's level, hit points and armour
     ///    (520001 Thraxus Machina Super Soldier: L46, 5100, 430). Each a pool of one, radius 0, 50 s respawn (the boss pools'
     ///    500 tenths, as Ashen).
-    ///  - The Colony King at (205, 547.9, -345): the east-west tunnel the navmesh holds at the Ellatha point (the probe of
-    ///    2026-12-05: a 15 m wide floor of the Cauldron's walk region 687, z -357..-345); 170 m from the nearest hostile pool.
+    ///  - The Colony King at (183.4, 549.51, -348.1): in the east-west tunnel the navmesh holds near the Ellatha point (the probe of
+    ///    2026-12-05: a 15 m wide floor of the Cauldron's walk region 687, z -357..-345), at the east end of the stretch a player
+    ///    reaches on the client floor from the Cauldron (the floor east of it, to the Ellatha point, is not reached).
     ///  - Mustang Sally at (-319.4, 524.9, -531): the navmesh floor 22 m east of the first obelisk (walk region 226, Icarus');
     ///    210 m from the nearest hostile pool.
     ///  - The Granitour 540031 keeps name 0 (triage D11 changed: the client has no name for a Granitour, as Ashen's 790373).
@@ -63,7 +64,7 @@ namespace Rasa.Services.Preloader.Missions.Abyss
         public static readonly (double X, double Y, double Z) HeardAt = (-30.8, 535.96, -542.1);
         public static readonly (double X, double Y, double Z) StanzlerBefore = (164.89999389648438, 542.280029296875, -555.2000122070312);
         public static readonly (double X, double Y, double Z) StanzlerAt = (-6.0, 535.9, -545.0);
-        public static readonly (double X, double Y, double Z) ColonyKingAt = (205, 547.9, -345);
+        public static readonly (double X, double Y, double Z) ColonyKingAt = (183.4, 549.51, -348.1);
         public static readonly (double X, double Y, double Z) MustangSallyAt = (-319.4, 524.9, -531);
 
         /// <summary>The Abyss Granitour pools of the Devil's Cauldron (upstream's 540152, 540153; 540154 stands on a 68 m2 navmesh island, day-one scan).</summary>

@@ -23,7 +23,7 @@ places). Levels 44-45 (ESTIMATE, the zone's band 44-46). Icarus Post's waypoint 
   and 540153 (46.2, -400.2); the Granitours of the Shelf drop it too. Turn in at Stanzler: 100000 XP, 6600 credits, one of
   36957, 21719, 29267, 33858; Stanzler takes the six.
 - [ ] 1439 The Scorpion King (Abyss): Stanzler offers it after 1436. Kill the Granitour Colony King (810002, level 46,
-  5100 HP, Granitour boss class 25620) alone in pool 810003 at (205, 547.9, -345), in the tunnel east of the Devil's
+  5100 HP, Granitour boss class 25620) alone in pool 810003 at (183.4, 549.51, -348.1), in the tunnel east of the Devil's
   Cauldron; respawn 50 s; a marker (r15) on him. His "Granitour Egg Sac" (110891, 100% while 1 is open) completes 1 and
   opens "Return to Stanzler" (a marker at Stanzler). Turn in at Stanzler: 110000 XP, 6600 credits, one of 19435, 33362,
   24235, 39489. Look: the boss's size and look, the tunnel fight room, Stanzler's talk 12613 "Did you get the egg sac?".
@@ -37,11 +37,29 @@ places). Levels 44-45 (ESTIMATE, the zone's band 44-46). Icarus Post's waypoint 
 
 - Walters' look is Private Heard's (AFS class 3846): no source for his own look (ESTIMATE).
 - The Colony King's place: the client text says "in the tunnels, north of Devil's Cauldron"; the one player record
-  (Ellatha forum, (215, -438) in Ellatha's form, z 79 off) puts him east of the Cauldron. Placed in the east tunnel at the
-  Ellatha point (ESTIMATE).
+  (Ellatha forum, (215, -438) in Ellatha's form, z 79 off) puts him east of the Cauldron. Placed in the east tunnel 22 m short of
+  the Ellatha point, where the client floor from the Cauldron ends (ESTIMATE).
 - The Granitour 540031 keeps name 0: the client has no name for a plain Granitour (as Ashen Desert's Granitour 790373).
 - The boss classes, levels, hit points and armour are ours (the Abyss boss row 520001's band); their colours are left to
   the client (no source).
 - Rewards: TaRapedia's XP, credits and item kinds; the item version (V03/V04) and 1436's XP and 1439's whole reward are
   ESTIMATE (no TaRapedia page for 1439).
 - Professor Whitney stands where upstream put her, on the Icarus Post infirmary row's point (500064).
+
+### Play sheet (set 1)
+
+Allowed GM setup: `.giveitem`, `.resetmission`, a travel teleport between hubs only (never inside a mission). The walks
+below are checked on the client's floor with a player's width, both ways (AbyssGuardTests.Walks). The navmesh does not
+join Icarus Post and the Devil's Cauldron, so NPCs cannot follow a player there.
+
+- Stanzler to the Cauldron (1436, 1439): Stanzler (-6, -545), (26, -532.4), (30, -508), (34, -504), (35, -505), the
+  ridge gap (27, -497), (26, -490), (28, -484), (31.8, -474), (38.5, -468.8), (46, -448), (44, -440), the way down
+  (46.5, -419.7), pool 540153 (46.2, -400.2).
+- Cauldron pools (1436): 540153, (18.5, -380), (9.5, -377), (2, -374), (-1, -372.5), (-10, -365), (-19, -362),
+  (-24.8, -357.5), 540152 (-27.7, -353.4).
+- Cauldron to the Colony King (1439): 540153, (90, -371.9), (96, -371), (101, -369), (110, -369), (116, -366),
+  (129, -364), (130, -364), (136, -360), (138, -358), (170, -344), the King (183.4, -348.1).
+- Whitney to Mustang Sally (1915): Whitney (-0.5, -535.1), west along the post (-36.8, -542), (-68.8, -535.6),
+  (-120.4, -507.6), (-166.8, -489.2), (-172, -484), (-184, -490), (-192.4, -496.4), (-236.8, -494.4), (-262.8, -503.2),
+  (-314.8, -530), Sally (-319.4, -531).
+- 1332: waypoint 372 (Icarus) to waypoint 373 (Tantalus) by the pad; Perry 6 m from 373.
