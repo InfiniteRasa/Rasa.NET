@@ -197,13 +197,15 @@ namespace Rasa.Managers
         internal static Vector3 Post(MapChannel map, ControlPoints.Point point, Creature trooper)
         {
             var slot = (int)(trooper.EntityId % 8);
-            var posts = Posts.GetValue(map, _ => new Dictionary<(uint, int), Vector3>());
-            if (!posts.TryGetValue((point.Id, slot), out var post))
-                posts[(point.Id, slot)] = post = FindPost(map, point, slot);
+            // The point's place is in the key: `.cp <id> here` moves a point.
+            var posts = Posts.GetValue(map, _ => new Dictionary<(uint, Vector3, int), Vector3>());
+            var key = (point.Id, point.Position, slot);
+            if (!posts.TryGetValue(key, out var post))
+                posts[key] = post = FindPost(map, point, slot);
             return post;
         }
 
-        private static readonly ConditionalWeakTable<MapChannel, Dictionary<(uint, int), Vector3>> Posts = new();
+        private static readonly ConditionalWeakTable<MapChannel, Dictionary<(uint, Vector3, int), Vector3>> Posts = new();
 
         private static Vector3 FindPost(MapChannel map, ControlPoints.Point point, int slot)
         {
@@ -262,7 +264,8 @@ namespace Rasa.Managers
                     // It seeks out the point's Bane garrison only (Creature.SeeksOnly).
                     creature.SeeksOnly = target => target?.SpawnPool != null && point.BanePools.Contains(target.SpawnPool.DbId);
                     BehaviorManager.Instance.WalkIn(creature, Post(map, point, creature));
-                    // Home is the point (WalkIn sets it to where it walks): a trooper that leashes runs back to it.
+                    // Home is the point (WalkIn sets it to where it walks): a trooper that leashes on its way in runs
+                    // back to it. Its next walk to its post (Approach) makes the post its home, inside the leash.
                     creature.HomePos.Position = point.Position;
                 }
             };

@@ -834,21 +834,32 @@ namespace Rasa.Test.World
                     Assert.AreEqual(pools, world.ControlPointLinkEntries.AsNoTracking().Count(r => r.ObjectId >= Content.IdMin && r.ObjectId <= Content.IdMax), $"links {when}");
                 }
                 Vector3[] Turrets() => world.SpawnPoolEntries.AsNoTracking().Where(p => Content.BoxedTurretPools.Contains(p.Id)).AsEnumerable().Select(p => p.Position).ToArray();
+                void Camps(bool moved, string when)
+                {
+                    foreach (var camp in Content.PocketCamps)
+                    {
+                        var at = world.SpawnPoolEntries.AsNoTracking().Single(p => p.Id == camp.Id).Position;
+                        Assert.IsTrue(Vector3.Distance(at, moved ? camp.At : camp.Was) < 0.01f, $"camp {camp.Id} {when}: {at}");
+                    }
+                }
                 Rows(3, 37, "after");
                 Assert.AreEqual(2, Turrets().Length);
                 Assert.IsTrue(Turrets().All(p => Vector3.Distance(p, Content.BoxedTurretAt) < 0.01f), "the platform turret moved");
+                Camps(true, "after");
                 foreach (var (id, count) in new[] { (Content.WesternRim, 10), (Content.EasternRim, 10), (Content.OutpostAurora, 7), (Content.FaultLever, 10) })
                     Assert.AreEqual(count, world.ControlPointLinkEntries.AsNoTracking().Count(r => r.ControlPointId == id && r.Kind == 2 && r.ObjectId >= Content.IdMin && r.ObjectId <= Content.IdMax), $"point {id}");
                 var before = DynamicDropshipsMigrations.Previous(world, Migration);
                 world.GetService<IMigrator>().Migrate(before);
                 Rows(0, 0, "down");
                 Assert.IsTrue(Turrets().All(p => Vector3.Distance(p, Content.BoxedTurretWas) < 0.01f), "the turret back on its upstream spot");
+                Camps(false, "down");
                 Assert.IsTrue(world.SpawnPoolEntries.AsNoTracking().Any(p => p.Id == Barnes), "Barnes' own pool stays");
                 Assert.AreEqual(AshenDynamicDropshipsContent.Garrison.Length,
                     world.SpawnPoolEntries.AsNoTracking().Count(r => r.Id >= AshenDynamicDropshipsContent.IdMin && r.Id <= AshenDynamicDropshipsContent.IdMax), "the Ashen Desert's rows stay");
                 world.GetService<IMigrator>().Migrate(Migration);
                 Rows(3, 37, "up again");
                 Assert.IsTrue(Turrets().All(p => Vector3.Distance(p, Content.BoxedTurretAt) < 0.01f), "moved again");
+                Camps(true, "up again");
             }
             finally
             {
