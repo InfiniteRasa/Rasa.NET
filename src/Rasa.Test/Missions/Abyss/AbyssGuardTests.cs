@@ -23,13 +23,15 @@ using Rasa.Test.Missions.Wilderness;
 namespace Rasa.Test.Missions.Abyss
 {
     using N = AbyssIcarusNpcsV1;
+    using P = AbyssPenumbraNpcsV1;
     using F = MarshesClientFloorTests;
 
     /// <summary>
-    /// The Marshes, Crucible, Ashen and Thunderhead playtest lessons held for Abyss set 1:
-    ///  - every friendly NPC of the set (Walters new; Heard and Stanzler moved; Whitney and Perry upstream's) stands still,
+    /// The Marshes, Crucible, Ashen and Thunderhead playtest lessons held for Abyss sets 1 and 2:
+    ///  - every friendly NPC of the sets (Walters, Alexander, Pearce new; Heard, Stanzler, The Director moved; Whitney and Perry
+    ///    upstream's) stands still,
     ///    outside every hostile automatic pool's circle by a creature's reach, with no floor over its head;
-    ///  - the NPCs and every marker stand on a client floor, the markers on the navmesh too;
+    ///  - the NPCs, Robo's start, the four 1333 computers and every marker stand on a client floor, the markers on the navmesh too;
     ///  - the bosses stand 35 m or more outside every other hostile pool's circle (QUEST-RULES "bosses 35 m");
     ///  - each Abyss World migration's Up and Down are plain SQL, safe to run twice (#205).
     ///  - the play sheet's walks (Walks) go on the client floor with a player's width, both ways.
@@ -43,7 +45,8 @@ namespace Rasa.Test.Missions.Abyss
 
         private static readonly (uint Pool, (double X, double Y, double Z) At)[] Friends =
         {
-            (N.Walters, N.WaltersAt), (N.Heard, N.HeardAt), (N.Stanzler, N.StanzlerAt), (N.Whitney, N.WhitneyAt), (N.Perry, N.PerryAt)
+            (N.Walters, N.WaltersAt), (N.Heard, N.HeardAt), (N.Stanzler, N.StanzlerAt), (N.Whitney, N.WhitneyAt), (N.Perry, N.PerryAt),
+            (P.Director, P.DirectorAt), (P.Alexander, P.AlexanderAt), (P.Pearce, P.PearceAt)
         };
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
@@ -131,6 +134,44 @@ namespace Rasa.Test.Missions.Abyss
                 V(-120.4, 533.11, -507.6), V(-129.6, 530.71, -502.8), V(-132.4, 530.91, -501.6), V(-166.8, 532.51, -489.2), V(-172.0, 533.21, -484.0),
                 V(-184.0, 530.44, -490.0), V(-192.4, 529.71, -496.4), V(-206.4, 528.91, -495.2), V(-236.8, 526.51, -494.4), V(-239.2, 525.11, -494.4),
                 V(-262.8, 521.51, -503.2), V(-314.8, 523.11, -530.0), V(-319.4, 524.91, -531.0)
+            }),
+            // Set 2 (navmesh corners, the HQ entered by its north door; probe of 2026-12-05). No walk Icarus to Tantalus (1420): upstream's
+            // navmesh and the client floor are cut at the step (-289, -353) (NOTES-upstream-bugs).
+            ("Tantalus to The Director", new[]
+            {
+                V(-438.5695, 532.0664, -137.205), V(-466.4, 536.1, -148.8), V(-467.6, 536.5, -149.2), V(-498.8, 535.76, -148.0), V(-506.8, 532.24, -147.6), V(-509.0, 532.11, -145.0), V(-520.4, 532.11, -139.2), V(-524.4, 532.1, -136.4), V(-529.2, 534.1, -137.2), V(-534.4, 534.1, -142.0), V(-537.8, 534.11, -152.5)
+            }),
+            ("Tantalus to Section One's pad", new[]
+            {
+                V(-438.5695, 532.0664, -137.205), V(-466.4, 536.1, -148.8), V(-467.6, 536.5, -149.2), V(-498.8, 535.76, -148.0), V(-506.8, 532.24, -147.6), V(-509.0, 532.11, -145.0), V(-520.4, 532.11, -139.2), V(-521.5, 532.1, -152.0), V(-520.8, 532.1, -165.6), V(-520.0, 532.3, -167.6), V(-513.2, 536.1, -168.8), V(-512.8, 536.1, -170.8), V(-520.0, 536.1, -172.4), V(-520.4, 536.1, -174.4), V(-512.8, 540.1, -176.4), V(-508.21094, 540.0039, -180.64453)
+            }),
+            ("Section One's pad to Alexander", new[]
+            {
+                V(-579.6133, 536.5039, -235.9414), V(-593.2, 536.5, -241.2), V(-601.4, 536.5, -256.5)
+            }),
+            ("Tantalus to Section Two's pad", new[]
+            {
+                V(-438.5695, 532.0664, -137.205), V(-466.4, 536.1, -148.8), V(-467.6, 536.5, -149.2), V(-498.8, 535.76, -148.0), V(-506.8, 532.24, -147.6), V(-509.0, 532.11, -145.0), V(-520.4, 532.11, -139.2), V(-520.8, 532.1, -138.4), V(-520.0, 532.3, -136.4), V(-513.2, 536.1, -135.2), V(-512.8, 536.1, -133.2), V(-521.2, 536.1, -131.6), V(-521.6, 536.1, -129.6), V(-514.0, 540.1, -127.6), V(-508.3086, 540.0039, -124.75781)
+            }),
+            ("Section Two's pad to Pearce", new[]
+            {
+                V(-575.6836, 537.5039, -64.0), V(-601.8, 537.5, -60.4)
+            }),
+            ("Tantalus to the High Command computer", new[]
+            {
+                V(-438.5695, 532.0664, -137.205), V(-449.2, 532.7, -161.6), V(-448.8, 533.7, -165.2), V(-446.8, 536.1, -181.6), V(-445.6, 544.1, -193.6), V(-444.8, 544.1, -195.2), V(-442.8, 544.1, -197.2), V(-442.8, 544.1, -230.8), V(-449.2, 544.1, -233.2), V(-449.2, 544.1, -242.8), V(-426.8, 544.1, -245.2), V(-426.8, 544.1, -260.8), V(-428.4, 544.1, -264.4), V(-431.2, 544.1, -265.6), V(-440.8, 544.1, -265.2), V(-441.6, 544.1, -260.8), V(-441.2, 544.1, -255.2), V(-438.0, 544.1, -253.0)
+            }),
+            ("Tantalus to the CID computer", new[]
+            {
+                V(-438.5695, 532.0664, -137.205), V(-426.4, 532.1, -172.8), V(-422.8, 537.9, -271.6), V(-422.8, 536.1, -278.4), V(-435.6, 536.1, -285.2), V(-435.2, 536.1, -287.2), V(-430.2, 536.1, -299.7)
+            }),
+            ("Charon to the Charon computer", new[]
+            {
+                V(-7.50297, 534.2578, -166.7337), V(-16.8, 534.1, -148.4), V(-16.8, 534.1, -145.6), V(-13.7, 534.3, -143.4)
+            }),
+            ("Icarus to the Icarus computer", new[]
+            {
+                V(-16.40338, 536.2628, -545.06109), V(-27.2, 536.1, -539.2), V(-28.0, 535.9, -540.4), V(-29.2, 535.9, -541.6), V(-30.4, 535.9, -541.6), V(-31.6, 536.1, -540.4), V(-31.6, 536.1, -532.8), V(-31.2, 536.1, -529.6), V(-30.8, 536.1, -526.0), V(-32.7, 536.2, -525.8)
             })
         };
 
@@ -161,7 +202,13 @@ namespace Rasa.Test.Missions.Abyss
                             failures.Add(FormattableString.Invariant($"{label} {direction} (start +{shift} m): {why}"));
                     }
                 }
-            var ends = new[] { (Walks[0].Corners[0], N.StanzlerAt), (Walks[2].Corners[^1], N.ColonyKingAt), (Walks[3].Corners[0], N.WhitneyAt), (Walks[3].Corners[^1], N.MustangSallyAt) };
+            var ends = new[]
+            {
+                (Walks[0].Corners[0], N.StanzlerAt), (Walks[2].Corners[^1], N.ColonyKingAt), (Walks[3].Corners[0], N.WhitneyAt), (Walks[3].Corners[^1], N.MustangSallyAt),
+                (Walks[4].Corners[^1], P.DirectorAt), (Walks[6].Corners[^1], P.AlexanderAt), (Walks[8].Corners[^1], P.PearceAt)
+            };
+            foreach (var (index, computer) in new[] { (9, AbyssHumanFactorV1.Computers[0]), (10, AbyssHumanFactorV1.Computers[1]), (11, AbyssHumanFactorV1.Computers[2]), (12, AbyssHumanFactorV1.Computers[3]) })
+                Assert.IsLessThan(0.5f, Vector2.Distance(new(Walks[index].Corners[^1].X, Walks[index].Corners[^1].Z), new(computer.At.X, computer.At.Z)), $"walk {index} ends at {computer.Role}");
             foreach (var (end, at) in ends)
                 Assert.IsLessThan(0.5f, Vector2.Distance(new(end.X, end.Z), new((float)at.X, (float)at.Z)), $"walk end {end} at {at}");
             Assert.IsGreaterThanOrEqualTo(2 * Walks.Length, walked, "the walks are walked");
@@ -181,11 +228,13 @@ namespace Rasa.Test.Missions.Abyss
             var abyss = AbyssIcarusTests.EnterAbyss(harness);
             var places = Friends.Select(friend => ($"pool {friend.Pool}", V(friend.At.X, friend.At.Y, friend.At.Z), F.Walkable, F.MaxOver))
                 .Concat(new[] { ("Colony King", V(N.ColonyKingAt.X, N.ColonyKingAt.Y, N.ColonyKingAt.Z), F.Walkable, MarkerHeight),
-                    ("Mustang Sally", V(N.MustangSallyAt.X, N.MustangSallyAt.Y, N.MustangSallyAt.Z), F.Walkable, MarkerHeight) })
+                    ("Mustang Sally", V(N.MustangSallyAt.X, N.MustangSallyAt.Y, N.MustangSallyAt.Z), F.Walkable, MarkerHeight),
+                    ("Robo", V(P.RoboAt.X, P.RoboAt.Y, P.RoboAt.Z), F.Walkable, MarkerHeight) })
+                .Concat(AbyssHumanFactorV1.Computers.Select(computer => (computer.Role, new Vector3(computer.At.X, computer.At.Y, computer.At.Z), F.Walkable, MarkerHeight)))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == AbyssMissionDataV1.Revision).AsEnumerable()
                     .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
                 .ToList();
-            Assert.HasCount(Friends.Length + 2 + AbyssMissionTests.Indicators, places);
+            Assert.HasCount(Friends.Length + 3 + AbyssHumanFactorV1.Computers.Length + AbyssMissionTests.Indicators, places);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
             var (floors, ceilings) = F.Surfaces(geometry, places.Select(place => (place.Item2, place.Item3)).ToList());

@@ -63,3 +63,66 @@ join Icarus Post and the Devil's Cauldron, so NPCs cannot follow a player there.
   (-120.4, -507.6), (-166.8, -489.2), (-172, -484), (-184, -490), (-192.4, -496.4), (-236.8, -494.4), (-262.8, -503.2),
   (-314.8, -530), Sally (-319.4, -531).
 - 1332: waypoint 372 (Icarus) to waypoint 373 (Tantalus) by the pad; Perry 6 m from 373.
+
+Set 2, Icarus Post to Penumbra (migration `20271205000200_Abyss_penumbra_one`). New rows: Penumbra Administrator
+Alexander 810006 (package 1357, Section One), Penumbra Administrator Pearce 810007 (package 1349, Section Two), Robo
+810008 (Thraxus Machina, class 25884, no pool: the 1420 scene makes him); next free id 810009. Moved: The Director 510060
+from the Tantalus waypoint (-434.2, -141.6) into Penumbra HQ's main building (his TaRapedia place). Levels 44 (ESTIMATE).
+Tantalus Base's waypoint 373: (-438.57, 532.07, -137.2). The sections are reached by their pads: Section One A 551
+(-508.2, 540.0, -180.6) to B 560, Section Two A 554 (-508.3, 540.0, -124.8) to B 559.
+
+- [ ] 1420 Robocrusty (Abyss): Private Heard (510056, Icarus Post) offers it, no requirement. "Tell Heard you're ready to
+  go" (a marker at Heard): his talk opens "Escort Robo to Penumbra" and the player's own Robo (level 45, 4000 HP,
+  friendly) comes up beside Heard and follows. Robo's death fails the mission; an abandon removes him. Talk to The
+  Director (510060, Penumbra HQ, -537.8, 534.11, -152.5; a marker): it completes the escort and Robo goes. Turn in at The
+  Director: 110000 XP, 8800 credits, one of 12131, 11923, 12137, 12017. Look: Robo's model and follow, the step at
+  (-289, -353) on the way to Tantalus (see below).
+- [ ] 1319 The Belly Of The Beast (Abyss): The Director offers it, no requirement. Talk to Alexander (810006, Section One,
+  -601.4, 536.51, -256.5; a marker). Turn in at Alexander: 110000 XP, 6600 credits, one of 39489, 24235, 19435, 33362.
+- [ ] 1333 The Human Factor (Abyss): Alexander offers it after 1319; the accept gives "Penumbra Keylogging Software"
+  (110883, removed at the end). Talk to four AFS workstations (the player's own, class 21087), any order, each "Upload
+  Complete": High Command (-438, 544.11, -253, upstairs between the monitor tables), C.I.D. HQ (-430.2, 536.11, -299.7),
+  the Charon Command Tent (-13.7, 534.31, -143.4) and the Icarus Command Tent (-32.7, 536.22, -525.8); a marker on each.
+  Turn in at Alexander: 110000 XP, 6500 credits, one of 12149, 12141, 12131, 1134.
+- [ ] 1432 Section Two (Abyss): Alexander offers it after 1333. Talk to The Director (a marker), then to Pearce (810007,
+  Section Two, -601.8, 537.51, -60.4; a marker). Turn in at Pearce: 55000 XP, 1980 credits, one of 3x 45064, 2x 45065,
+  3x 111039, 3x 111029.
+
+### Assumptions and deviations (set 2)
+
+- The escort (1420) ends at The Director's talk, with Robo near or not. A step at (-289, -353) cuts upstream's navmesh and
+  the client floor as the tests read it between Icarus Post and Tantalus Base; on upstream's mesh Robo stops there. A local
+  mesh baked with climb 1.0 joins it (NOTES-upstream-bugs). Look in the real client whether a player can walk the step.
+- Robo has the Marshes escorts' stats and speeds (4000 HP, 300 armour, run 7, walk 2) and the first action of the Abyss
+  Thraxus Machina boss row 520001 (ESTIMATE).
+- Alexander and Pearce have The Director's look and level (ESTIMATE); Pearce's place is ours (Section Two's first region
+  point), no source.
+- The workstations are ours (class 21087, as Valverde Pools), placed by the client's monitor tables and command tents;
+  the Charon one stands 2.6 m from upstream's own usable notebook, which keeps its use.
+- 1319 has no requirement: TaRapedia's "(Robocrusty?)" is a question.
+- Rewards: TaRapedia's XP, credits and kinds; the item version is ours (the lowest template whose band holds 44-45; 1333's
+  Pulse RPG Launcher is the CMN 45-49 class, the only one with that client name).
+
+### Play sheet (set 2)
+
+Checked on the client's floor with a player's width, both ways (AbyssGuardTests.Walks). The HQ main building is entered
+by its north door (the south door's frame is in the way).
+
+- Tantalus to The Director: waypoint 373, (-466.4, -148.8), (-467.6, -149.2), (-498.8, -148), the north door (-506.8,
+  -147.6), (-509, -145), (-520.4, -139.2), (-524.4, -136.4), (-529.2, -137.2), (-534.4, -142), The Director (-537.8,
+  -152.5).
+- Tantalus to Section One's pad: as above to (-520.4, -139.2), then south inside (-521.5, -152), (-520.8, -165.6), (-520,
+  -167.6), up the stairs (-513.2, -168.8), (-512.8, -170.8), (-520, -172.4), (-520.4, -174.4), (-512.8, -176.4), pad A 551
+  (-508.2, -180.6). From pad B 560: (-593.2, -241.2), Alexander (-601.4, -256.5).
+- Tantalus to Section Two's pad: as above to (-520.4, -139.2), (-520.8, -138.4), (-520, -136.4), up the stairs (-513.2,
+  -135.2), (-512.8, -133.2), (-521.2, -131.6), (-521.6, -129.6), (-514, -127.6), pad A 554 (-508.3, -124.8). From pad B
+  559: Pearce (-601.8, -60.4).
+- Tantalus to the High Command computer: waypoint 373, south to (-449.2, -161.6), up to the y 544 floor at (-445.6,
+  -193.6), (-442.8, -197.2), (-442.8, -230.8), (-449.2, -233.2), (-449.2, -242.8), (-426.8, -245.2), (-426.8, -260.8),
+  (-431.2, -265.6), (-440.8, -265.2), (-441.2, -255.2), the computer (-438, -253).
+- Tantalus to the C.I.D. computer: waypoint 373, (-426.4, -172.8), (-422.8, -271.6), (-422.8, -278.4), (-435.6, -285.2),
+  (-435.2, -287.2), the computer (-430.2, -299.7).
+- Charon's Crossing waypoint 276 (-7.5, -166.7), (-16.8, -148.4), (-16.8, -145.6), the computer (-13.7, -143.4).
+- Icarus waypoint 372, past Heard (-30.4, -541.6), north (-31.6, -532.8), (-30.8, -526), the computer (-32.7, -525.8).
+- 1420: no walk is checked from Icarus Post to Tantalus Base (the step above). Heard to The Director by the waypoints
+  if the step does not let the player through.
