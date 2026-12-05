@@ -361,7 +361,11 @@ namespace Rasa.Test.Missions.Abyss
             Assert.HasCount(4, human.Sequences[0].World, "the four made at the start");
         }
 
-        /// <summary>MySQL's varchar(64): every objective, mission and marker comment and the new creatures' comments fit.</summary>
+        /// <summary>
+        /// MySQL's column sizes: every objective, mission and marker comment and the new creatures' comments fit varchar(64)
+        /// (creature.comment is text since 20270110000200, kept short all the same); the new npc_package comments fit its
+        /// varchar(50) (20230119210541_Add_all_tables).
+        /// </summary>
         [TestMethod]
         public void NamesAndCommentsFitSixtyFourCharacters()
         {
@@ -370,11 +374,15 @@ namespace Rasa.Test.Missions.Abyss
                 .Concat(harness.World.MissionContentDefinitionEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).AsEnumerable().Select(entry => entry.Comment))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).AsEnumerable().Select(entry => entry.Comment))
                 .Concat(harness.World.CreatureEntries.AsNoTracking().Where(entry => entry.Id >= 810001 && entry.Id <= 810008).AsEnumerable().Select(entry => entry.Comment))
-                .Concat(harness.World.NpcPackageEntries.AsNoTracking().Where(entry => entry.Id >= 810001 && entry.Id <= 810008).AsEnumerable().Select(entry => entry.Comment))
                 .ToArray();
-            Assert.HasCount(14 + 8 + Indicators + 6 + 2, texts, "the texts are read");
+            Assert.HasCount(14 + 8 + Indicators + 6, texts, "the texts are read");
             foreach (var text in texts)
                 Assert.IsLessThanOrEqualTo(64, text?.Length ?? 0, text);
+            var packages = harness.World.NpcPackageEntries.AsNoTracking().Where(entry => entry.Id >= 810001 && entry.Id <= 810999)
+                .AsEnumerable().Select(entry => entry.Comment).ToArray();
+            Assert.HasCount(2, packages, "the npc_package comments are read");
+            foreach (var text in packages)
+                Assert.IsLessThanOrEqualTo(50, text?.Length ?? 0, text);
         }
 
         /// <summary>

@@ -93,8 +93,8 @@ namespace Rasa.Services.Preloader.Missions.Abyss
 
         private static readonly (uint Id, uint Name, string Comment, uint Package, (double X, double Y, double Z) At)[] Administrators =
         {
-            (Alexander, AlexanderName, "Administrator Alexander - Abyss, Penumbra Section One", AlexanderPackage, AlexanderAt),
-            (Pearce, PearceName, "Administrator Pearce - Abyss, Penumbra Section Two", PearcePackage, PearceAt)
+            (Alexander, AlexanderName, "Administrator Alexander - Abyss, Section One", AlexanderPackage, AlexanderAt),
+            (Pearce, PearceName, "Administrator Pearce - Abyss, Section Two", PearcePackage, PearceAt)
         };
 
         private static string Place(uint pool, (double X, double Y, double Z) at) =>

@@ -103,6 +103,7 @@ namespace Rasa.Test.Missions.Abyss
                 (Objective(harness, Robocrusty.MissionId, Robocrusty.Ready), Objective(harness, Robocrusty.MissionId, Robocrusty.Escort)), "2 first, 1 hidden");
             var role = MarshesEscortScene.Role(1, 1);
             Assert.IsNull(SceneCreature(harness, abyss, Robocrusty.MissionId, role), "no Robo before Heard's talk");
+            Assert.IsEmpty(Topics(harness, Npc(abyss, P.Director), Robocrusty.MissionId), "The Director hears nothing before Heard's talk");
 
             Talk(harness, heard, Robocrusty.MissionId, Robocrusty.Ready);
             Tick(harness, abyss, 250);
@@ -250,6 +251,7 @@ namespace Rasa.Test.Missions.Abyss
                 Assert.IsLessThan((float)Human.MarkerRadius, Vector2.Distance(new(marker.Position.X, marker.Position.Z), new(obj.Position.X, obj.Position.Z)), $"{computer.Role} in its marker");
             }
 
+            var totals = harness.Context.ReadRewardTotals();
             var order = new[] { Human.Computers[3], Human.Computers[2], Human.Computers[0], Human.Computers[1] };
             for (var index = 0; index < order.Length; index++)
             {
@@ -266,6 +268,7 @@ namespace Rasa.Test.Missions.Abyss
                 }
             }
             Assert.IsTrue(harness.Client.Player.Missions[Human.MissionId].Completeable, "all four bugged");
+            Assert.AreEqual(totals, harness.Context.ReadRewardTotals(), "nothing paid before the turn-in");
 
             FullBagWaits(harness, alexander, Human.MissionId, 0, GearFiller);
             FailedTurnInPaysNothing(harness, alexander, Human.MissionId, 0);
@@ -337,7 +340,13 @@ namespace Rasa.Test.Missions.Abyss
             FailedTurnInPaysNothing(harness, pearce, Two.MissionId, 3);
             WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, pearce, Two.MissionId, 3, Two.Experience, Two.Credits);
             Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == Two.MissionId), "MissionRewarded once");
-            Assert.IsGreaterThanOrEqualTo(1U, WildernessRanjaGorgeTests.Held(harness, offer.SelectableReward[3].ItemTemplateId), "the stack chosen");
+            var stacks = new Dictionary<uint, uint>
+            {
+                [Two.StandardMedPack] = Two.StandardMedPacks, [Two.AdvancedMedPack] = Two.AdvancedMedPacks,
+                [Two.IncendiaryGrenade] = Two.IncendiaryGrenades, [Two.EmpGrenade] = Two.EmpGrenades
+            };
+            var chosen = offer.SelectableReward[3].ItemTemplateId;
+            Assert.AreEqual(stacks[chosen], WildernessRanjaGorgeTests.Held(harness, chosen), "the whole stack chosen");
             Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, alexander, Two.MissionId), "done once");
         }
 
