@@ -418,12 +418,16 @@ namespace Rasa.Test.Missions.Abyss
             var agent = scenes.Single(entry => entry.MissionId == 1341).Scene;
             Assert.AreEqual(("data.sequence", Map), (agent.Script, agent.MapContextId));
             CollectionAssert.AreEqual(new uint[] { 8 }, agent.HiddenObjectiveIds.ToArray());
-            var answer = agent.Dialogue.Single();
+            var answer = agent.Dialogue.Single(topic => topic.Kind == Rasa.Missions.Definitions.MissionDialogueKind.Choice);
+            CollectionAssert.AreEquivalent(new[] { (343U, 1U, 343U), (342U, 2U, 342U) }, agent.Dialogue
+                .Where(topic => topic.Kind == Rasa.Missions.Definitions.MissionDialogueKind.Completion && topic.ObjectiveId == 6)
+                .Select(topic => (topic.PlayerFlagId, topic.TransitionId.Value, ((Rasa.Missions.Runtime.FlagRequirement)topic.Requirement).FlagId)).ToArray(),
+                "6's two reports, each asking for its flag");
             Assert.AreEqual((2U, 1364U, 1U, Rasa.Missions.Definitions.MissionDialogueKind.Choice), (answer.ObjectiveId, answer.NpcPackageId, answer.PlayerFlagId, answer.Kind));
             CollectionAssert.AreEqual(new[] { (1, 1U), (2, 2U), (3, 3U) }, answer.Choices.OrderBy(pair => pair.Key).Select(pair => (pair.Key, pair.Value)).ToArray());
             var offered = (Rasa.Missions.Runtime.AllRequirements)agent.Requirement;
             var either = (Rasa.Missions.Runtime.AnyRequirement)offered.Items[0];
-            Assert.AreEqual(new Rasa.Missions.Runtime.MissionStateRequirement(1333, null, true), either.Items[0]);
+            Assert.AreEqual(new Rasa.Missions.Runtime.MissionStateRequirement(1333, MissionState.Active, true), either.Items[0]);
             Assert.AreEqual(new Rasa.Missions.Runtime.MissionStateRequirement(1337), either.Items[1]);
             Assert.AreEqual(new Rasa.Missions.Runtime.NotRequirement(new Rasa.Missions.Runtime.FlagRequirement(1341001, 1)), offered.Items[1]);
             Assert.AreEqual(new Rasa.Missions.Scenes.SceneMissionSignal(1333, 9, 1), agent.Sequences[0].Signals.Single());

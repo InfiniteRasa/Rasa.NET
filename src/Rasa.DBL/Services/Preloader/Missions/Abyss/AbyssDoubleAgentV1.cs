@@ -37,14 +37,15 @@ namespace Rasa.Services.Preloader.Missions.Abyss
     ///
     /// Reconstructed (ESTIMATE, confidence 0.3):
     ///  - Level 45. Giver and receiver Perry (moved into Tantalus High Command by this set). Offered while The Human Factor (1333)
-    ///    is in the mission log or Viral Marketing (1337, a later set) is completed, and not after the player refused (server
+    ///    is in the mission log and Active (a failed 1333 leaves the client's log; AbyssMissionDataV1.ActivePrerequisite) or Viral Marketing (1337, a later set) is completed, and not after the player refused (server
     ///    flag 1341001): the scene's requirement.
     ///  - The accept fails an open The Human Factor: the scene's start signals 1333, whose open computer objectives fail (as
     ///    Stray Cats closes The Other Side Of The Coin; a signal to a 1333 not held changes nothing). A 1333 whose four computers
     ///    are done stays, waiting for its turn-in (only Incomplete objectives fail).
     ///  - 2 (optional) Perry's choice: choice 1 sets flag 343 (342 and 373 to 0) and opens 6; choice 2 sets 342 (343 and 373 to
     ///    0) and opens 6; choice 3 sets 373 (342 and 343 to 0) and the server flag 1341001, and opens 7.
-    ///  - 6 (optional) Perry's report talk in the variant of the flag set (343 or 342) grants the reward. 7 (optional) Perry's
+    ///  - 6 (optional) Perry's report talk in the variant of the flag set (343 or 342) grants the reward; each variant is a
+    ///    dialogue topic that asks for its flag (as Highway Robbery's reports), so Perry offers only the answer given. 7 (optional) Perry's
     ///    talk: no reward ("I won't reward insubordination").
     ///  - The hidden 8 (the client's "no desc") is the one required objective: completed when 6 is, failed when 7 is completed
     ///    (as King of the Hill fails by its tally), so choice 3 ends in a failed mission.
@@ -177,7 +178,7 @@ namespace Rasa.Services.Preloader.Missions.Abyss
                 {
                     new AnyRequirement(new MissionRequirement[]
                     {
-                        new MissionStateRequirement(AbyssHumanFactorV1.MissionId, Accepted: true),
+                        new MissionStateRequirement(AbyssHumanFactorV1.MissionId, MissionState.Active, Accepted: true),
                         new MissionStateRequirement(ViralMarketing)
                     }),
                     new NotRequirement(new FlagRequirement(RefusedServerFlag, Chosen))
@@ -185,7 +186,12 @@ namespace Rasa.Services.Preloader.Missions.Abyss
                 Dialogue = new List<MissionDialogueTopicDefinition>
                 {
                     new(Answer, T.PerryPackage, Variant, MissionDialogueKind.Choice,
-                        choices: new Dictionary<int, uint> { [1] = HoldBack, [2] = TellTruth, [3] = SwornToSecrecy })
+                        choices: new Dictionary<int, uint> { [1] = HoldBack, [2] = TellTruth, [3] = SwornToSecrecy }),
+                    // 6: only the report of the answer given (as Highway Robbery's two reports).
+                    new(Report, T.PerryPackage, HeldBackFlag, MissionDialogueKind.Completion, transitionId: 1,
+                        requirement: new FlagRequirement(HeldBackFlag, Chosen)),
+                    new(Report, T.PerryPackage, ToldTruthFlag, MissionDialogueKind.Completion, transitionId: 2,
+                        requirement: new FlagRequirement(ToldTruthFlag, Chosen))
                 }
             };
             scene.Sequences[0] = new SceneSequenceDefinition

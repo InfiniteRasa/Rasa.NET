@@ -11,7 +11,7 @@ namespace Rasa.Services.Preloader.Missions.Abyss
     ///  - General Perry (510052, package 1364) moved from the Tantalus waypoint into Tantalus High Command: the 1334 and 1341
     ///    texts send the player to "General Perry at Tantalus High Command" (client 14161/14162, 12455). The spot is an ESTIMATE
     ///    (triage D5: the High Command region, (-438, 541, -276)): (-438.0, 544.11, -276.0) on the building's upper floor, on
-    ///    upstream's navmesh 21 m from the High Command computer of The Human Factor (probe of 2026-12-06). On The Edge's (1332)
+    ///    upstream's navmesh 23 m from the High Command computer of The Human Factor (probe of 2026-12-06). On The Edge's (1332)
     ///    marker on him moves with him.
     ///  - Penumbra Agent Crawford (510055, package 1350) moved off Section Three's teleporter pad A (552, upstream had him on
     ///    it) into Section Three, 15.6 m from pad B (557): 1515 says "Report to Agent Crawford in Section Three" (client 17180).

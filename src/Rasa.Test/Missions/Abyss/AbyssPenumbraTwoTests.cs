@@ -147,8 +147,7 @@ namespace Rasa.Test.Missions.Abyss
 
         /// <summary>
         /// Questioning Authority, offered by the blackmail flag (Cottman's, no items to choose). Choice 1 (tell him): done, Cottman
-        /// pays XP and credits once. Taken by a second player state with choice 2 (classified): the mission fails, the flag
-        /// 1335001 is set, and it is not offered again (nor after a reload).
+        /// pays XP and credits once. Choice 2 is QuestioningAuthorityFailsWhenItIsClassified.
         /// </summary>
         [TestMethod]
         public void QuestioningAuthorityEndsByCottmansChoice()
@@ -223,6 +222,11 @@ namespace Rasa.Test.Missions.Abyss
                 "choice 2: flag 342");
             Assert.AreEqual((MissionObjectiveState.Incomplete, MissionObjectiveState.Inactive),
                 (Objective(harness, Agent.MissionId, Agent.Report), Objective(harness, Agent.MissionId, Agent.Refused)), "6 open, 7 hidden");
+            harness.MoveTo(perry.Position);
+            harness.Drain();
+            Assert.IsFalse(harness.Manager.CompleteOfferedObjective(harness.Client, perry.EntityId, Agent.MissionId, Agent.Report, Agent.HeldBackFlag),
+                "the report of the other answer (variant 343) is not offered");
+            harness.Drain();
             FC.Say(harness, perry, Agent.MissionId, Agent.Report, Agent.ToldTruthFlag);
             Assert.IsTrue(harness.Client.Player.Missions[Agent.MissionId].Completeable, "done");
 
@@ -235,9 +239,9 @@ namespace Rasa.Test.Missions.Abyss
         }
 
         /// <summary>
-        /// Double Agent's choice 1 (Information Technology): flag 343, report in variant 343, done. Choice 3 (sworn to secrecy):
-        /// flags 373 and 1341001, 7 opens, Perry's answer fails the mission, and Perry does not offer it again (nor after a
-        /// reload). Taken with The Human Factor done (in the log as completeable), the accept leaves it as it is.
+        /// Double Agent's choice 1 (Information Technology): flag 343, report in variant 343, done; abandoned, it is not offered
+        /// while the failed 1333 is all the log had, and is after 1333 is taken again. Choice 3 (sworn to secrecy): flags 373
+        /// and 1341001, 7 opens, Perry's answer fails the mission, and Perry does not offer it again (nor after a reload).
         /// </summary>
         [TestMethod]
         public void DoubleAgentsOtherAnswers()
@@ -259,6 +263,8 @@ namespace Rasa.Test.Missions.Abyss
             harness.Drain();
             Assert.AreEqual(1U, FC.Flag(harness, Agent.HeldBackFlag), "the flag stays at an abandon");
 
+            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, perry, Agent.MissionId), "a failed 1333 is not in the log: not offered");
+            Accept(harness, Npc(abyss, P.Alexander), Human.MissionId);
             Accept(harness, perry, Agent.MissionId);
             FC.Choose(harness, perry, Agent.MissionId, Agent.Answer, Agent.SwornToSecrecy);
             Assert.AreEqual((0U, 0U, 1U, 1U), (FC.Flag(harness, Agent.ToldTruthFlag), FC.Flag(harness, Agent.HeldBackFlag),
