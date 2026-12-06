@@ -177,9 +177,11 @@ namespace Rasa.Test.Missions.Abyss
             {
                 V(-7.50297, 534.2578, -166.7337), V(-16.8, 534.1, -148.4), V(-16.8, 534.1, -145.6), V(-13.7, 534.3, -143.4)
             }),
+            // Inside the tent by its west side to the computer's use point (to-fix row 10: the line north from Heard stops at
+            // (-30.8, -540.2), and from the east side the client cannot see the computer; real client 2026-12-06).
             ("Icarus to the Icarus computer", new[]
             {
-                V(-16.40338, 536.2628, -545.06109), V(-27.2, 536.1, -539.2), V(-28.0, 535.9, -540.4), V(-29.2, 535.9, -541.6), V(-30.4, 535.9, -541.6), V(-31.6, 536.1, -540.4), V(-31.6, 536.1, -532.8), V(-31.2, 536.1, -529.6), V(-30.8, 536.1, -526.0), V(-32.7, 536.2, -525.8)
+                V(-16.40338, 536.2628, -545.06109), V(-27.2, 536.1, -539.2), V(-28.0, 535.9, -540.4), V(-29.2, 535.9, -541.6), V(-30.4, 535.9, -541.6), V(-31.4, 535.9, -541.4), V(-33.0, 536.0, -538.5), V(-33.5, 536.1, -534.0), V(-33.0, 536.1, -530.0), V(-32.4, 536.1, -529.1)
             }),
             // Set 3 (navmesh corners, probe of 2026-12-06): Perry upstairs in High Command, past the High Command computer's walk;
             // Section Three's pad by the HQ's south ramp (the west ramp's step at (-547, -144) is in the way at knee height); Cottman
@@ -264,7 +266,9 @@ namespace Rasa.Test.Missions.Abyss
                 (Walks[21].Corners[^1], (AbyssCaseInPointV1.TrentAt.X, AbyssCaseInPointV1.TrentAt.Y, AbyssCaseInPointV1.TrentAt.Z))
             };
             foreach (var (index, computer) in new[] { (9, AbyssHumanFactorV1.Computers[0]), (10, AbyssHumanFactorV1.Computers[1]), (11, AbyssHumanFactorV1.Computers[2]), (12, AbyssHumanFactorV1.Computers[3]) })
-                Assert.IsLessThan(0.5f, Vector2.Distance(new(Walks[index].Corners[^1].X, Walks[index].Corners[^1].Z), new(computer.At.X, computer.At.Z)), $"walk {index} ends at {computer.Role}");
+                // A walk ends where the player uses the computer: within 4 m (the real client used the Icarus one from 3.3 m;
+                // the computer itself stands in the way of a closer walk).
+                Assert.IsLessThan(4f, Vector2.Distance(new(Walks[index].Corners[^1].X, Walks[index].Corners[^1].Z), new(computer.At.X, computer.At.Z)), $"walk {index} ends by {computer.Role}");
             foreach (var (end, at) in ends)
                 Assert.IsLessThan(0.5f, Vector2.Distance(new(end.X, end.Z), new((float)at.X, (float)at.Z)), $"walk end {end} at {at}");
             Assert.IsGreaterThanOrEqualTo(2 * Walks.Length, walked, "the walks are walked");
