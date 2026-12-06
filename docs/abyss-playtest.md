@@ -260,6 +260,8 @@ Linker pool 810015 with six Linker Grand Master 531007; next free id 810016.
   Garrison" and "on the other side" of the Section Five teleporter).
 - The Juggernaut is the Crucible's row at level 45 with the client name 10757: the client has no "Bane Juggernaut" name.
 - Counts, radius, respawn (120 s) and the drop chances (CPU sure, the others 75%) have no source.
+- The hunt items drop only on Abyss (map 2028). The Linker 531007 also spawns in the Dybukkar instance (map 2190), but
+  kills there drop no brainstem (one map per drop row). ESTIMATE: "near Dybukkar Garrison" means the open cavern.
 - 1342: the title "Abyss Special Agent" (TaRapedia) is not given. The server has no mission title reward.
 - Items: the lowest Uncommon template of each weapon kind whose band holds level 45 (TaRapedia names the kinds only).
 
