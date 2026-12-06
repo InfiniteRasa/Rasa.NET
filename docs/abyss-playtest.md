@@ -126,3 +126,46 @@ by its north door (the south door's frame is in the way).
 - Icarus waypoint 372, past Heard (-30.4, -541.6), north (-31.6, -532.8), (-30.8, -526), the computer (-32.7, -525.8).
 - 1420: no walk is checked from Icarus Post to Tantalus Base (the step above). Heard to The Director by the waypoints
   if the step does not let the player through.
+
+Set 3, Penumbra two (migration `20271206000100_Abyss_penumbra_two`). No new rows. Moved: General Perry 510052 from the
+Tantalus waypoint into Tantalus High Command, upstairs (-438.0, 544.11, -276.0), with 1332's marker on him (1332 is now
+turned in there too); Penumbra Agent Crawford 510055 off Section Three's pad A into Section Three (-660.0, 536.51,
+-201.5), 15.6 m from pad B 557. Corporal Cottman 510051 stays at Charon's Crossing (-105.5, 531.86, -44.7). Levels 45.
+
+- [ ] 1334 Enemy Of The State (Abyss): Pearce offers it after 1432. Blackmail Cottman (talk 12621); it opens "Return to
+  Pearce" and the optional "Report to General Perry" (talk 14163 in High Command), and Cottman now offers 1335. Turn in
+  at Pearce: 110000 XP, 6600 credits, one of 39747, 33620, 24623, 19822. Section Three is offered next.
+- [ ] 1335 Questioning Authority (Abyss): Cottman offers it once he is blackmailed. His choice: "Tell Cottman about the
+  keylogging software" completes it (55000 XP, 1980 credits, no items, ESTIMATE); "Follow your orders ... classified"
+  fails it, and he never offers it again. Look: the choice body 12624 and the two choice lines.
+- [ ] 1341 Double Agent (Abyss): Perry offers it while The Human Factor (1333) is in the log. The accept fails an open
+  1333 (the keylogging software goes). Perry's choice: 1 "Information Technology" or 2 "Keylogging Software" opens "File
+  your report with Perry" (his answer 12480 or 12481); turn in at Perry: 110000 XP (ESTIMATE), 6600 credits, one of
+  11973, 11993, 12125, 12059. Choice 3 "sworn to secrecy" opens "Talk to General Perry" (15140, no reward); that talk
+  fails the mission, and Perry never offers it again. Look: the three choice lines, the right answer text per choice.
+- [ ] 1515 Section Three (Abyss): Pearce offers it after 1334. Talk to The Director (13506), then Crawford in Section
+  Three (17181). Turn in at Crawford: 55000 XP, 1980 credits, one of 1x 47600, 6x 45063, 3x 111019, 3x 45447.
+
+### Assumptions and deviations (set 3)
+
+- 1517 The General Will See You Now moves to set 4: TaRapedia says it requires Viral Marketing (1337, set 4).
+- 1334: the optional Perry objective is lost once the mission is turned in.
+- 1335: no TaRapedia page; the reward is an ESTIMATE (Section Two's). It is offered by our server flag 1334001 (set at
+  the blackmail) and closed by our flag 1335001 (set by the classified choice).
+- 1341: the accept fails an open 1333 only while one of its four computers is still open (a 1333 that waits for its
+  turn-in stays). The refusal sets the client's flag 373 and our flag 1341001, which closes 1341 until a later set (1517
+  re-offers it on retail). Flags 342 / 343 / 373 stay after an abandon.
+- Perry's and Crawford's places are ESTIMATES (no NPC page gives one).
+
+### Play sheet (set 3)
+
+Checked on the client's floor with a player's width, both ways (AbyssGuardTests.Walks).
+
+- Tantalus to General Perry: the High Command computer's walk to (-426.8, -260.8), then (-428.4, -264.4), (-429.2,
+  -265.2), (-430.8, -273.2), Perry (-438, -276).
+- Tantalus to Section Three's pad: as to The Director to (-520.4, -139.2), south (-521.5, -152), (-524, -165.6), (-524.4,
+  -167.6), up the ramp west (-539.2, -167.2), (-541.2, -166.8), (-554.8, -164), (-556, -164.4), (-558.4, -172), pad A 552
+  (-562.7, -178.8). From pad B 557 (-644.4, -201.6): Crawford (-660, -201.5).
+- Charon's Crossing waypoint 276, (-17.6, -149.2), (-24, -140), (-20.4, -136.4), (-20, -134.8), (-25.2, -113.2), (-25.6,
+  -112), (-41.6, -81.6), (-42.8, -80), (-85.6, -64), (-90, -64.4), (-96.4, -58.8), Cottman (-105.5, -44.7). The navmesh's
+  own way by (-43, -115) has a step the client floor stops at.

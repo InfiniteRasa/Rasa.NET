@@ -24,12 +24,13 @@ namespace Rasa.Test.Missions.Abyss
 {
     using N = AbyssIcarusNpcsV1;
     using P = AbyssPenumbraNpcsV1;
+    using T = AbyssPenumbraTwoNpcsV1;
     using F = MarshesClientFloorTests;
 
     /// <summary>
-    /// The Marshes, Crucible, Ashen and Thunderhead playtest lessons held for Abyss sets 1 and 2:
-    ///  - every friendly NPC of the sets (Walters, Alexander, Pearce new; Heard, Stanzler, The Director moved; Whitney and Perry
-    ///    upstream's) stands still,
+    /// The Marshes, Crucible, Ashen and Thunderhead playtest lessons held for Abyss sets 1 to 3:
+    ///  - every friendly NPC of the sets (Walters, Alexander, Pearce new; Heard, Stanzler, The Director, Perry, Crawford moved;
+    ///    Whitney and Cottman upstream's) stands still,
     ///    outside every hostile automatic pool's circle by a creature's reach, with no floor over its head;
     ///  - the NPCs, Robo's start, the four 1333 computers and every marker stand on a client floor, the markers on the navmesh too;
     ///  - the bosses stand 35 m or more outside every other hostile pool's circle (QUEST-RULES "bosses 35 m");
@@ -45,8 +46,8 @@ namespace Rasa.Test.Missions.Abyss
 
         private static readonly (uint Pool, (double X, double Y, double Z) At)[] Friends =
         {
-            (N.Walters, N.WaltersAt), (N.Heard, N.HeardAt), (N.Stanzler, N.StanzlerAt), (N.Whitney, N.WhitneyAt), (N.Perry, N.PerryAt),
-            (P.Director, P.DirectorAt), (P.Alexander, P.AlexanderAt), (P.Pearce, P.PearceAt)
+            (N.Walters, N.WaltersAt), (N.Heard, N.HeardAt), (N.Stanzler, N.StanzlerAt), (N.Whitney, N.WhitneyAt), (T.Perry, T.PerryAt),
+            (P.Director, P.DirectorAt), (P.Alexander, P.AlexanderAt), (P.Pearce, P.PearceAt), (T.Crawford, T.CrawfordAt), (T.Cottman, T.CottmanAt)
         };
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
@@ -172,6 +173,25 @@ namespace Rasa.Test.Missions.Abyss
             ("Icarus to the Icarus computer", new[]
             {
                 V(-16.40338, 536.2628, -545.06109), V(-27.2, 536.1, -539.2), V(-28.0, 535.9, -540.4), V(-29.2, 535.9, -541.6), V(-30.4, 535.9, -541.6), V(-31.6, 536.1, -540.4), V(-31.6, 536.1, -532.8), V(-31.2, 536.1, -529.6), V(-30.8, 536.1, -526.0), V(-32.7, 536.2, -525.8)
+            }),
+            // Set 3 (navmesh corners, probe of 2026-12-06): Perry upstairs in High Command, past the High Command computer's walk;
+            // Section Three's pad by the HQ's south ramp (the west ramp's step at (-547, -144) is in the way at knee height); Cottman
+            // by Charon's east side (a step at (-43, -115) on the navmesh's own walk) and clear of a prop at (-89, -63).
+            ("Tantalus to General Perry", new[]
+            {
+                V(-438.5695, 532.0664, -137.205), V(-449.2, 532.7, -161.6), V(-448.8, 533.7, -165.2), V(-446.8, 536.1, -181.6), V(-445.6, 544.1, -193.6), V(-444.8, 544.1, -195.2), V(-442.8, 544.1, -197.2), V(-442.8, 544.1, -230.8), V(-449.2, 544.1, -233.2), V(-449.2, 544.1, -242.8), V(-426.8, 544.1, -245.2), V(-426.8, 544.1, -260.8), V(-428.4, 544.1, -264.4), V(-429.2, 544.1, -265.2), V(-430.8, 544.1, -273.2), V(-438.0, 544.11, -276.0)
+            }),
+            ("Tantalus to Section Three's pad", new[]
+            {
+                V(-438.5695, 532.0664, -137.205), V(-466.4, 536.1, -148.8), V(-467.6, 536.5, -149.2), V(-498.8, 535.76, -148.0), V(-506.8, 532.24, -147.6), V(-509.0, 532.11, -145.0), V(-520.4, 532.11, -139.2), V(-521.5, 532.1, -152.0), V(-524.0, 532.1, -165.6), V(-524.4, 532.1, -167.6), V(-539.2, 535.7, -167.2), V(-541.2, 536.1, -166.8), V(-554.8, 536.1, -164.0), V(-556.0, 536.1, -164.4), V(-558.4, 540.1, -172.0), V(-562.66016, 540.0039, -178.80469)
+            }),
+            ("Section Three's pad to Crawford", new[]
+            {
+                V(-644.3906, 536.5039, -201.55078), V(-660.0, 536.51, -201.5)
+            }),
+            ("Charon to Cottman", new[]
+            {
+                V(-7.50297, 534.2578, -166.7337), V(-17.6, 534.1, -149.2), V(-24.0, 534.1, -140.0), V(-20.4, 534.1, -136.4), V(-20.0, 534.5, -134.8), V(-25.2, 534.5, -113.2), V(-25.6, 534.1, -112.0), V(-41.6, 533.9, -81.6), V(-42.8, 533.9, -80.0), V(-85.6, 532.5, -64.0), V(-90.0, 532.0, -64.4), V(-96.4, 531.9, -58.8), V(-105.5, 531.86, -44.7)
             })
         };
 
@@ -205,7 +225,8 @@ namespace Rasa.Test.Missions.Abyss
             var ends = new[]
             {
                 (Walks[0].Corners[0], N.StanzlerAt), (Walks[2].Corners[^1], N.ColonyKingAt), (Walks[3].Corners[0], N.WhitneyAt), (Walks[3].Corners[^1], N.MustangSallyAt),
-                (Walks[4].Corners[^1], P.DirectorAt), (Walks[6].Corners[^1], P.AlexanderAt), (Walks[8].Corners[^1], P.PearceAt)
+                (Walks[4].Corners[^1], P.DirectorAt), (Walks[6].Corners[^1], P.AlexanderAt), (Walks[8].Corners[^1], P.PearceAt),
+                (Walks[13].Corners[^1], T.PerryAt), (Walks[15].Corners[^1], T.CrawfordAt), (Walks[16].Corners[^1], T.CottmanAt)
             };
             foreach (var (index, computer) in new[] { (9, AbyssHumanFactorV1.Computers[0]), (10, AbyssHumanFactorV1.Computers[1]), (11, AbyssHumanFactorV1.Computers[2]), (12, AbyssHumanFactorV1.Computers[3]) })
                 Assert.IsLessThan(0.5f, Vector2.Distance(new(Walks[index].Corners[^1].X, Walks[index].Corners[^1].Z), new(computer.At.X, computer.At.Z)), $"walk {index} ends at {computer.Role}");

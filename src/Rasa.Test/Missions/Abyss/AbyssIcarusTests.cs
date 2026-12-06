@@ -53,7 +53,7 @@ namespace Rasa.Test.Missions.Abyss
 
         /// <summary>
         /// Walters, Heard and Stanzler stand at Icarus Post (TaRapedia's places), on the ground, walked to from the post's waypoint;
-        /// Perry by the Tantalus waypoint; each NPC of the set is friendly.
+        /// Perry in Tantalus High Command (moved there by set 3), walked to from the Tantalus waypoint; each NPC of the set is friendly.
         /// </summary>
         [TestMethod]
         public void TheIcarusNpcsStandAtThePost()
@@ -63,7 +63,7 @@ namespace Rasa.Test.Missions.Abyss
             foreach (var (pool, at, from) in new (uint, (double X, double Y, double Z), Vector3)[]
             {
                 (N.Walters, N.WaltersAt, IcarusWaypoint), (N.Heard, N.HeardAt, IcarusWaypoint), (N.Stanzler, N.StanzlerAt, IcarusWaypoint),
-                (N.Whitney, N.WhitneyAt, IcarusWaypoint), (N.Perry, N.PerryAt, TantalusWaypoint)
+                (N.Whitney, N.WhitneyAt, IcarusWaypoint), (N.Perry, AbyssPenumbraTwoNpcsV1.PerryAt, TantalusWaypoint)
             })
             {
                 var npc = Npc(abyss, pool);
