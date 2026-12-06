@@ -231,7 +231,9 @@ Fix A (migration `20271206000300_Abyss_fix_a`), from the real-client playtest of
   At the old place each talk burned the player, and all of the low floor round him burns (the server's lava plane). Walk
   in on the Charon route by (-42.8, -80) and (-70, -70). Do not go west of x -78 there.
 - 1420's Robo comes up at (-37.0, 535.95, -550.0), south of the west walk lane by Heard, not in it. He then follows.
-- [ ] Retest: talk to Cottman (1334, 1335) with no Fire hit; take 1420 and walk out west with no block.
+- [x] Retest: talk to Cottman (1334, 1335) with no Fire hit; take 1420 and walk out west with no block (tester
+  2026-12-06, ashen55/56; 1334 done in normal play). 1420 done in normal play: Robo followed to the step at (-289, -353)
+  and stopped there for good (upstream navmesh); The Director completed it (by design).
 
 Set 5, Dybukkar (migration `20271206000400_Abyss_dybukkar`). New rows: the Juggernaut 810011 (a copy of the Crucible
 Juggernaut 770041 at level 45, name 10757 "Juggernaut Aggressor"), Penumbra Researcher Ackroyd 810012 (package 1355, pool
