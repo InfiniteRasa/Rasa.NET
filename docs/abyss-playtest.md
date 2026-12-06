@@ -232,3 +232,42 @@ Fix A (migration `20271206000300_Abyss_fix_a`), from the real-client playtest of
   in on the Charon route by (-42.8, -80) and (-70, -70). Do not go west of x -78 there.
 - 1420's Robo comes up at (-37.0, 535.95, -550.0), south of the west walk lane by Heard, not in it. He then follows.
 - [ ] Retest: talk to Cottman (1334, 1335) with no Fire hit; take 1420 and walk out west with no block.
+
+Set 5, Dybukkar (migration `20271206000400_Abyss_dybukkar`). New rows: the Juggernaut 810011 (a copy of the Crucible
+Juggernaut 770041 at level 45, name 10757 "Juggernaut Aggressor"), Penumbra Researcher Ackroyd 810012 (package 1355, pool
+810012), the hall pools 810013 (west) and 810014 (east) with one Juggernaut and three Amoeboid Sleaze 540033 each, the
+Linker pool 810015 with six Linker Grand Master 531007; next free id 810016.
+
+- [ ] 1509 Giants Of The Abyss (Abyss): Agent Earhardt (810010, Section Four) offers it after 1530. Kill Juggernauts in
+  Dybukkar Underground's halls, west (394.4, 503.62, 282.0) and east (508.0, 503.62, 281.7); each drops a "Juggernaut
+  CPU" (111171, sure drop while the mission is open, three at most). Markers (r25) on the two halls. Turn in at Earhardt:
+  120000 XP, 6750 credits, one of 12129, 12057, 12013, 11957. Earhardt takes the three.
+- [ ] 1510 Pathogen (Abyss): Earhardt offers it after 1530. Twelve "Amoeboid Pseudopod" (111172) off the Amoeboid Sleaze
+  540033 (75% drop) in the two halls (three each) or at upstream's Charon pool 540156. Markers on the two halls. Turn in
+  at Earhardt: 120000 XP, 6750 credits, one of 12135, 12023, 11987, 12125.
+- [ ] 1514 Hyper Links (Abyss): Earhardt offers it after 1530. Fifteen "Intact Linker Brainstem" (111173) off the Linker
+  Grand Master 531007 (75% drop): the new pool at (224, 541.3, 345) in Dybukkar Cavern (six), and upstream's Thrax pools
+  531007 (239, 542, 118) and 531004. A marker on the new pool (none on 531007: no client floor at its place). Turn in at Earhardt: 130000
+  XP, 6900 credits, one of 18288, 12117, 11977, 12077.
+- [ ] 1342 Crisis In Section Five (Abyss): Earhardt offers it after 1509, 1510 and 1514. Talk to The Director (510060,
+  Penumbra HQ): 1 done, 4 "Report to Ackroyd" opens. Take the Section Five teleporter to pad B 556 (-714.6, -152.0).
+  Ackroyd (810012) stands at (-728.0, 544.5, -152.0). Talk to him: done. Turn in at Ackroyd: 65000 XP, 4600 credits, one
+  of 2x 45068, 2x 118816, 4x 111040, 4x 111030. Look: does the Section Five pad take the player before the mission?
+
+### Assumptions and deviations (set 5)
+
+- The places of the halls' pools, the Linker pool and Ackroyd are ESTIMATES (the client says only "near Dybukkar
+  Garrison" and "on the other side" of the Section Five teleporter).
+- The Juggernaut is the Crucible's row at level 45 with the client name 10757: the client has no "Bane Juggernaut" name.
+- Counts, radius, respawn (120 s) and the drop chances (CPU sure, the others 75%) have no source.
+- 1342: the title "Abyss Special Agent" (TaRapedia) is not given. The server has no mission title reward.
+- Items: the lowest Uncommon template of each weapon kind whose band holds level 45 (TaRapedia names the kinds only).
+
+### Play sheet (set 5)
+
+Checked on the harness navmesh (AbyssDybukkarTests) and in the real client where marked: Ackroyd walked to from pad B 556, the pool creatures on the
+navmesh. The way into Dybukkar Underground (tester scout 2026-12-06, real client): door 1871 area (285, 545, 156),
+(287, 536, 193), (289, 523, 179), (288, 513, 195), (330, 505, 220), (350, 505, 276), west hall (390, 503, 273).
+
+- [x] Real client: both halls and the Linker pool 810015 (squares, no Fire hit, no attack; tester 2026-12-06).
+- [ ] Real client: walk from pad B 556 to Ackroyd.
