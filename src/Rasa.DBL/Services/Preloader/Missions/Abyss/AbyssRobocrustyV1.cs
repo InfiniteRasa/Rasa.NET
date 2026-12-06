@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore.Migrations;
 using Rasa.Data;
 using Rasa.Missions.Definitions;
+using Rasa.Missions.Content;
 using Rasa.Missions.Scenes;
 using Rasa.Services.Preloader.Missions.Marshes;
 using Rasa.Structures.World;
@@ -91,10 +92,16 @@ namespace Rasa.Services.Preloader.Missions.Abyss
                 "4000HP) following him (marshes.escort, one leg). 1: The Director's talk (moved into Penumbra HQ) takes Robo away and " +
                 "rewards; Robo's death fails 1. Markers on Heard and The Director. Weapons 12131, 11923, 12137, 12017, one to choose.", 0.3);
 
+            mission.Enable(Scene(P.RoboAt));
+        }
+
+        /// <summary>The escort scene with Robo's start at <paramref name="roboAt"/> (set 2: P.RoboAt; fix A: AbyssFixAV1.RoboAt).</summary>
+        public static MissionSceneDefinition Scene((double X, double Y, double Z) roboAt)
+        {
             var scene = MarshesEscortsNpcsV1.Scene(MissionId, new MarshesEscortsNpcsV1.Leg(Escort, RoboSetsOut, RoboArrived, null, P.Robo,
-                new[] { new ScenePosition((float)P.RoboAt.X, (float)P.RoboAt.Y, (float)P.RoboAt.Z) }));
+                new[] { new ScenePosition((float)roboAt.X, (float)roboAt.Y, (float)roboAt.Z) }));
             scene.MapContextId = AbyssMissionDataV1.MapContextId;
-            mission.Enable(scene);
+            return scene;
         }
 
         public static void Down(MigrationBuilder migration) => AbyssMissionDataV1.Remove(migration, MissionId);

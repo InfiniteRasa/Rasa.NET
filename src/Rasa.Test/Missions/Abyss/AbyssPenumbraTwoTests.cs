@@ -71,7 +71,7 @@ namespace Rasa.Test.Missions.Abyss
             foreach (var (pool, package, at, from) in new (uint, uint, (double X, double Y, double Z), Vector3)[]
             {
                 (T.Perry, T.PerryPackage, T.PerryAt, TantalusWaypoint), (T.Crawford, T.CrawfordPackage, T.CrawfordAt, SectionThreeB),
-                (T.Cottman, T.CottmanPackage, T.CottmanAt, CharonWaypoint)
+                (T.Cottman, T.CottmanPackage, AbyssFixAV1.CottmanAt, CharonWaypoint)
             })
             {
                 harness.MoveTo(from);

@@ -40,6 +40,7 @@ namespace Rasa.Test.Missions.Abyss
         private const string PenumbraOne = "20271205000200_Abyss_penumbra_one";
         private const string PenumbraTwo = "20271206000100_Abyss_penumbra_two";
         private const string PenumbraThree = "20271206000200_Abyss_penumbra_three";
+        private const string FixA = "20271206000300_Abyss_fix_a";
         private const uint Walters = 810001, ColonyKing = 810002, MustangSally = 810004;
         private const uint Alexander = 810006, Pearce = 810007, Robo = 810008;
         private const uint Cottman = 510051, Crawford = 510055, Monlo = 510054;
@@ -295,11 +296,12 @@ namespace Rasa.Test.Missions.Abyss
         {
             using var harness = WildernessRuntimeTestHarness.Create();
             var evidence = harness.World.MissionEvidenceEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).ToArray();
+            // Fix A adds a fourth reconstruction (its places) to 1334, 1335 and 1420.
             foreach (var mission in MissionIds)
                 CollectionAssert.AreEqual(new[]
                     {
                         (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5), (MissionEvidenceSourceKind.Reconstruction, 0.3)
-                    },
+                    }.Concat(mission is 1334 or 1335 or 1420 ? new[] { (MissionEvidenceSourceKind.Reconstruction, 0.3) } : []).ToArray(),
                     evidence.Where(entry => entry.MissionId == mission).OrderBy(entry => entry.EvidenceId)
                         .Select(entry => (entry.SourceKind, entry.Confidence)).ToArray(), $"{mission} evidence");
         }
@@ -726,6 +728,46 @@ namespace Rasa.Test.Missions.Abyss
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 2.0) < 0.01 AND ABS(pos_z + 545.0) < 0.01"), "Whitney by the tent's south side");
+        }
+
+        /// <summary>
+        /// Fix A (to-fix rows 9 and 11): Cottman (510051) and his 1334 / 1335 markers at (-73, 533.24, -62), out of the server's
+        /// lava basin on his spot and his talk rings; 1420's Robo comes up at (-37, 535.95, -550), off the west walk lane. Rolled
+        /// back to Abyss_penumbra_three, all stand where they stood; up again, where fix A puts them.
+        /// </summary>
+        [TestMethod]
+        public void FixAMovesCottmanOutOfTheLavaAndRoboOffTheLane()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var world = harness.World;
+            int Count(string sql) => world.Database.SqlQueryRaw<int>(sql).AsEnumerable().Single();
+            int At(string table, string where, double x, double z) => Count(System.FormattableString.Invariant(
+                $"SELECT COUNT(*) AS Value FROM {table} WHERE {where} AND ABS(pos_x - {x}) < 0.01 AND ABS(pos_z - {z}) < 0.01"));
+            System.Numerics.Vector3 Robo() => Scenes(harness).Single(scene => scene.MissionId == 1420).Scene.Actors.Values.Single().Position is var p
+                ? new System.Numerics.Vector3(p.X, p.Y, p.Z) : default;
+            void Check(double cx, double cz, float rx, float rz, string when)
+            {
+                world.ChangeTracker.Clear();
+                Assert.AreEqual(1, At("spawnpool", "id = 510051 AND creature_1_Id = 510051", cx, cz), $"Cottman's pool {when}");
+                Assert.AreEqual(1, At("mission_indicator", "mission_id = 1334 AND objective_id = 1 AND content_revision = 'abyss_1_16_5'", cx, cz), $"1334 marker {when}");
+                Assert.AreEqual(1, At("mission_indicator", "mission_id = 1335 AND objective_id = 1 AND content_revision = 'abyss_1_16_5'", cx, cz), $"1335 marker {when}");
+                var robo = Robo();
+                Assert.AreEqual((rx, rz), (robo.X, robo.Z), $"Robo's start {when}");
+            }
+
+            Check(-73.0, -62.0, -37f, -550f, "after fix A");
+            Assert.AreEqual(3, Count("SELECT COUNT(*) AS Value FROM mission_evidence WHERE content_revision = 'abyss_1_16_5' AND source_uri = 'repository:AbyssFixAV1'"));
+            var lava = new System.Numerics.Vector3(-73.0f, 533.24f, -62.0f);
+            Assert.IsFalse(LavaDamage.InLava("adv_arieki_torden_abyss", lava), "Cottman's spot");
+            Assert.IsFalse(LavaDamage.InLava("adv_arieki_torden_abyss", lava - new System.Numerics.Vector3(0, 0.35f, 0)), "Cottman's spot, client floor");
+            Assert.IsTrue(LavaDamage.InLava("adv_arieki_torden_abyss", new System.Numerics.Vector3(-104.8f, 531.87f, -45.5f)), "the old talk spot burns");
+
+            world.GetService<IMigrator>().Migrate(PenumbraThree);
+            Check(-105.5, -44.7, -33f, -544f, "rolled back");
+            Assert.AreEqual(0, Count("SELECT COUNT(*) AS Value FROM mission_evidence WHERE source_uri = 'repository:AbyssFixAV1'"));
+
+            world.GetService<IMigrator>().Migrate(FixA);
+            Check(-73.0, -62.0, -37f, -550f, "up again");
         }
 
         internal static List<(uint MissionId, Rasa.Missions.Content.MissionSceneDefinition Scene)> Scenes(WildernessRuntimeTestHarness harness) =>

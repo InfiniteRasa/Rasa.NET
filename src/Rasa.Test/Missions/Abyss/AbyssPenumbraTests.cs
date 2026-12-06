@@ -112,7 +112,8 @@ namespace Rasa.Test.Missions.Abyss
             Assert.AreEqual((P.Robo, P.RoboName), (robo.DbId, robo.NameId), "Robo");
             Assert.AreNotEqual(TargetCategory.Hostile, robo.TargetCategory, "Robo is no enemy");
             Assert.AreEqual(4000, (int)robo.Attributes[Attributes.Health].NormalMax, "the escort's hit points");
-            Assert.IsLessThan(5f, Vector3.Distance(robo.Position, heard.Position), "beside Heard");
+            // Fix A: south of the west walk lane, 10.3 m from Heard (the navmesh has no floor nearer to him off the lane).
+            Assert.IsLessThan(11f, Vector3.Distance(robo.Position, heard.Position), "near Heard");
             AssertOnGround(abyss, robo.Position, "Robo");
 
             ReloadAndRecover(harness, abyss);

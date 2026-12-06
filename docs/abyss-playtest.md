@@ -141,7 +141,8 @@ by its north door (the south door's frame is in the way).
 Set 3, Penumbra two (migration `20271206000100_Abyss_penumbra_two`). No new rows. Moved: General Perry 510052 from the
 Tantalus waypoint into Tantalus High Command, upstairs (-438.0, 544.11, -276.0), with 1332's marker on him (1332 is now
 turned in there too); Penumbra Agent Crawford 510055 off Section Three's pad A into Section Three (-660.0, 536.51,
--201.5), 15.6 m from pad B 557. Corporal Cottman 510051 stays at Charon's Crossing (-105.5, 531.86, -44.7). Levels 45.
+-201.5), 15.6 m from pad B 557. Corporal Cottman 510051 stays at Charon's Crossing (fix A moves him out of the lava basin to (-73.0, 533.24, -62.0)).
+Levels 45.
 
 - [ ] 1334 Enemy Of The State (Abyss): Pearce offers it after 1432. Blackmail Cottman (talk 12621); it opens "Return to
   Pearce" and the optional "Report to General Perry" (talk 14163 in High Command), and Cottman now offers 1335. Turn in
@@ -178,7 +179,7 @@ Checked on the client's floor with a player's width, both ways (AbyssGuardTests.
   -167.6), up the ramp west (-539.2, -167.2), (-541.2, -166.8), (-554.8, -164), (-556, -164.4), (-558.4, -172), pad A 552
   (-562.7, -178.8). From pad B 557 (-644.4, -201.6): Crawford (-660, -201.5).
 - Charon's Crossing waypoint 276, (-17.6, -149.2), (-24, -140), (-20.4, -136.4), (-20, -134.8), (-25.2, -113.2), (-25.6,
-  -112), (-41.6, -81.6), (-42.8, -80), (-85.6, -64), (-90, -64.4), (-96.4, -58.8), Cottman (-105.5, -44.7). The navmesh's
+  -112), (-41.6, -81.6), (-42.8, -80), (-85.6, -64), (-70, -70), Cottman (-73, -62) (fix A). The navmesh's
   own way by (-43, -115) has a step the client floor stops at.
 
 Set 4, Penumbra three (migration `20271206000200_Abyss_penumbra_three`). New: Sergeant Hayes 810009 at Tantalus Base
@@ -223,3 +224,11 @@ Checked on the client's floor with a player's width, both ways (AbyssGuardTests.
 - Tampeii waypoint 375 (409, -114.9), (407.6, -118), (406.8, -119.6), (404.4, -121.6), (403.2, -122), (382.4, -118.4),
   (380, -117), (375.2, -118), Monlo (350, -110.1).
 - Stanzler to Agent Trent: the Cauldron walk (set 1) to (38.5, -468.8), then Trent (46, -448).
+
+Fix A (migration `20271206000300_Abyss_fix_a`), from the real-client playtest of 2026-12-06:
+
+- Corporal Cottman 510051 and the 1334 / 1335 markers on him move from (-105.5, 531.86, -44.7) to (-73.0, 533.24, -62.0).
+  At the old place each talk burned the player, and all of the low floor round him burns (the server's lava plane). Walk
+  in on the Charon route by (-42.8, -80) and (-70, -70). Do not go west of x -78 there.
+- 1420's Robo comes up at (-37.0, 535.95, -550.0), south of the west walk lane by Heard, not in it. He then follows.
+- [ ] Retest: talk to Cottman (1334, 1335) with no Fire hit; take 1420 and walk out west with no block.

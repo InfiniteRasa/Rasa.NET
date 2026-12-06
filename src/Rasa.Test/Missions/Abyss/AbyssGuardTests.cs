@@ -48,7 +48,7 @@ namespace Rasa.Test.Missions.Abyss
         private static readonly (uint Pool, (double X, double Y, double Z) At)[] Friends =
         {
             (N.Walters, N.WaltersAt), (N.Heard, N.HeardAt), (N.Stanzler, N.StanzlerAt), (N.Whitney, R.WhitneyAt), (T.Perry, T.PerryAt),
-            (P.Director, P.DirectorAt), (P.Alexander, P.AlexanderAt), (P.Pearce, P.PearceAt), (T.Crawford, T.CrawfordAt), (T.Cottman, T.CottmanAt),
+            (P.Director, P.DirectorAt), (P.Alexander, P.AlexanderAt), (P.Pearce, P.PearceAt), (T.Crawford, T.CrawfordAt), (T.Cottman, AbyssFixAV1.CottmanAt),
             (R.Hayes, R.HayesAt), (R.Earhardt, R.EarhardtAt), (R.Monlo, R.MonloAt)
         };
 
@@ -185,7 +185,8 @@ namespace Rasa.Test.Missions.Abyss
             }),
             // Set 3 (navmesh corners, probe of 2026-12-06): Perry upstairs in High Command, past the High Command computer's walk;
             // Section Three's pad by the HQ's south ramp (the west ramp's step at (-547, -144) is in the way at knee height); Cottman
-            // by Charon's east side (a step at (-43, -115) on the navmesh's own walk) and clear of a prop at (-89, -63).
+            // by Charon's east side (a step at (-43, -115) on the navmesh's own walk) and clear of a prop at (-89, -63); fix A's
+            // Cottman (-73, -62) on the dry edge before the lava basin (all of the floor west of x -80 here burns).
             ("Tantalus to General Perry", new[]
             {
                 V(-438.5695, 532.0664, -137.205), V(-449.2, 532.7, -161.6), V(-448.8, 533.7, -165.2), V(-446.8, 536.1, -181.6), V(-445.6, 544.1, -193.6), V(-444.8, 544.1, -195.2), V(-442.8, 544.1, -197.2), V(-442.8, 544.1, -230.8), V(-449.2, 544.1, -233.2), V(-449.2, 544.1, -242.8), V(-426.8, 544.1, -245.2), V(-426.8, 544.1, -260.8), V(-428.4, 544.1, -264.4), V(-429.2, 544.1, -265.2), V(-430.8, 544.1, -273.2), V(-438.0, 544.11, -276.0)
@@ -200,7 +201,7 @@ namespace Rasa.Test.Missions.Abyss
             }),
             ("Charon to Cottman", new[]
             {
-                V(-7.50297, 534.2578, -166.7337), V(-17.6, 534.1, -149.2), V(-24.0, 534.1, -140.0), V(-20.4, 534.1, -136.4), V(-20.0, 534.5, -134.8), V(-25.2, 534.5, -113.2), V(-25.6, 534.1, -112.0), V(-41.6, 533.9, -81.6), V(-42.8, 533.9, -80.0), V(-85.6, 532.5, -64.0), V(-90.0, 532.0, -64.4), V(-96.4, 531.9, -58.8), V(-105.5, 531.86, -44.7)
+                V(-7.50297, 534.2578, -166.7337), V(-17.6, 534.1, -149.2), V(-24.0, 534.1, -140.0), V(-20.4, 534.1, -136.4), V(-20.0, 534.5, -134.8), V(-25.2, 534.5, -113.2), V(-25.6, 534.1, -112.0), V(-41.6, 533.9, -81.6), V(-42.8, 533.9, -80.0), V(-70.0, 532.81, -70.0), V(-73.0, 533.24, -62.0)
             }),
             // Set 4 (navmesh corners, probe of 2026-12-06): Hayes straight from the Tantalus waypoint; Section Four's pad A by the HQ's
             // north ramp; Monlo from the Tampeii Settlement waypoint 375; Agent Trent on the Cauldron's east rim, Stingers' walk from
@@ -261,7 +262,7 @@ namespace Rasa.Test.Missions.Abyss
             {
                 (Walks[0].Corners[0], N.StanzlerAt), (Walks[2].Corners[^1], N.ColonyKingAt), (Walks[3].Corners[0], R.WhitneyAt), (Walks[3].Corners[^1], N.MustangSallyAt),
                 (Walks[4].Corners[^1], P.DirectorAt), (Walks[6].Corners[^1], P.AlexanderAt), (Walks[8].Corners[^1], P.PearceAt),
-                (Walks[13].Corners[^1], T.PerryAt), (Walks[15].Corners[^1], T.CrawfordAt), (Walks[16].Corners[^1], T.CottmanAt),
+                (Walks[13].Corners[^1], T.PerryAt), (Walks[15].Corners[^1], T.CrawfordAt), (Walks[16].Corners[^1], AbyssFixAV1.CottmanAt),
                 (Walks[17].Corners[^1], R.HayesAt), (Walks[19].Corners[^1], R.EarhardtAt), (Walks[20].Corners[^1], R.MonloAt),
                 (Walks[21].Corners[^1], (AbyssCaseInPointV1.TrentAt.X, AbyssCaseInPointV1.TrentAt.Y, AbyssCaseInPointV1.TrentAt.Z))
             };
