@@ -27,8 +27,8 @@ places). Levels 44-45 (ESTIMATE, the zone's band 44-46). Icarus Post's waypoint 
   Cauldron; respawn 50 s; a marker (r15) on him. His "Granitour Egg Sac" (110891, 100% while 1 is open) completes 1 and
   opens "Return to Stanzler" (a marker at Stanzler). Turn in at Stanzler: 110000 XP, 6600 credits, one of 19435, 33362,
   24235, 39489. Look: the boss's size and look, the tunnel fight room, Stanzler's talk 12613 "Did you get the egg sac?".
-- [ ] 1915 Archaeologicus Interruptus (Abyss): Professor Whitney (510057, upstream's place, -0.5, 535.87, -535.1)
-  offers it, no requirement. Kill Mustang Sally (810004, level 46, 5100 HP, Beam Manta boss class 10317) alone in pool
+- [ ] 1915 Archaeologicus Interruptus (Abyss): Professor Whitney (510057; from set 4 at the hospital tent's south
+  side, -2, 535.76, -545) offers it, no requirement. Kill Mustang Sally (810004, level 46, 5100 HP, Beam Manta boss class 10317) alone in pool
   810005 at (-319.4, 524.9, -531), 22 m east of the first Eloh obelisk at the west end of the Abyssal Shelf; respawn 50 s;
   a marker (r15) on her. Turn in at Whitney: 110000 XP, 8800 credits, one of 19951, 33878, 24752, 40005. Look: the manta
   on the ledge by the obelisks, no fall over the shelf edge.
@@ -44,7 +44,9 @@ places). Levels 44-45 (ESTIMATE, the zone's band 44-46). Icarus Post's waypoint 
   the client (no source).
 - Rewards: TaRapedia's XP, credits and item kinds; the item version (V03/V04) and 1436's XP and 1439's whole reward are
   ESTIMATE (no TaRapedia page for 1439).
-- Professor Whitney stands where upstream put her, on the Icarus Post infirmary row's point (500064).
+- Professor Whitney stood where upstream put her, on the Icarus Post infirmary row's point (500064, Doctor Flynn): two
+  NPCs in one body. Set 4 moves her outside the hospital tent's south side (-2, 535.76, -545), 4 m east of Stanzler
+  (ESTIMATE).
 
 ### Play sheet (set 1)
 
@@ -52,14 +54,15 @@ Allowed GM setup: `.giveitem`, `.resetmission`, a travel teleport between hubs o
 below are checked on the client's floor with a player's width, both ways (AbyssGuardTests.Walks). The navmesh does not
 join Icarus Post and the Devil's Cauldron, so NPCs cannot follow a player there.
 
-- Stanzler to the Cauldron (1436, 1439): Stanzler (-6, -545), (26, -532.4), (30, -508), (34, -504), (35, -505), the
-  ridge gap (27, -497), (26, -490), (28, -484), (31.8, -474), (38.5, -468.8), (46, -448), (44, -440), the way down
-  (46.5, -419.7), pool 540153 (46.2, -400.2).
+- Stanzler to the Cauldron (1436, 1439): Stanzler (-6, -545), out of the tent by its south side (-10, -547), (-6.2, -550.8),
+  (-0.4, -551.9), (7.4, -550.1), (14.7, -546.1), (20.7, -540.2), (25.7, -532.8), (30, -508), (30, -503), the ridge gap (27, -497), (26, -490), (28, -484), (31.8, -474), (38.5, -468.8), (46, -448), (44, -440), the way down
+  (46, -419.7), pool 540153 (46.2, -400.2).
 - Cauldron pools (1436): 540153, (18.5, -380), (9.5, -377), (2, -374), (-1, -372.5), (-10, -365), (-19, -362),
   (-24.8, -357.5), 540152 (-27.7, -353.4).
 - Cauldron to the Colony King (1439): 540153, (90, -371.9), (96, -371), (101, -369), (110, -369), (116, -366),
   (129, -364), (130, -364), (136, -360), (138, -358), (170, -344), the King (183.4, -348.1).
-- Whitney to Mustang Sally (1915): Whitney (-0.5, -535.1), west along the post (-36.8, -542), (-68.8, -535.6),
+- Whitney to Mustang Sally (1915): Whitney (-2, -545), (-12, -544),
+  west along the post (-36.8, -542), (-68.8, -535.6),
   (-120.4, -507.6), (-166.8, -489.2), (-172, -484), (-184, -490), (-192.4, -496.4), (-236.8, -494.4), (-262.8, -503.2),
   (-314.8, -530), Sally (-319.4, -531).
 - 1332: waypoint 372 (Icarus) to waypoint 373 (Tantalus) by the pad; Perry 6 m from 373.
@@ -169,3 +172,46 @@ Checked on the client's floor with a player's width, both ways (AbyssGuardTests.
 - Charon's Crossing waypoint 276, (-17.6, -149.2), (-24, -140), (-20.4, -136.4), (-20, -134.8), (-25.2, -113.2), (-25.6,
   -112), (-41.6, -81.6), (-42.8, -80), (-85.6, -64), (-90, -64.4), (-96.4, -58.8), Cottman (-105.5, -44.7). The navmesh's
   own way by (-43, -115) has a step the client floor stops at.
+
+Set 4, Penumbra three (migration `20271206000200_Abyss_penumbra_three`). New: Sergeant Hayes 810009 at Tantalus Base
+(-430.0, 532.11, -150.0), 16 m south of waypoint 373; Agent Earhardt 810010 (package 1344) in Section Four (-667.0,
+544.21, -40.0), 16 m from pad B 558. Upstream's Zupa Monlo 510054 (package 1703) stays at Tampeii. Moved: Professor
+Whitney 510057 off Doctor Flynn's point to the hospital tent's south side (-2.0, 535.76, -545.0) (to-fix row 3). Levels 45.
+
+- [ ] 1524 The Goggles That Do Nothing (Abyss): Crawford offers it after 1515, from level 43. The goggles (111148) come at
+  the accept. Talk to Monlo at Tampeii (13628): he takes them, done. Turn in at Monlo: 110000 XP, 6600 credits, one of
+  110809, 110811, 50385. An abandon takes the goggles.
+- [ ] 1337 Viral Marketing (Abyss): Monlo offers it after 1524. The data sample (111150) comes at the accept. Talk to
+  Crawford in Section Three: he takes it, done. Turn in at Crawford: 110000 XP, 6600 credits, one of 33491, 19564, 24494,
+  39618.
+- [ ] 1517 The General Will See You Now (Abyss): Hayes offers it after 1337. Talk to Perry: his answer depends on Double
+  Agent (1341): told the truth (flag 342), held back (343), or neither (variant 1, also after a refusal). Variant 1
+  clears our flag 1341001, so Perry offers Double Agent again. Turn in at Perry: 55000 XP, 1980 credits, one of EMP Bomb
+  x1, Standard Med Pack x3, Cryogenic Grenade x3, Incendiary Grenade x3.
+- [ ] 1530 Section Four (Abyss): Crawford offers it after 1337. Talk to Earhardt in Section Four (pad A 553 by the HQ,
+  pad B 558). Turn in at Earhardt: 60000 XP, 2025 credits, one of Frag Grenade x3, Cryogenic Grenade x3, EMP Bomb x1,
+  Standard Med Pack x3.
+- [ ] 1916 Case In Point (Abyss): Walters offers it, no requirement. Search Penumbra Agent Trent (your own corpse, name
+  308) on the Devil's Cauldron's east rim (46, 540.1, -448), marker r10: the briefcase (121864) comes, done. Turn in at
+  The Director: 110000 XP, 6600 credits, one of 119094, 12039, 11967, 12099. An abandon takes the briefcase and Trent is
+  whole again.
+
+### Assumptions and deviations (set 4)
+
+- The places of Hayes, Earhardt, Trent and Whitney's new place are ESTIMATES (no source names them).
+- 1524's Modification items read as tier 4 components. 1916's "Conical" disc read as the Area Healing Disc.
+- 1517: TaRapedia's "RewardXP 1,980" read as credits. The client's text for a refuser (16226, flag 373) is a reminder
+  row the server cannot send: a refuser hears variant 1 (14160).
+- 1916: TaRapedia's counter "Sealed Penumbra Briefcase 0/1" is not in the client (no counter text): none.
+
+### Play sheet (set 4)
+
+Checked on the client's floor with a player's width, both ways (AbyssGuardTests.Walks).
+
+- Tantalus waypoint 373 (-438.6, -137.2) straight to Hayes (-430, -150).
+- Tantalus to Section Four's pad: waypoint 373, (-466.4, -148.8), (-467.6, -149.2), (-493.6, -148.4), (-504.5, -149),
+  (-510.5, -144.5), (-520.4, -139.2), (-524.4, -136.4), (-539.2, -136.8), (-541.2, -137.2), (-554.8, -140), (-556,
+  -139.6), (-558, -132.4), pad A 553 (-560.7, -124). From pad B 558 (-667.1, -23.8): Earhardt (-667, -40).
+- Tampeii waypoint 375 (409, -114.9), (407.6, -118), (406.8, -119.6), (404.4, -121.6), (403.2, -122), (382.4, -118.4),
+  (380, -117), (375.2, -118), Monlo (350, -110.1).
+- Stanzler to Agent Trent: the Cauldron walk (set 1) to (38.5, -468.8), then Trent (46, -448).

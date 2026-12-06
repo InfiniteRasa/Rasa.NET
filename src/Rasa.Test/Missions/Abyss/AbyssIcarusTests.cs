@@ -63,7 +63,7 @@ namespace Rasa.Test.Missions.Abyss
             foreach (var (pool, at, from) in new (uint, (double X, double Y, double Z), Vector3)[]
             {
                 (N.Walters, N.WaltersAt, IcarusWaypoint), (N.Heard, N.HeardAt, IcarusWaypoint), (N.Stanzler, N.StanzlerAt, IcarusWaypoint),
-                (N.Whitney, N.WhitneyAt, IcarusWaypoint), (N.Perry, AbyssPenumbraTwoNpcsV1.PerryAt, TantalusWaypoint)
+                (N.Whitney, AbyssPenumbraThreeNpcsV1.WhitneyAt, IcarusWaypoint), (N.Perry, AbyssPenumbraTwoNpcsV1.PerryAt, TantalusWaypoint)
             })
             {
                 var npc = Npc(abyss, pool);

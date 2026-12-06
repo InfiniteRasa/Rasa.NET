@@ -202,10 +202,11 @@ namespace Rasa.Test.World
                 .Append(Rasa.Services.Preloader.Missions.Ashen.AshenDesignerHidesNpcsV1.IdaHayner)
                 .Append(Rasa.Services.Preloader.Missions.Ashen.AshenWhiteOasisNpcsV1.Fontecilla)
                 // Abyss: Private Heard moved to Icarus Post (set 1), The Director into Penumbra HQ (set 2), Perry into High Command and
-                // Crawford into Section Three (set 3).
+                // Crawford into Section Three (set 3), Whitney off Doctor Flynn's point (set 4).
                 .Append(Rasa.Services.Preloader.Missions.Abyss.AbyssIcarusNpcsV1.Heard)
                 .Append(Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraNpcsV1.Director)
-                .Concat(Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraTwoNpcsV1.Moved).ToArray());
+                .Concat(Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraTwoNpcsV1.Moved)
+                .Concat(Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraThreeNpcsV1.Moved).ToArray());
 
             // The vendor of Torcastra Prison was 5.69 m over the floor of the hall; Private
             // Parsons a metre in the ground. General Beacham, in the sandbags beside Cimoch, has
