@@ -42,6 +42,7 @@ namespace Rasa.Test.Missions.Abyss
         private const string PenumbraThree = "20271206000200_Abyss_penumbra_three";
         private const string FixA = "20271206000300_Abyss_fix_a";
         private const string Dybukkar = "20271206000400_Abyss_dybukkar";
+        private const string FixB = "20271206000500_Abyss_fix_b";
         private const uint Walters = 810001, ColonyKing = 810002, MustangSally = 810004;
         private const uint Alexander = 810006, Pearce = 810007, Robo = 810008;
         private const uint Cottman = 510051, Crawford = 510055, Monlo = 510054;
@@ -317,12 +318,12 @@ namespace Rasa.Test.Missions.Abyss
         {
             using var harness = WildernessRuntimeTestHarness.Create();
             var evidence = harness.World.MissionEvidenceEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).ToArray();
-            // Fix A adds a fourth reconstruction (its places) to 1334, 1335 and 1420.
+            // Fix A adds a fourth reconstruction (its places) to 1334, 1335 and 1420; fix B one to 1514.
             foreach (var mission in MissionIds)
                 CollectionAssert.AreEqual(new[]
                     {
                         (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5), (MissionEvidenceSourceKind.Reconstruction, 0.3)
-                    }.Concat(mission is 1334 or 1335 or 1420 ? new[] { (MissionEvidenceSourceKind.Reconstruction, 0.3) } : []).ToArray(),
+                    }.Concat(mission is 1334 or 1335 or 1420 or 1514 ? new[] { (MissionEvidenceSourceKind.Reconstruction, 0.3) } : []).ToArray(),
                     evidence.Where(entry => entry.MissionId == mission).OrderBy(entry => entry.EvidenceId)
                         .Select(entry => (entry.SourceKind, entry.Confidence)).ToArray(), $"{mission} evidence");
         }
@@ -554,7 +555,7 @@ namespace Rasa.Test.Missions.Abyss
             Assert.IsTrue(world.MissionContentDefinitionEntries.Any(entry => entry.MissionId == ThunderheadGetOutAndStayOutV1.MissionId &&
                 entry.ContentRevision == ThunderheadMissionDataV1.Revision), "the Thunderhead missions stay");
 
-            world.GetService<IMigrator>().Migrate(Dybukkar);
+            world.GetService<IMigrator>().Migrate(FixB);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 2.0) < 0.01 AND ABS(pos_z + 545.0) < 0.01"), "Whitney by the tent's south side");
@@ -594,7 +595,7 @@ namespace Rasa.Test.Missions.Abyss
                     Assert.AreEqual(0, Count($"SELECT COUNT(*) AS Value FROM {table} WHERE content_revision = 'abyss_1_16_5' AND mission_id = {mission}"), $"{table} {mission}");
             Assert.AreEqual(2, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id IN (510056, 510061) AND pos_x < 0"), "set 1 stays");
 
-            world.GetService<IMigrator>().Migrate(Dybukkar);
+            world.GetService<IMigrator>().Migrate(FixB);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 2.0) < 0.01 AND ABS(pos_z + 545.0) < 0.01"), "Whitney by the tent's south side");
@@ -633,7 +634,7 @@ namespace Rasa.Test.Missions.Abyss
             Assert.AreEqual(4, Count("SELECT COUNT(*) AS Value FROM mission_trigger WHERE content_revision = 'abyss_1_16_5' AND mission_id = 1333"), "1333's own talks stay");
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510060 AND pos_x < -500"), "set 2 stays");
 
-            world.GetService<IMigrator>().Migrate(Dybukkar);
+            world.GetService<IMigrator>().Migrate(FixB);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 2.0) < 0.01 AND ABS(pos_z + 545.0) < 0.01"), "Whitney by the tent's south side");
@@ -753,7 +754,7 @@ namespace Rasa.Test.Missions.Abyss
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510052 AND pos_y > 544"), "set 3 stays");
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 0.5) < 0.01 AND ABS(pos_z + 535.1) < 0.01"), "Whitney back on Flynn's point");
 
-            world.GetService<IMigrator>().Migrate(Dybukkar);
+            world.GetService<IMigrator>().Migrate(FixB);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 2.0) < 0.01 AND ABS(pos_z + 545.0) < 0.01"), "Whitney by the tent's south side");
@@ -846,9 +847,46 @@ namespace Rasa.Test.Missions.Abyss
                     Assert.AreEqual(0, Count($"SELECT COUNT(*) AS Value FROM {table} WHERE content_revision = 'abyss_1_16_5' AND mission_id = {mission}"), $"{table} {mission}");
             Assert.AreEqual(3, Count("SELECT COUNT(*) AS Value FROM mission_evidence WHERE source_uri = 'repository:AbyssFixAV1'"), "fix A stays");
 
-            world.GetService<IMigrator>().Migrate(Dybukkar);
+            world.GetService<IMigrator>().Migrate(FixB);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
+        }
+
+        /// <summary>
+        /// Fix B (to-fix row 14): the Linker pool 810015 and Hyper Links' marker on it at (136, 550.2, 457) on the north shelf, off
+        /// the lava; set 5's three pools radius 0; one evidence row. Rolled back to Abyss_dybukkar, both stand at (224, 541.3, 345) again; up again, on the shelf.
+        /// </summary>
+        [TestMethod]
+        public void FixBMovesTheLinkersToTheNorthShelf()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var world = harness.World;
+            int Count(string sql) => world.Database.SqlQueryRaw<int>(sql).AsEnumerable().Single();
+            void Check(double x, double z, string when)
+            {
+                world.ChangeTracker.Clear();
+                Assert.AreEqual(1, Count($"SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 810015 AND creature_1_Id = 531007 AND creature_1_max_count = 6 " +
+                                         $"AND ABS(pos_x - {x}) < 0.01 AND ABS(pos_z - {z}) < 0.01"), $"pool, {when}");
+                Assert.AreEqual(1, Count($"SELECT COUNT(*) AS Value FROM mission_indicator WHERE content_revision = 'abyss_1_16_5' AND mission_id = 1514 " +
+                                         $"AND ABS(pos_x - {x}) < 0.01 AND ABS(pos_z - {z}) < 0.01"), $"marker, {when}");
+            }
+            int Radii() => Count("SELECT COALESCE(SUM(radius), 0) AS Value FROM spawnpool WHERE id IN (810013, 810014, 810015)");
+
+            Check(136.0, 457.0, "after fix B");
+            Assert.AreEqual(0, Radii(), "set 5's pools: radius 0, a group on rings");
+            Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM mission_evidence WHERE content_revision = 'abyss_1_16_5' AND source_uri = 'repository:AbyssFixBV1' AND mission_id = 1514"));
+            var shelf = new System.Numerics.Vector3(136.0f, 550.2f, 457.0f);
+            Assert.IsFalse(LavaDamage.InLava("adv_arieki_torden_abyss", shelf), "the shelf");
+            Assert.IsFalse(LavaDamage.InLava("adv_arieki_torden_abyss", shelf - new System.Numerics.Vector3(0, 0.35f, 0)), "the shelf, client floor");
+
+            world.GetService<IMigrator>().Migrate(Dybukkar);
+            Check(224.0, 345.0, "rolled back");
+            Assert.AreEqual(6 + 6 + 8, Radii(), "the halls 6, the Linkers 8");
+            Assert.AreEqual(0, Count("SELECT COUNT(*) AS Value FROM mission_evidence WHERE source_uri = 'repository:AbyssFixBV1'"));
+
+            world.GetService<IMigrator>().Migrate(FixB);
+            Check(136.0, 457.0, "up again");
+            Assert.AreEqual(0, Radii(), "radius 0 again");
         }
 
         internal static List<(uint MissionId, Rasa.Missions.Content.MissionSceneDefinition Scene)> Scenes(WildernessRuntimeTestHarness harness) =>

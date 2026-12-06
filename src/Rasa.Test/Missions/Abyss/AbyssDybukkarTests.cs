@@ -49,6 +49,13 @@ namespace Rasa.Test.Missions.Abyss
         private static readonly uint[] HallPools = D.Halls.Select(hall => hall.Pool).ToArray();
         private static readonly uint[] LinkerPools = D.LinkerPools.Select(pool => pool.Pool).ToArray();
 
+        /// <summary>How far from its pool's point a creature may stand: the pools' places were client-walked over 16 m squares.</summary>
+        private const float SpreadLimit = 10f;
+
+        /// <summary>A pool's point in the migrated world (fix B moves the Linkers).</summary>
+        private static (double X, double Y, double Z) Pools(uint pool) =>
+            pool == AbyssFixBV1.Linkers ? AbyssFixBV1.LinkersAt : D.Halls.Single(entry => entry.Pool == pool).At;
+
         [TestInitialize]
         public void Clock() => PlateauGiantKillerSquadTests.UseClock();
 
@@ -84,8 +91,15 @@ namespace Rasa.Test.Missions.Abyss
                 var spawned = Alive(abyss).Where(creature => creature.SpawnPool?.DbId == pool).ToArray();
                 foreach (var (kind, count) in kinds)
                     Assert.AreEqual(count, spawned.Count(creature => creature.DbId == kind), $"pool {pool}: {kind}");
+                var centre = Pools(pool);
                 foreach (var creature in spawned)
+                {
                     Assert.IsTrue(abyss.NavMesh.IsOnMesh(creature.Position), $"pool {pool}'s {creature.DbId} on the navmesh at {creature.Position}");
+                    var off = Vector2.Distance(new(creature.Position.X, creature.Position.Z), new((float)centre.X, (float)centre.Z));
+                    Assert.IsLessThan(SpreadLimit, off, $"pool {pool}'s {creature.DbId} {off:0.0} m from its point, at {creature.Position}");
+                    Assert.IsFalse(LavaDamage.InLava("adv_arieki_torden_abyss", creature.Position), $"pool {pool}'s {creature.DbId} not in lava at {creature.Position}");
+                    Assert.IsFalse(LavaDamage.InLava("adv_arieki_torden_abyss", creature.Position - new Vector3(0, 0.35f, 0)), $"pool {pool}'s {creature.DbId} not in lava (client floor) at {creature.Position}");
+                }
             }
         }
 

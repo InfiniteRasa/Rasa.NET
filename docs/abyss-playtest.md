@@ -276,3 +276,14 @@ navmesh. The way into Dybukkar Underground (tester scout 2026-12-06, real client
 - [x] Real client: both halls and the Linker pool 810015 (squares, no Fire hit, no attack; tester 2026-12-06).
 - [x] Real client: The Director to pad A 555 by the west corridor, pad B 556, then Ackroyd (-728, -152): no stop, no Fire hit
   (tester 2026-12-06). The pad works with no mission. Pad B's floor is only the corridor west (z -156 to -148).
+
+Fix B (migration `20271206000500_Abyss_fix_b`), from the real-client playtest of 2026-12-06 (to-fix row 14):
+
+- The Linker pool 810015 (six Linker Grand Master 531007) and the 1514 marker on it move from (224, 541.3, 345) to
+  (136, 550.2, 457) on the north shelf. At the old place the Linkers spread onto the lava bed and stood on the Forward
+  Camp's way to the Underground halls. The new place: a 16 m square walked clean (tester 2026-12-06); the way from the camp
+  stays on the shelf (z 433 or more).
+- Set 5's three pools (810013, 810014, 810015) get radius 0. With a radius, the server's random point can lie far out
+  in a large navmesh polygon: the Linkers stood 30-40 m out (radius 8), the hall Bane 11-14 m out on the harness (radius
+  6). With radius 0 each group stands on rings round its point.
+- [ ] Retest: walk camp to the shelf pool and kill Linkers for 1514; walk camp to the halls with no Linker attack.
