@@ -66,7 +66,8 @@ join Icarus Post and the Devil's Cauldron, so NPCs cannot follow a player there.
   (-73.6, -534.4), straight to (-149, -490) (not by (-120.4, -507.6): the real client stops at (-133, -503)), (-166.8, -489.2), (-172, -484), (-184, -490), (-192.4, -496.4), (-236.8, -494.4), (-262.8, -503.2),
   (-314.8, -530), Sally (-319.4, -531).
 - 1332: a new player has not gained waypoint 373, so walk Icarus to Tantalus: the 1915 walk to (-166.8, -489.2), west
-  to (-285, -510), north to the tunnel (-289, -352), then the navmesh way to Tantalus (only the leg to (-166.8, -489.2) is
+  to (-285, -510), north to the tunnel (-289, -352) (between (-296, -469) and (-288, -449) in short steps: one long leg
+  stops at (-290.5, -457.6)), then the navmesh way to Tantalus; step onto pad 373 itself to gain the waypoint (only the leg to (-166.8, -489.2) is
   checked). The navmesh's own way passes (-133, -500), where the real client stops. Perry 6 m from 373.
 
 Set 2, Icarus Post to Penumbra (migration `20271205000200_Abyss_penumbra_one`). New rows: Penumbra Administrator
