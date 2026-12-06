@@ -63,9 +63,11 @@ join Icarus Post and the Devil's Cauldron, so NPCs cannot follow a player there.
   (129, -364), (130, -364), (136, -360), (138, -358), (170, -344), the King (183.4, -348.1).
 - Whitney to Mustang Sally (1915): Whitney (-2, -545), (-12, -544),
   west along the post (-36.8, -542), (-68.8, -535.6),
-  (-120.4, -507.6), (-166.8, -489.2), (-172, -484), (-184, -490), (-192.4, -496.4), (-236.8, -494.4), (-262.8, -503.2),
+  (-73.6, -534.4), straight to (-149, -490) (not by (-120.4, -507.6): the real client stops at (-133, -503)), (-166.8, -489.2), (-172, -484), (-184, -490), (-192.4, -496.4), (-236.8, -494.4), (-262.8, -503.2),
   (-314.8, -530), Sally (-319.4, -531).
-- 1332: waypoint 372 (Icarus) to waypoint 373 (Tantalus) by the pad; Perry 6 m from 373.
+- 1332: a new player has not gained waypoint 373, so walk Icarus to Tantalus: the 1915 walk to (-166.8, -489.2), west
+  to (-285, -510), north to the tunnel (-289, -352), then the navmesh way to Tantalus (only the leg to (-166.8, -489.2) is
+  checked). The navmesh's own way passes (-133, -500), where the real client stops. Perry 6 m from 373.
 
 Set 2, Icarus Post to Penumbra (migration `20271205000200_Abyss_penumbra_one`). New rows: Penumbra Administrator
 Alexander 810006 (package 1357, Section One), Penumbra Administrator Pearce 810007 (package 1349, Section Two), Robo
@@ -127,8 +129,8 @@ by its north door (the south door's frame is in the way).
   (-435.2, -287.2), the computer (-430.2, -299.7).
 - Charon's Crossing waypoint 276 (-7.5, -166.7), (-16.8, -148.4), (-16.8, -145.6), the computer (-13.7, -143.4).
 - Icarus waypoint 372, past Heard (-30.4, -541.6), north (-31.6, -532.8), (-30.8, -526), the computer (-32.7, -525.8).
-- 1420: no walk is checked from Icarus Post to Tantalus Base (the step above). Heard to The Director by the waypoints
-  if the step does not let the player through.
+- 1420: no walk is checked from Icarus Post to Tantalus Base. The player walks as for 1332 (by (-149, -490), not
+  (-133, -500)). Heard follows the navmesh and may stand 2 m above the client floor near (-136, -501).
 
 Set 3, Penumbra two (migration `20271206000100_Abyss_penumbra_two`). No new rows. Moved: General Perry 510052 from the
 Tantalus waypoint into Tantalus High Command, upstairs (-438.0, 544.11, -276.0), with 1332's marker on him (1332 is now
