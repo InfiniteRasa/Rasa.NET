@@ -131,7 +131,8 @@ by its north door (the south door's frame is in the way).
 - Charon's Crossing waypoint 276 (-7.5, -166.7), (-16.8, -148.4), (-16.8, -145.6), the computer (-13.7, -143.4).
 - Icarus waypoint 372, past Heard (-30.4, -541.6), north (-31.6, -532.8), (-30.8, -526), the computer (-32.7, -525.8).
 - 1420: no walk is checked from Icarus Post to Tantalus Base. The player walks as for 1332 (by (-149, -490), not
-  (-133, -500)). Heard follows the navmesh and may stand 2 m above the client floor near (-136, -501).
+  (-133, -500)). Robo follows the navmesh and stops at the step by the tunnel (-289, -352) (upstream's mesh does not
+  join the two sides): go on alone, The Director's talk completes 1 with Robo near or not (by design, see AbyssRobocrustyV1).
 
 Set 3, Penumbra two (migration `20271206000100_Abyss_penumbra_two`). No new rows. Moved: General Perry 510052 from the
 Tantalus waypoint into Tantalus High Command, upstairs (-438.0, 544.11, -276.0), with 1332's marker on him (1332 is now
