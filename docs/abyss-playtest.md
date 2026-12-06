@@ -252,7 +252,7 @@ Linker pool 810015 with six Linker Grand Master 531007; next free id 810016.
 - [ ] 1342 Crisis In Section Five (Abyss): Earhardt offers it after 1509, 1510 and 1514. Talk to The Director (510060,
   Penumbra HQ): 1 done, 4 "Report to Ackroyd" opens. Take the Section Five teleporter to pad B 556 (-714.6, -152.0).
   Ackroyd (810012) stands at (-728.0, 544.5, -152.0). Talk to him: done. Turn in at Ackroyd: 65000 XP, 4600 credits, one
-  of 2x 45068, 2x 118816, 4x 111040, 4x 111030. Look: does the Section Five pad take the player before the mission?
+  of 2x 45068, 2x 118816, 4x 111040, 4x 111030. The Section Five pad works with no mission (tester 2026-12-06).
 
 ### Assumptions and deviations (set 5)
 
@@ -270,4 +270,5 @@ navmesh. The way into Dybukkar Underground (tester scout 2026-12-06, real client
 (287, 536, 193), (289, 523, 179), (288, 513, 195), (330, 505, 220), (350, 505, 276), west hall (390, 503, 273).
 
 - [x] Real client: both halls and the Linker pool 810015 (squares, no Fire hit, no attack; tester 2026-12-06).
-- [ ] Real client: walk from pad B 556 to Ackroyd.
+- [x] Real client: The Director to pad A 555 by the west corridor, pad B 556, then Ackroyd (-728, -152): no stop, no Fire hit
+  (tester 2026-12-06). The pad works with no mission. Pad B's floor is only the corridor west (z -156 to -148).
