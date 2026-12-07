@@ -26,11 +26,15 @@ namespace Rasa.Services.Preloader.Missions.Abyss
             IReadOnlyList<(double X, double Y, double Z)> Markers, uint Experience, uint Credits, uint[] Items,
             string ClientEvidence, string DocumentationUri, string DocumentationEvidence, string ReconstructionEvidence);
 
-        public static void Up(MigrationBuilder migration, Hunt hunt)
+        public static void Up(MigrationBuilder migration, Hunt hunt) =>
+            Up(migration, hunt, F.Earhardt, AbyssSectionFourV1.MissionId, Level);
+
+        /// <summary>The hunt with its giver (who takes the items too), its one prerequisite and its level.</summary>
+        public static void Up(MigrationBuilder migration, Hunt hunt, uint giver, uint prerequisite, uint level)
         {
-            var mission = new AbyssMissionDataV1(migration, hunt.MissionId, hunt.Name, hunt.TitleText, F.Earhardt, F.Earhardt, Level);
+            var mission = new AbyssMissionDataV1(migration, hunt.MissionId, hunt.Name, hunt.TitleText, giver, giver, level);
             mission.Reward(hunt.Experience, hunt.Credits, hunt.Items);
-            mission.Prerequisite(AbyssSectionFourV1.MissionId);
+            mission.Prerequisite(prerequisite);
 
             mission.Objective(Objective, hunt.ObjectiveName, hunt.ObjectiveBody, 0, MissionObjectiveState.Incomplete);
             mission.Transition(Objective);

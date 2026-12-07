@@ -224,6 +224,11 @@ namespace Rasa.Services.Preloader.Missions.Abyss
         public void Conversation(uint objective, uint package, uint flag, uint transition) =>
             Trigger(objective, transition, MissionTriggerKind.Conversation, 1, ("npc_package_id", package), ("player_flag_id", flag));
 
+        /// <summary>A further conversation (trigger <paramref name="trigger"/>) that completes <paramref name="objective"/> by
+        /// <paramref name="transition"/>: the same branch from another variant.</summary>
+        public void Conversation(uint objective, uint package, uint flag, uint transition, uint trigger) =>
+            Trigger(objective, transition, MissionTriggerKind.Conversation, trigger, ("npc_package_id", package), ("player_flag_id", flag));
+
         /// <summary>
         /// A progress rule. Rules that name the same <paramref name="counter"/> add to one count:
         /// counter 0 for a kill count; for a scene result set the counter is the scenario id

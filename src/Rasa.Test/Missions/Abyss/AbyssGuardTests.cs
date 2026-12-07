@@ -49,7 +49,8 @@ namespace Rasa.Test.Missions.Abyss
         {
             (N.Walters, N.WaltersAt), (N.Heard, N.HeardAt), (N.Stanzler, N.StanzlerAt), (N.Whitney, R.WhitneyAt), (T.Perry, T.PerryAt),
             (P.Director, P.DirectorAt), (P.Alexander, P.AlexanderAt), (P.Pearce, P.PearceAt), (T.Crawford, T.CrawfordAt), (T.Cottman, AbyssFixAV1.CottmanAt),
-            (R.Hayes, R.HayesAt), (R.Earhardt, R.EarhardtAt), (R.Monlo, R.MonloAt)
+            (R.Hayes, R.HayesAt), (R.Earhardt, R.EarhardtAt), (R.Monlo, R.MonloAt),
+            (AbyssDybukkarNpcsV1.Ackroyd, AbyssDybukkarNpcsV1.AckroydAt), (AbyssSectionFiveNpcsV1.Chambers, AbyssSectionFiveNpcsV1.ChambersAt)
         };
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
@@ -92,7 +93,8 @@ namespace Rasa.Test.Missions.Abyss
         {
             using var harness = WildernessRuntimeTestHarness.Create();
             var hostiles = HostilePools(harness);
-            foreach (var (pool, at) in new[] { (N.ColonyKingPool, N.ColonyKingAt), (N.MustangSallyPool, N.MustangSallyAt) })
+            foreach (var (pool, at) in new[] { (N.ColonyKingPool, N.ColonyKingAt), (N.MustangSallyPool, N.MustangSallyAt),
+                         (AbyssSectionFiveNpcsV1.SuperSoldier, AbyssSectionFiveNpcsV1.SuperSoldierAt) })
                 foreach (var hostile in hostiles.Where(row => row.Id != pool))
                 {
                     var gap = Vector2.Distance(new((float)at.X, (float)at.Z), new((float)hostile.PosX, (float)hostile.PosZ)) - (float)hostile.Radius;
@@ -293,10 +295,15 @@ namespace Rasa.Test.Missions.Abyss
                     ("Robo", V(P.RoboAt.X, P.RoboAt.Y, P.RoboAt.Z), F.Walkable, MarkerHeight),
                     ("Agent Trent", V(AbyssCaseInPointV1.TrentAt.X, AbyssCaseInPointV1.TrentAt.Y, AbyssCaseInPointV1.TrentAt.Z), F.Walkable, MarkerHeight) })
                 .Concat(AbyssHumanFactorV1.Computers.Select(computer => (computer.Role, new Vector3(computer.At.X, computer.At.Y, computer.At.Z), F.Walkable, MarkerHeight)))
+                .Concat(new[] { ("Super Soldier", V(AbyssSectionFiveNpcsV1.SuperSoldierAt.X, AbyssSectionFiveNpcsV1.SuperSoldierAt.Y, AbyssSectionFiveNpcsV1.SuperSoldierAt.Z), F.Walkable, MarkerHeight) })
+                .Concat(AbyssSectionFiveNpcsV1.MachinaPools.Select(pool => ($"Machina pool {pool.Pool}", V(pool.At.X, pool.At.Y, pool.At.Z), F.Walkable, MarkerHeight)))
+                .Concat(AbyssChambersOfHorrorV1.ChambersAt.Select((at, i) => (AbyssChambersOfHorrorV1.ChamberRole(i), new Vector3(at.X, at.Y, at.Z), F.Walkable, MarkerHeight)))
+                .Concat(AbyssPenumbraStrainV1.Researchers.Select(one => (AbyssPenumbraStrainV1.Role(one.Name), new Vector3(one.At.X, one.At.Y, one.At.Z), F.Walkable, MarkerHeight)))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == AbyssMissionDataV1.Revision).AsEnumerable()
                     .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
                 .ToList();
-            Assert.HasCount(Friends.Length + 4 + AbyssHumanFactorV1.Computers.Length + AbyssMissionTests.Indicators, places);
+            Assert.HasCount(Friends.Length + 4 + AbyssHumanFactorV1.Computers.Length + 1 + AbyssSectionFiveNpcsV1.MachinaPools.Length +
+                AbyssChambersOfHorrorV1.ChambersAt.Length + AbyssPenumbraStrainV1.Researchers.Length + AbyssMissionTests.Indicators, places);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
             var (floors, ceilings) = F.Surfaces(geometry, places.Select(place => (place.Item2, place.Item3)).ToList());

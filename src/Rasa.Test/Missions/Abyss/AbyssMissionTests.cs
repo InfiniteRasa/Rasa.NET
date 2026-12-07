@@ -43,20 +43,26 @@ namespace Rasa.Test.Missions.Abyss
         private const string FixA = "20271206000300_Abyss_fix_a";
         private const string Dybukkar = "20271206000400_Abyss_dybukkar";
         private const string FixB = "20271206000500_Abyss_fix_b";
+        private const string SectionFive = "20271207000000_Abyss_section_five";
         private const uint Walters = 810001, ColonyKing = 810002, MustangSally = 810004;
         private const uint Alexander = 810006, Pearce = 810007, Robo = 810008;
         private const uint Cottman = 510051, Crawford = 510055, Monlo = 510054;
         private const uint Hayes = 810009, Earhardt = 810010, Juggernaut = 810011, Ackroyd = 810012;
+        private const uint Chambers = 810016, Berserk = 810017, SuperSoldier = 810018;
         private const uint Perry = 510052, Heard = 510056, Whitney = 510057, Director = 510060, Stanzler = 510061, Granitour = 540031;
 
-        internal static readonly uint[] MissionIds = { 1332, 1436, 1439, 1915, 1420, 1319, 1333, 1432, 1334, 1335, 1341, 1515, 1524, 1337, 1517, 1530, 1916, 1509, 1510, 1514, 1342 };
+        internal static readonly uint[] MissionIds = { 1332, 1436, 1439, 1915, 1420, 1319, 1333, 1432, 1334, 1335, 1341, 1515, 1524, 1337, 1517, 1530, 1916, 1509, 1510, 1514, 1342, 1338, 1508, 1344, 1507, 1345 };
 
         /// <summary>
         /// The markers: set 1 1332's one, 1436's two, 1439's two, 1915's one; set 2 1420's two, 1319's one, 1333's four, 1432's two;
         /// set 3 1334's three, 1335's one, 1341's three (none on the hidden 8), 1515's two; set 4 one each; set 5 1509's two,
-        /// 1510's two, 1514's one, 1342's two.
+        /// 1510's two, 1514's one, 1342's two; set 6 1338's two, 1508's one, 1344's two, 1507's three, 1345's two.
         /// </summary>
-        internal const int Indicators = 1 + 2 + 2 + 1 + 2 + 1 + 4 + 2 + PenumbraTwoIndicators + PenumbraThreeIndicators + DybukkarIndicators;
+        internal const int Indicators = 1 + 2 + 2 + 1 + 2 + 1 + 4 + 2 + PenumbraTwoIndicators + PenumbraThreeIndicators + DybukkarIndicators +
+            SectionFiveIndicators;
+
+        /// <summary>Set 6's markers: the corridors (1338), the Super Soldier (1508), the blocks (1344), the researchers (1507), Perry (1345).</summary>
+        private const int SectionFiveIndicators = 2 + 1 + 2 + 3 + 2;
 
         /// <summary>Set 5's markers: the halls (1509, 1510), the Linker pool (1514), The Director and Ackroyd (1342).</summary>
         private const int DybukkarIndicators = 2 + 2 + 1 + 2;
@@ -81,7 +87,9 @@ namespace Rasa.Test.Missions.Abyss
                 (1334, Pearce, Pearce, 45), (1335, Cottman, Cottman, 45), (1341, Perry, Perry, 45), (1515, Pearce, Crawford, 45),
                 (1524, Crawford, Monlo, 45), (1337, Monlo, Crawford, 45), (1517, Hayes, Perry, 45), (1530, Crawford, Earhardt, 45),
                 (1916, Walters, Director, 45),
-                (1509, Earhardt, Earhardt, 45), (1510, Earhardt, Earhardt, 45), (1514, Earhardt, Earhardt, 45), (1342, Earhardt, Ackroyd, 45)
+                (1509, Earhardt, Earhardt, 45), (1510, Earhardt, Earhardt, 45), (1514, Earhardt, Earhardt, 45), (1342, Earhardt, Ackroyd, 45),
+                (1338, Ackroyd, Ackroyd, 46), (1508, Ackroyd, Ackroyd, 46), (1344, Chambers, Chambers, 46), (1507, Chambers, Chambers, 46),
+                (1345, Director, Perry, 46)
             };
             using var harness = WildernessRuntimeTestHarness.Create();
             var enabled = harness.World.MissionContentDefinitionEntries.AsNoTracking()
@@ -216,7 +224,12 @@ namespace Rasa.Test.Missions.Abyss
                 (1509, 13469, new (uint, uint, uint)[] { (1, 13706, 13707) }),
                 (1510, 13474, new (uint, uint, uint)[] { (1, 13747, 13748) }),
                 (1514, 13494, new (uint, uint, uint)[] { (1, 13802, 13803) }),
-                (1342, 10962, new (uint, uint, uint)[] { (1, 13830, 13831), (4, 13889, 13890) })
+                (1342, 10962, new (uint, uint, uint)[] { (1, 13830, 13831), (4, 13889, 13890) }),
+                (1338, 10942, new (uint, uint, uint)[] { (1, 13892, 13893) }),
+                (1508, 13464, new (uint, uint, uint)[] { (1, 13957, 13958) }),
+                (1344, 10972, new (uint, uint, uint)[] { (1, 13884, 13885) }),
+                (1507, 13459, new (uint, uint, uint)[] { (1, 14121, 14122), (2, 14123, 14124), (3, 14125, 14126) }),
+                (1345, 10977, new (uint, uint, uint)[] { (1, 13959, 13960), (2, 16236, 16237) })
             };
             using var harness = WildernessRuntimeTestHarness.Create();
             foreach (var (mission, title, objectives) in expected)
@@ -229,7 +242,8 @@ namespace Rasa.Test.Missions.Abyss
                 foreach (var (objective, name, body) in objectives)
                 {
                     var row = actual.Single(entry => entry.ObjectiveId == objective);
-                    Assert.AreEqual((name, body, (uint?)null), (row.ClientNameTextId, row.ClientBodyTextId, row.ClientCounter0TextId), $"{mission}.{objective}");
+                    // 1344's counter "Machina Chambers Destroyed" 13886; no other objective has one.
+                    Assert.AreEqual((name, body, mission == 1344 ? 13886U : (uint?)null), (row.ClientNameTextId, row.ClientBodyTextId, row.ClientCounter0TextId), $"{mission}.{objective}");
                     Assert.IsNull(row.ClientCounter1TextId, $"{mission}.{objective} counter1");
                     Assert.IsNull(row.ClientCounter2TextId, $"{mission}.{objective} counter2");
                 }
@@ -240,7 +254,7 @@ namespace Rasa.Test.Missions.Abyss
             // Set 3: 1334,1 Cottman 1371, 1334,2 Pearce 1349, 1334,3 Perry 1364; 1335,1 Cottman's choice (two ways); 1341,2 Perry's
             // choice (three ways), 1341,6 Perry in variants 342 and 343, 1341,7 Perry; 1515,1 The Director 1346, 1515,2 Crawford 1350.
             // Set 4: 1337,1 Crawford 1350; 1517,1 Perry 1364 in variants 1, 342 and 343; 1524,1 Monlo 1703; 1530,1 Earhardt 1344.
-            // Set 5: 1342,1 The Director 1346, 1342,4 Ackroyd 1355.
+            // Set 5: 1342,1 The Director 1346, 1342,4 Ackroyd 1355. Set 6: 1345,1 Perry's choice (two ways, in variants 1 and 342) and plain talk in variant 373, 1345,2 Perry in variants 342 and 373.
             var talks = harness.World.Set<MissionTriggerEntry>().AsNoTracking()
                 .Where(entry => entry.ContentRevision == Revision && entry.Kind == MissionTriggerKind.Conversation)
                 .AsEnumerable().Select(entry => (entry.MissionId, entry.ObjectiveId, entry.NpcPackageId, entry.PlayerFlagId))
@@ -251,6 +265,7 @@ namespace Rasa.Test.Missions.Abyss
                 (1334, 1, 1371, 1), (1334, 2, 1349, 1), (1334, 3, 1364, 1), (1335, 1, 1371, 1), (1335, 1, 1371, 1), (1337, 1, 1350, 1),
                 (1341, 2, 1364, 1), (1341, 2, 1364, 1), (1341, 2, 1364, 1), (1341, 6, 1364, 342), (1341, 6, 1364, 343), (1341, 7, 1364, 1),
                 (1342, 1, 1346, 1), (1342, 4, 1355, 1),
+                (1345, 1, 1364, 1), (1345, 1, 1364, 1), (1345, 1, 1364, 342), (1345, 1, 1364, 342), (1345, 1, 1364, 373), (1345, 2, 1364, 342), (1345, 2, 1364, 373),
                 (1420, 1, 1346, 1), (1420, 2, 1375, 1), (1432, 1, 1346, 1), (1432, 2, 1349, 1), (1439, 2, 1706, 1),
                 (1515, 1, 1346, 1), (1515, 2, 1350, 1), (1517, 1, 1364, 1), (1517, 1, 1364, 342), (1517, 1, 1364, 343),
                 (1524, 1, 1703, 1), (1530, 1, 1344, 1)
@@ -266,13 +281,21 @@ namespace Rasa.Test.Missions.Abyss
                 .Select(entry => (entry.MissionId, entry.ObjectiveId, entry.EventKind, entry.SubjectId, entry.TargetValue))
                 .OrderBy(entry => entry.MissionId).ThenBy(entry => entry.ObjectiveId).ToArray();
             var scenario = (byte)MissionProgressEventKind.ScenarioEvent;
+            // Set 6: 20 Thraxus Machina Control Chips (26440); any 20 of the 24 chambers (scenario events 1-24); the three
+            // researchers' samples (scenario 1, steps 1-3); the Super Soldier, a one-off.
             CollectionAssert.AreEqual(new (uint, uint, byte?, uint?, uint?)[]
             {
                 (1333, 1, scenario, 1, null), (1333, 2, scenario, 1, null), (1333, 3, scenario, 1, null), (1333, 4, scenario, 1, null),
+                (1338, 1, acquired, 26440, 20)
+            }.Concat(Enumerable.Range(1, 24).Select(chamber => (1344U, 1U, (byte?)scenario, (uint?)chamber, (uint?)20)))
+            .Concat(new (uint, uint, byte?, uint?, uint?)[]
+            {
                 (1436, 1, acquired, 25912, 6), (1439, 1, acquired, 25913, 1),
+                (1507, 1, scenario, 1, null), (1507, 2, scenario, 2, null), (1507, 3, scenario, 3, null),
+                (1508, 1, killed, SuperSoldier, null),
                 (1509, 1, acquired, 26418, 3), (1510, 1, acquired, 26419, 12), (1514, 1, acquired, 26421, 15),
                 (1915, 1, killed, MustangSally, null), (1916, 1, scenario, 1, null)
-            }, progress);
+            }).ToArray(), progress);
         }
 
         /// <summary>
@@ -293,11 +316,17 @@ namespace Rasa.Test.Missions.Abyss
                 (1333, MissionPrerequisiteKind.MissionCompleted, 1319, (byte)MissionState.Completed),
                 (1334, MissionPrerequisiteKind.MissionCompleted, 1432, (byte)MissionState.Completed),
                 (1337, MissionPrerequisiteKind.MissionCompleted, 1524, (byte)MissionState.Completed),
+                (1338, MissionPrerequisiteKind.MissionCompleted, 1342, (byte)MissionState.Completed),
                 (1342, MissionPrerequisiteKind.MissionCompleted, 1509, (byte)MissionState.Completed),
                 (1342, MissionPrerequisiteKind.MissionCompleted, 1510, (byte)MissionState.Completed),
                 (1342, MissionPrerequisiteKind.MissionCompleted, 1514, (byte)MissionState.Completed),
+                (1344, MissionPrerequisiteKind.MissionCompleted, 1342, (byte)MissionState.Completed),
+                (1345, MissionPrerequisiteKind.MissionCompleted, 1507, (byte)MissionState.Completed),
+                (1345, MissionPrerequisiteKind.MissionCompleted, 1508, (byte)MissionState.Completed),
                 (1432, MissionPrerequisiteKind.MissionCompleted, 1333, (byte)MissionState.Completed),
                 (1439, MissionPrerequisiteKind.MissionCompleted, 1436, (byte)MissionState.Completed),
+                (1507, MissionPrerequisiteKind.MissionCompleted, 1344, (byte)MissionState.Completed),
+                (1508, MissionPrerequisiteKind.MissionCompleted, 1338, (byte)MissionState.Completed),
                 (1509, MissionPrerequisiteKind.MissionCompleted, 1530, (byte)MissionState.Completed),
                 (1510, MissionPrerequisiteKind.MissionCompleted, 1530, (byte)MissionState.Completed),
                 (1514, MissionPrerequisiteKind.MissionCompleted, 1530, (byte)MissionState.Completed),
@@ -373,7 +402,17 @@ namespace Rasa.Test.Missions.Abyss
                 // Sonic Shotgun 11977, Virulent Disperser 12077, EMP Torqueshell Rifle 12117, Direct Repair Tool 18288.
                 (1514, 130000, 6900, new (uint, uint)[] { (11977, 1), (12077, 1), (12117, 1), (18288, 1) }),
                 // Class IX Advanced Med Pack 45068 x2, EMP Grenade 111030 x4, Incendiary Grenade 111040 x4, Adrenaline Booster 118816 x2.
-                (1342, 65000, 4600, new (uint, uint)[] { (45068, 2), (111030, 4), (111040, 4), (118816, 2) })
+                (1342, 65000, 4600, new (uint, uint)[] { (45068, 2), (111030, 4), (111040, 4), (118816, 2) }),
+                // Set 6. Bio V03 Helmet 19693, Graviton V03 Gloves 24364, Mech V03 Legs 33749, Stealth V03 Legs 39876.
+                (1338, 130000, 6900, new (uint, uint)[] { (19693, 1), (24364, 1), (33749, 1), (39876, 1) }),
+                // Pulse Pistol 11933, Cryogenic Staff 12041, Virulent Leech Gun 12063, Laser Rocket Launcher 12087.
+                (1508, 140000, 6900, new (uint, uint)[] { (11933, 1), (12041, 1), (12063, 1), (12087, 1) }),
+                // Sonic Pistol 11917, Incendiary Grenade Launcher 11997, Electric Staff 12045, Incendiary Shotgun 122801.
+                (1344, 130000, 6900, new (uint, uint)[] { (11917, 1), (11997, 1), (12045, 1), (122801, 1) }),
+                // Electric Pistol 11927, Sonic Grenade Launcher 12007, Kinetic Staff 12035, Pulse Rocket Launcher 12093.
+                (1507, 130000, 6900, new (uint, uint)[] { (11927, 1), (12007, 1), (12035, 1), (12093, 1) }),
+                // Kinetic Pistol 11913, Virulent Staff 12051, Kinetic Leech Gun 12053, Sonic Rocket Launcher 12083.
+                (1345, 130000, 6900, new (uint, uint)[] { (11913, 1), (12051, 1), (12053, 1), (12083, 1) })
             })
             {
                 var reward = harness.World.Set<MissionRewardDefinitionEntry>().AsNoTracking()
@@ -403,7 +442,7 @@ namespace Rasa.Test.Missions.Abyss
             var marked = indicators.Select(row => (row.MissionId, row.ObjectiveId)).ToHashSet();
             var objectives = harness.World.MissionObjectiveDefinitionEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision)
                 .AsEnumerable().Select(entry => (entry.MissionId, entry.ObjectiveId)).ToArray();
-            Assert.HasCount(1 + 1 + 2 + 1 + 2 + 1 + 4 + 2 + 3 + 1 + 4 + 2 + 5 + 1 + 1 + 1 + 2, objectives, "the objectives are read");
+            Assert.HasCount(1 + 1 + 2 + 1 + 2 + 1 + 4 + 2 + 3 + 1 + 4 + 2 + 5 + 1 + 1 + 1 + 2 + 8, objectives, "the objectives are read");
             // 1341's 8 is hidden (the scene's HiddenObjectiveIds): no marker.
             var missing = objectives.Where(key => !marked.Contains(key) && key != (1341U, 8U)).ToArray();
             Assert.IsEmpty(missing, string.Join(", ", missing));
@@ -420,7 +459,7 @@ namespace Rasa.Test.Missions.Abyss
         {
             using var harness = WildernessRuntimeTestHarness.Create();
             var scenes = Scenes(harness);
-            CollectionAssert.AreEquivalent(new uint[] { 1436, 1439, 1420, 1333, 1335, 1341, 1524, 1337, 1517, 1916, 1509, 1510, 1514 }, scenes.Select(scene => scene.MissionId).ToArray(), "the scenes");
+            CollectionAssert.AreEquivalent(new uint[] { 1436, 1439, 1420, 1333, 1335, 1341, 1524, 1337, 1517, 1916, 1509, 1510, 1514, 1338, 1344, 1507, 1345 }, scenes.Select(scene => scene.MissionId).ToArray(), "the scenes");
             foreach (var (mission, template, max, creature, chance) in new (uint, uint, uint, uint, int)[] { (1436, 110890, 6, Granitour, 75), (1439, 110891, 1, ColonyKing, 100) })
             {
                 var item = scenes.Single(entry => entry.MissionId == mission).Scene.Items.Single();
@@ -511,9 +550,9 @@ namespace Rasa.Test.Missions.Abyss
             var texts = harness.World.MissionObjectiveDefinitionEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).AsEnumerable().Select(entry => entry.Comment)
                 .Concat(harness.World.MissionContentDefinitionEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).AsEnumerable().Select(entry => entry.Comment))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).AsEnumerable().Select(entry => entry.Comment))
-                .Concat(harness.World.CreatureEntries.AsNoTracking().Where(entry => entry.Id >= 810001 && entry.Id <= 810012).AsEnumerable().Select(entry => entry.Comment))
+                .Concat(harness.World.CreatureEntries.AsNoTracking().Where(entry => entry.Id >= 810001 && entry.Id <= 810018).AsEnumerable().Select(entry => entry.Comment))
                 .ToArray();
-            Assert.HasCount(34 + 21 + Indicators + 10, texts, "the texts are read");
+            Assert.HasCount(42 + 26 + Indicators + 13, texts, "the texts are read");
             foreach (var text in texts)
                 Assert.IsLessThanOrEqualTo(64, text?.Length ?? 0, text);
             var packages = harness.World.NpcPackageEntries.AsNoTracking().Where(entry => entry.Id >= 810001 && entry.Id <= 810999)
@@ -543,7 +582,7 @@ namespace Rasa.Test.Missions.Abyss
                 Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id IN (510056, 510061) AND pos_x < 0"));
             var appearances = Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id = 810001");
             Assert.IsGreaterThan(0, appearances);
-            var up = (10, 4, 11, Indicators, 21, 0, 2);
+            var up = (13, 6, 18, Indicators, 26, 0, 2);
             Assert.AreEqual(up, All());
 
             world.GetService<IMigrator>().Migrate(Rasa.Test.Missions.Crucible.CrucibleMissionTests.Previous(world, IcarusPost));
@@ -555,7 +594,7 @@ namespace Rasa.Test.Missions.Abyss
             Assert.IsTrue(world.MissionContentDefinitionEntries.Any(entry => entry.MissionId == ThunderheadGetOutAndStayOutV1.MissionId &&
                 entry.ContentRevision == ThunderheadMissionDataV1.Revision), "the Thunderhead missions stay");
 
-            world.GetService<IMigrator>().Migrate(FixB);
+            world.GetService<IMigrator>().Migrate(SectionFive);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 2.0) < 0.01 AND ABS(pos_z + 545.0) < 0.01"), "Whitney by the tent's south side");
@@ -583,19 +622,19 @@ namespace Rasa.Test.Missions.Abyss
                 Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510060 AND pos_x > -440 AND pos_x < -430"));
             var appearances = Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id IN (810006, 810007)");
             Assert.IsGreaterThan(0, appearances);
-            var up = (7, 2, 8, 4, Indicators, 21, 1, 0);
+            var up = (10, 4, 15, 4, Indicators, 26, 1, 0);
             Assert.AreEqual(up, All());
 
             world.GetService<IMigrator>().Migrate(IcarusPost);
             world.ChangeTracker.Clear();
             Assert.AreEqual((0, 0, 0, 0, IcarusIndicators, 4, 0, 1), All());
             Assert.AreEqual(0, Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id IN (810006, 810007)"));
-            foreach (var mission in new[] { 1420, 1319, 1333, 1432, 1342 })
+            foreach (var mission in new[] { 1420, 1319, 1333, 1432, 1342, 1338, 1508, 1344, 1507, 1345 })
                 foreach (var table in new[] { "mission_evidence", "mission_reward_item", "mission_objective_definition", "mission_trigger", "mission_scene_binding", "mission_prerequisite" })
                     Assert.AreEqual(0, Count($"SELECT COUNT(*) AS Value FROM {table} WHERE content_revision = 'abyss_1_16_5' AND mission_id = {mission}"), $"{table} {mission}");
             Assert.AreEqual(2, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id IN (510056, 510061) AND pos_x < 0"), "set 1 stays");
 
-            world.GetService<IMigrator>().Migrate(FixB);
+            world.GetService<IMigrator>().Migrate(SectionFive);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 2.0) < 0.01 AND ABS(pos_z + 545.0) < 0.01"), "Whitney by the tent's south side");
@@ -622,19 +661,19 @@ namespace Rasa.Test.Missions.Abyss
                 Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510055 AND pos_x < -650"),
                 Count("SELECT COUNT(*) AS Value FROM mission_indicator WHERE content_revision = 'abyss_1_16_5' AND mission_id = 1332 AND pos_y > 544"),
                 Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id IN (510052, 510055) AND pos_y < 541 AND pos_x > -570"));
-            var up = (21, Indicators, 8, 1, 1, 1, 1, 0);
+            var up = (26, Indicators, 8, 1, 1, 1, 1, 0);
             Assert.AreEqual(up, All());
 
             world.GetService<IMigrator>().Migrate(PenumbraOne);
             world.ChangeTracker.Clear();
-            Assert.AreEqual((8, Indicators - PenumbraTwoIndicators - PenumbraThreeIndicators - DybukkarIndicators, 4, 0, 0, 0, 0, 2), All());
-            foreach (var mission in new[] { 1334, 1335, 1341, 1515, 1524, 1337, 1517, 1530, 1916, 1509, 1510, 1514, 1342 })
+            Assert.AreEqual((8, Indicators - PenumbraTwoIndicators - PenumbraThreeIndicators - DybukkarIndicators - SectionFiveIndicators, 4, 0, 0, 0, 0, 2), All());
+            foreach (var mission in new[] { 1334, 1335, 1341, 1515, 1524, 1337, 1517, 1530, 1916, 1509, 1510, 1514, 1342, 1338, 1508, 1344, 1507, 1345 })
                 foreach (var table in new[] { "mission_evidence", "mission_reward_item", "mission_objective_definition", "mission_trigger", "mission_scene_binding", "mission_prerequisite", "mission_action" })
                     Assert.AreEqual(0, Count($"SELECT COUNT(*) AS Value FROM {table} WHERE content_revision = 'abyss_1_16_5' AND mission_id = {mission}"), $"{table} {mission}");
             Assert.AreEqual(4, Count("SELECT COUNT(*) AS Value FROM mission_trigger WHERE content_revision = 'abyss_1_16_5' AND mission_id = 1333"), "1333's own talks stay");
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510060 AND pos_x < -500"), "set 2 stays");
 
-            world.GetService<IMigrator>().Migrate(FixB);
+            world.GetService<IMigrator>().Migrate(SectionFive);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 2.0) < 0.01 AND ABS(pos_z + 545.0) < 0.01"), "Whitney by the tent's south side");
@@ -742,19 +781,19 @@ namespace Rasa.Test.Missions.Abyss
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id = 810010"),
                 Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id IN (810009, 810010)"));
             var up = All();
-            Assert.AreEqual((21, Indicators, 2, 2, 1), (up.Item1, up.Item2, up.Item3, up.Item4, up.Item5));
+            Assert.AreEqual((26, Indicators, 2, 2, 1), (up.Item1, up.Item2, up.Item3, up.Item4, up.Item5));
             Assert.IsGreaterThan(0, up.Item6);
 
             world.GetService<IMigrator>().Migrate(PenumbraTwo);
             world.ChangeTracker.Clear();
-            Assert.AreEqual((12, Indicators - PenumbraThreeIndicators - DybukkarIndicators, 0, 0, 0, 0), All());
-            foreach (var mission in new[] { 1524, 1337, 1517, 1530, 1916, 1509, 1510, 1514, 1342 })
+            Assert.AreEqual((12, Indicators - PenumbraThreeIndicators - DybukkarIndicators - SectionFiveIndicators, 0, 0, 0, 0), All());
+            foreach (var mission in new[] { 1524, 1337, 1517, 1530, 1916, 1509, 1510, 1514, 1342, 1338, 1508, 1344, 1507, 1345 })
                 foreach (var table in new[] { "mission_evidence", "mission_reward_item", "mission_objective_definition", "mission_trigger", "mission_scene_binding", "mission_prerequisite", "mission_action" })
                     Assert.AreEqual(0, Count($"SELECT COUNT(*) AS Value FROM {table} WHERE content_revision = 'abyss_1_16_5' AND mission_id = {mission}"), $"{table} {mission}");
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510052 AND pos_y > 544"), "set 3 stays");
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 0.5) < 0.01 AND ABS(pos_z + 535.1) < 0.01"), "Whitney back on Flynn's point");
 
-            world.GetService<IMigrator>().Migrate(FixB);
+            world.GetService<IMigrator>().Migrate(SectionFive);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 510057 AND ABS(pos_x + 2.0) < 0.01 AND ABS(pos_z + 545.0) < 0.01"), "Whitney by the tent's south side");
@@ -814,7 +853,7 @@ namespace Rasa.Test.Missions.Abyss
             (int, int, int, int, int, int) All() => (
                 Count("SELECT COUNT(*) AS Value FROM creature WHERE id IN (810011, 810012)"),
                 Count("SELECT COUNT(*) AS Value FROM creature_stat WHERE id = 810011"),
-                Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 810012 AND 810016"),
+                Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 810012 AND 810015"),
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id = 810012 AND package_id = 1355"),
                 Count("SELECT COUNT(*) AS Value FROM mission_content_definition WHERE content_revision = 'abyss_1_16_5' AND mission_id IN (1509, 1510, 1514, 1342)"),
                 Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id = 810012"));
@@ -842,12 +881,12 @@ namespace Rasa.Test.Missions.Abyss
             world.GetService<IMigrator>().Migrate(FixA);
             world.ChangeTracker.Clear();
             Assert.AreEqual((0, 0, 0, 0, 0, 0), All());
-            foreach (var mission in new[] { 1509, 1510, 1514, 1342 })
+            foreach (var mission in new[] { 1509, 1510, 1514, 1342, 1338, 1508, 1344, 1507, 1345 })
                 foreach (var table in new[] { "mission_evidence", "mission_reward_item", "mission_objective_definition", "mission_trigger", "mission_scene_binding", "mission_prerequisite", "mission_action", "mission_indicator" })
                     Assert.AreEqual(0, Count($"SELECT COUNT(*) AS Value FROM {table} WHERE content_revision = 'abyss_1_16_5' AND mission_id = {mission}"), $"{table} {mission}");
             Assert.AreEqual(3, Count("SELECT COUNT(*) AS Value FROM mission_evidence WHERE source_uri = 'repository:AbyssFixAV1'"), "fix A stays");
 
-            world.GetService<IMigrator>().Migrate(FixB);
+            world.GetService<IMigrator>().Migrate(SectionFive);
             world.ChangeTracker.Clear();
             Assert.AreEqual(up, All());
         }
@@ -887,6 +926,64 @@ namespace Rasa.Test.Missions.Abyss
             world.GetService<IMigrator>().Migrate(FixB);
             Check(136.0, 457.0, "up again");
             Assert.AreEqual(0, Radii(), "radius 0 again");
+        }
+
+        /// <summary>
+        /// Set 6 (Abyss_section_five): Researcher Chambers (9243, Ackroyd's look, no package) by Ackroyd; the Berserk Thraxus
+        /// Machina (class 23125, name 9735, level 45, 4000 hit points) in five pools of three, radius 0; Section Five's Super
+        /// Soldier (520001's row, its own pool of one); 1338's chip drop; 1344's 24 chambers (26406, name 178); 1507's three
+        /// researchers (names 180, 179, 181) each giving its sample; 1345's choice topics. Rolled back to Abyss_fix_b, all of it
+        /// goes and set 5 stays; up again, all of it is back.
+        /// </summary>
+        [TestMethod]
+        public void SectionFiveAddsTheChambersAndTheMachina()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var world = harness.World;
+            int Count(string sql) => world.Database.SqlQueryRaw<int>(sql).AsEnumerable().Single();
+            (int, int, int, int, int, int) All() => (
+                Count("SELECT COUNT(*) AS Value FROM creature WHERE id BETWEEN 810016 AND 810018"),
+                Count("SELECT COUNT(*) AS Value FROM creature_stat WHERE id BETWEEN 810016 AND 810018"),
+                Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 810016 AND 810023"),
+                Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id BETWEEN 810016 AND 810023"),
+                Count("SELECT COUNT(*) AS Value FROM mission_content_definition WHERE content_revision = 'abyss_1_16_5' AND mission_id IN (1338, 1508, 1344, 1507, 1345)"),
+                Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id = 810016"));
+            var up = All();
+            Assert.AreEqual((3, 2, 7, 0, 5), (up.Item1, up.Item2, up.Item3, up.Item4, up.Item5));
+            Assert.AreEqual(Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id = 810012"), up.Item6, "Chambers has Ackroyd's look");
+            Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM creature WHERE id = 810016 AND name_id = 9243 AND faction = 1"));
+            Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM creature WHERE id = 810017 AND name_id = 9735 AND class_id = 23125 AND level = 45 " +
+                                     "AND max_hp = 4000 AND faction = 0 AND action1 = 70004 AND action2 = 68055 AND action3 = 0"));
+            Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM creature WHERE id = 810018 AND name_id = 9734 AND class_id = 24085 AND level = 46 AND max_hp = 5100"));
+            Assert.AreEqual(5, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 810019 AND 810023 AND creature_1_Id = 810017 " +
+                                     "AND creature_1_max_count = 3 AND radius = 0 AND map_context_id = 2028"), "the Machina pools");
+            Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 810018 AND creature_1_Id = 810018 AND map_context_id = 2028"), "the Super Soldier");
+            Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id = 520001 AND map_context_id = 2190"), "Dybukkar Garrison's stays");
+
+            var scenes = Scenes(harness).ToDictionary(entry => entry.MissionId, entry => entry.Scene);
+            var chip = scenes[1338].Items.Single();
+            Assert.AreEqual((111183U, 20U, 810017U, 75), (chip.ItemTemplateId, chip.TurnInQuantity, chip.Drop!.CreatureIds.Single(), chip.Drop.ChancePercent), "1338's chip");
+            var chambers = scenes[1344].Actors.Values.ToArray();
+            Assert.HasCount(24, chambers, "1344's chambers");
+            Assert.IsTrue(chambers.All(actor => actor.TemplateId == 26406 && actor.NameOverrideId == 178 && actor.Destruction is { HitPoints: 800 }), "1344's chambers");
+            CollectionAssert.AreEqual(new[] { (24995U, 180U, 111203U), (7865U, 179U, 111204U), (24989U, 181U, 111205U) },
+                Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraStrainV1.Researchers.Select(researcher => (scenes[1507].Actors[Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraStrainV1.Role(researcher.Name)].TemplateId,
+                    scenes[1507].Actors[Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraStrainV1.Role(researcher.Name)].NameOverrideId,
+                    scenes[1507].Items.Single(item => item.ItemKey == researcher.Key).ItemTemplateId)).ToArray(), "1507's researchers");
+            CollectionAssert.AreEqual(new[] { (1U, 373U), (1U, 342U), (1U, 1U), (2U, 342U), (2U, 373U) },
+                scenes[1345].Dialogue.Select(topic => (topic.ObjectiveId, topic.PlayerFlagId)).ToArray(), "1345's talks");
+
+            world.GetService<IMigrator>().Migrate(FixB);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual((0, 0, 0, 0, 0, 0), All());
+            foreach (var mission in new[] { 1338, 1508, 1344, 1507, 1345 })
+                foreach (var table in new[] { "mission_evidence", "mission_reward_item", "mission_objective_definition", "mission_trigger", "mission_scene_binding", "mission_prerequisite", "mission_action", "mission_indicator" })
+                    Assert.AreEqual(0, Count($"SELECT COUNT(*) AS Value FROM {table} WHERE content_revision = 'abyss_1_16_5' AND mission_id = {mission}"), $"{table} {mission}");
+            Assert.AreEqual(4, Count("SELECT COUNT(*) AS Value FROM mission_content_definition WHERE content_revision = 'abyss_1_16_5' AND mission_id IN (1509, 1510, 1514, 1342)"), "set 5 stays");
+
+            world.GetService<IMigrator>().Migrate(SectionFive);
+            world.ChangeTracker.Clear();
+            Assert.AreEqual(up, All());
         }
 
         internal static List<(uint MissionId, Rasa.Missions.Content.MissionSceneDefinition Scene)> Scenes(WildernessRuntimeTestHarness harness) =>
