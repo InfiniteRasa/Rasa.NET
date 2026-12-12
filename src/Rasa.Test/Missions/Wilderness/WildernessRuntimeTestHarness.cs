@@ -66,7 +66,15 @@ namespace Rasa.Test.Missions.Wilderness
             [2034] = ("adv_arieki_torden_plains_penalresearch", 230, new Vector3(24.1922f, 0.5697f, -0.0818f)),
             [1497] = ("adv_foreas_valverde_plateau", 1556, new Vector3(-191.7f, 423.2f, 869.5f)),
             [1304] = ("adv_foreas_valverde_pools", 520, new Vector3(201.46f, 867.5f, 332.048f)),
-            [1454] = ("adv_foreas_valverde_marshes", 663, new Vector3(-321.1f, 217.066f, -312.847f))
+            [1454] = ("adv_foreas_valverde_marshes", 663, new Vector3(-321.1f, 217.066f, -312.847f)),
+            [2093] = ("adv_arieki_torden_plains_brannwaterrefinery", 209, new Vector3(-34.0558f, 423.6f, -78.5776f)),
+            [1397] = ("adv_foreas_concordia_palisades_treebackcamp", 286, new Vector3(-337.4749f, 103.7221f, 398.6607f)),
+            [1429] = ("adv_foreas_valverde_marshes_wetlandrefinery", 306, new Vector3(-211.8138f, 106.7688f, -219.0292f)),
+            [2125] = ("adv_arieki_torden_mires_tahrendrabase", 96, new Vector3(196f, 120.6f, 10.5f)),
+            [1806] = ("adv_foreas_concordia_divide_purgasstation2", 298, new Vector3(87.8f, 65.93f, 221.6f)),
+            [1416] = ("adv_foreas_concordia_wilderness_guardianprom", 232, new Vector3(163.4648f, 314.3326f, 200.2778f)),
+            [1988] = ("adv_arieki_ligo_ashendesert_baneconscriptfacility", 254, new Vector3(7.25f, 153.67f, -669.6f)),
+            [1465] = ("adv_foreas_valverde_pools_test_weapons_center", 133, new Vector3(409.1057f, 9.5831f, -15.9087f))
         };
 
         private uint _mapContextId = 1220;

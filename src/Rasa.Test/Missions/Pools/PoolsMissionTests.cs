@@ -697,7 +697,8 @@ namespace Rasa.Test.Missions.Pools
             int Stays() => Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE map_context_id = 1429 AND id NOT BETWEEN 760239 AND 760245");
 
             Assert.IsTrue(missions.All(Has));
-            Assert.AreEqual((7, 6, 6, 1, 2, 6), All(), "1305's scene holds only its marker's map (Mission_marker_maps); only the Toxicologist has a stat row");
+            // 1305's scene is Instance_marker_maps': only its marker's map. Only the Toxicologist has a stat row.
+            Assert.AreEqual((7, 6, 6, 1, 2, 6), All(), "1305's scene holds only its marker's map; only the Toxicologist has a stat row");
             var stays = Stays();
 
             world.GetService<IMigrator>().Migrate(RetreadCaves);
@@ -710,7 +711,7 @@ namespace Rasa.Test.Missions.Pools
 
             world.GetService<IMigrator>().Migrate(TurpisRefinery);
             Assert.IsTrue(missions.All(Has));
-            Assert.AreEqual((7, 6, 6, 1, 2, 5), All(), "1305 has no scene until Mission_marker_maps");
+            Assert.AreEqual((7, 6, 6, 1, 2, 5), All(), "the refinery's own migration gives 1305 no scene");
         }
 
         /// <summary>
@@ -772,7 +773,9 @@ namespace Rasa.Test.Missions.Pools
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id BETWEEN 760213 AND 760220"),
                 Count("SELECT COUNT(*) AS Value FROM creature_action WHERE id IN (760038, 760039)"),
                 Count("SELECT COUNT(*) AS Value FROM mission_scene_binding WHERE mission_id IN (896, 898, 903)"));
-            int Stays() => Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE map_context_id = 1465 AND id NOT BETWEEN 760213 AND 760220");
+            // The garrison of Lamna_armory_garrison (789100-789199), which comes later, goes with that one.
+            int Stays() => Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE map_context_id = 1465 AND id NOT BETWEEN 760213 AND 760220 " +
+                "AND id NOT BETWEEN 789100 AND 789199");
 
             Assert.IsTrue(missions.All(Has));
             Assert.AreEqual((8, 6, 3, 2, 3), All());

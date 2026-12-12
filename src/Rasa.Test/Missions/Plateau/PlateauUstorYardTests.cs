@@ -13,6 +13,7 @@ using Rasa.Packets.MapChannel.Client;
 using Rasa.Packets.Mission.Server;
 using Rasa.Services.Preloader.Missions.Plateau;
 using Rasa.Structures;
+using Rasa.Structures.Char;
 using Rasa.Structures.World;
 using Rasa.Test.Missions.Wilderness;
 
@@ -24,8 +25,9 @@ namespace Rasa.Test.Missions.Plateau
     /// <summary>
     /// Field Lieutenant Rapp's three missions in Ustor Yard, played through as a player plays them: Silent But
     /// Deadly (1187: the generator, the virus, the station patrol, the Bane computer), Interception! (1189: the
-    /// patrol on the pad, the second patrol on its timer, the tanks and the pumps) and Monkey Wrench (1188: the
-    /// officer's key, the key slot, the keyboard, the radio turn-in).
+    /// first patrol where Ten Ton Hammer's walkthrough meets it, the second patrol on its timer, the two tanks and the
+    /// pumps, the radio turn-in) and Monkey Wrench (1188: offered by radio, the officer's key, the key slot, the
+    /// keyboard, the radio turn-in); and the prisoner's Out of Thin Air (1190), alone and with a squad.
     ///
     /// Why these tests: the yard is a squad instance (1502) the server had no door to, and everything the
     /// missions use is the squad copy's own - Rapp, the officer's pool and the scene's objects and Bane. A door
@@ -43,9 +45,9 @@ namespace Rasa.Test.Missions.Plateau
         private const uint Ustor = PlateauUstorYardV1.MapContextId;
         private const uint MislaidPlans = PlateauMislaidPlansV1.MissionId;
         private const uint SilentButDeadly = PlateauSilentButDeadlyV1.MissionId;
-        private const uint Interception = PlateauInterceptionV1.MissionId;
-        private const uint MonkeyWrench = PlateauMonkeyWrenchV1.MissionId;
-        private const uint OutOfThinAir = PlateauOutOfThinAirV1.MissionId;
+        private const uint Interception = PlateauInterceptionV2.MissionId;
+        private const uint MonkeyWrench = PlateauMonkeyWrenchV2.MissionId;
+        private const uint OutOfThinAir = PlateauOutOfThinAirV2.MissionId;
 
         [TestMethod]
         public void TheUstorDoorLeadsToRappAndBackToThePlateau()
@@ -110,38 +112,45 @@ namespace Rasa.Test.Missions.Plateau
                 PlateauSilentButDeadlyV1.ObjectRadius, "the computer");
 
             // Interception!: none for the hidden tally 5; one at each tank and each pump.
-            Assert.HasCount(2 + PlateauInterceptionV1.TanksAt.Length + PlateauInterceptionV1.PumpsAt.Length,
+            Assert.HasCount(2 + PlateauInterceptionV2.TanksAt.Length + PlateauInterceptionV2.PumpsAt.Length,
                 markers.Where(row => row.MissionId == Interception).ToList());
-            Assert.IsFalse(markers.Any(row => row.MissionId == Interception && row.ObjectiveId == PlateauInterceptionV1.Tally));
-            At(Interception, PlateauInterceptionV1.Intercept, PlateauInterceptionV1.StorageAt.X, PlateauInterceptionV1.StorageAt.Z,
-                PlateauInterceptionV1.StorageRadius, "Chemical Storage");
-            At(Interception, PlateauInterceptionV1.TakeOut, PlateauInterceptionV1.PadAt.X, PlateauInterceptionV1.PadAt.Z,
-                PlateauInterceptionV1.PadRadius, "the pad");
-            foreach (var tank in PlateauInterceptionV1.TanksAt)
-                At(Interception, PlateauInterceptionV1.Tanks, tank.X, tank.Z, PlateauInterceptionV1.ObjectRadius, "a tank");
-            foreach (var pump in PlateauInterceptionV1.PumpsAt)
-                At(Interception, PlateauInterceptionV1.Pumps, pump.X, pump.Z, PlateauInterceptionV1.ObjectRadius, "a pump");
-            var pad = PlateauInterceptionV1.PadAt;
-            Assert.IsTrue(PlateauInterceptionV1.FirstPatrolAt.All(at =>
-                Vector2.Distance(new(at.X, at.Z), new((float)pad.X, (float)pad.Z)) < PlateauInterceptionV1.PadRadius), "the first patrol on the pad's marker");
+            Assert.IsFalse(markers.Any(row => row.MissionId == Interception && row.ObjectiveId == PlateauInterceptionV2.Tally));
+            At(Interception, PlateauInterceptionV2.Intercept, PlateauInterceptionV2.StorageAt.X, PlateauInterceptionV2.StorageAt.Z,
+                PlateauInterceptionV2.StorageRadius, "Chemical Storage");
+            At(Interception, PlateauInterceptionV2.TakeOut, PlateauInterceptionV2.PatrolAt.X, PlateauInterceptionV2.PatrolAt.Z,
+                PlateauInterceptionV2.PatrolRadius, "the first patrol");
+            foreach (var tank in PlateauInterceptionV2.TanksAt)
+                At(Interception, PlateauInterceptionV2.Tanks, tank.X, tank.Z, PlateauInterceptionV2.ObjectRadius, "a tank");
+            foreach (var pump in PlateauInterceptionV2.PumpsAt)
+                At(Interception, PlateauInterceptionV2.Pumps, pump.X, pump.Z, PlateauInterceptionV2.ObjectRadius, "a pump");
+            var patrolAt = PlateauInterceptionV2.PatrolAt;
+            Assert.IsTrue(PlateauInterceptionV2.FirstPatrolAt.All(at =>
+                Vector2.Distance(new(at.X, at.Z), new((float)patrolAt.X, (float)patrolAt.Z)) < PlateauInterceptionV2.PatrolRadius),
+                "the first patrol in its marker");
+            // Ten Ton Hammer's walkthrough: "a small patrol at 272, 179, 86, two storage tanks around 316, 173, 91".
+            Assert.IsTrue(PlateauInterceptionV2.FirstPatrolAt.All(at => Vector2.Distance(new(at.X, at.Z), new(272, 86)) < 5),
+                "the first patrol at the walkthrough's place");
+            Assert.HasCount(2, PlateauInterceptionV2.TanksAt);
+            Assert.IsTrue(PlateauInterceptionV2.TanksAt.All(at => Vector2.Distance(new(at.X, at.Z), new(316, 91)) < 6),
+                "the tanks at the walkthrough's place");
 
             // Monkey Wrench: the officer, the slot, the keyboard.
             Assert.HasCount(3, markers.Where(row => row.MissionId == MonkeyWrench).ToList());
-            At(MonkeyWrench, PlateauMonkeyWrenchV1.Access, PlateauUstorYardV1.OfficerAt.X, PlateauUstorYardV1.OfficerAt.Z,
-                PlateauMonkeyWrenchV1.OfficerRadius, "the officer");
-            At(MonkeyWrench, PlateauMonkeyWrenchV1.EnterKey, PlateauMonkeyWrenchV1.SlotAt.X, PlateauMonkeyWrenchV1.SlotAt.Z,
-                PlateauMonkeyWrenchV1.ObjectRadius, "the slot");
-            At(MonkeyWrench, PlateauMonkeyWrenchV1.Keyboard, PlateauMonkeyWrenchV1.KeyboardAt.X, PlateauMonkeyWrenchV1.KeyboardAt.Z,
-                PlateauMonkeyWrenchV1.ObjectRadius, "the keyboard");
+            At(MonkeyWrench, PlateauMonkeyWrenchV2.Access, PlateauUstorYardV1.OfficerAt.X, PlateauUstorYardV1.OfficerAt.Z,
+                PlateauMonkeyWrenchV2.OfficerRadius, "the officer");
+            At(MonkeyWrench, PlateauMonkeyWrenchV2.EnterKey, PlateauMonkeyWrenchV2.SlotAt.X, PlateauMonkeyWrenchV2.SlotAt.Z,
+                PlateauMonkeyWrenchV2.ObjectRadius, "the slot");
+            At(MonkeyWrench, PlateauMonkeyWrenchV2.Keyboard, PlateauMonkeyWrenchV2.KeyboardAt.X, PlateauMonkeyWrenchV2.KeyboardAt.Z,
+                PlateauMonkeyWrenchV2.ObjectRadius, "the keyboard");
 
             // Out of Thin Air: the patrol, her rock, the west exit.
             Assert.HasCount(3, markers.Where(row => row.MissionId == OutOfThinAir).ToList());
-            var patrol = PlateauOutOfThinAirV1.PatrolAt[0];
-            At(OutOfThinAir, PlateauOutOfThinAirV1.StimPack, patrol.X, patrol.Z, PlateauOutOfThinAirV1.PatrolRadius, "the patrol");
-            At(OutOfThinAir, PlateauOutOfThinAirV1.GiveIt, PlateauMaligoPrisonerV1.PrisonerAt.X, PlateauMaligoPrisonerV1.PrisonerAt.Z,
-                PlateauOutOfThinAirV1.PrisonerRadius, "her rock");
-            var exit = PlateauOutOfThinAirV1.Route[^1];
-            At(OutOfThinAir, PlateauOutOfThinAirV1.Escort, exit.X, exit.Z, PlateauOutOfThinAirV1.ExitRadius, "the west exit");
+            var patrol = PlateauOutOfThinAirV2.PatrolAt[0];
+            At(OutOfThinAir, PlateauOutOfThinAirV2.StimPack, patrol.X, patrol.Z, PlateauOutOfThinAirV2.PatrolRadius, "the patrol");
+            At(OutOfThinAir, PlateauOutOfThinAirV2.GiveIt, PlateauMaligoPrisonerV1.PrisonerAt.X, PlateauMaligoPrisonerV1.PrisonerAt.Z,
+                PlateauOutOfThinAirV2.PrisonerRadius, "her rock");
+            var exit = PlateauOutOfThinAirV2.Route[^1];
+            At(OutOfThinAir, PlateauOutOfThinAirV2.Escort, exit.X, exit.Z, PlateauOutOfThinAirV2.ExitRadius, "the west exit");
         }
 
         [TestMethod]
@@ -522,49 +531,58 @@ namespace Rasa.Test.Missions.Plateau
             var (copy, rapp) = AcceptInterception(harness);
 
             var (first, entered) = IntoChemicalStorage(harness, copy);
-            Assert.IsNull(FindSceneObject(copy, Interception, PlateauInterceptionV1.TankRole(0)), "no tank while the patrol lives");
+            Assert.IsNull(FindSceneObject(copy, Interception, PlateauInterceptionV2.TankRole(0)), "no tank while the patrol lives");
             foreach (var bot in first)
                 Kill(harness, copy, bot);
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV1.TakeOut));
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV1.Tanks));
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV1.Pumps));
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV2.TakeOut));
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV2.Tanks));
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV2.Pumps));
             Tick(harness, copy, 250);
-            Assert.IsTrue(PlateauInterceptionV1.SecondRoles.All(role => SceneCreature(copy, role) == null), "the second patrol is not here yet");
+            Assert.IsTrue(PlateauInterceptionV2.SecondRoles.All(role => SceneCreature(copy, role) == null), "the second patrol is not here yet");
 
             SecondPatrolLands(harness, copy, entered);
 
-            for (var index = 0; index < PlateauInterceptionV1.TanksAt.Length; index++)
+            for (var index = 0; index < PlateauInterceptionV2.TanksAt.Length; index++)
             {
-                var tank = SceneObject(copy, Interception, PlateauInterceptionV1.TankRole(index));
-                Assert.AreEqual(PlateauInterceptionV1.TankClass, (uint)tank.EntityClassId);
+                var tank = SceneObject(copy, Interception, PlateauInterceptionV2.TankRole(index));
+                Assert.AreEqual(PlateauInterceptionV2.TankClass, (uint)tank.EntityClassId);
                 AssertStandsOnNavMesh(copy, tank.Position, 0.5f);
                 Use(harness, copy, tank);
-                Assert.AreEqual(PlateauInterceptionV1.TankUsedState, (uint)tank.StateId, $"tank {index + 1} gathered");
+                Assert.AreEqual(PlateauInterceptionV2.TankUsedState, (uint)tank.StateId, $"tank {index + 1} gathered");
             }
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV1.Tanks));
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV2.Tanks));
             Assert.IsFalse(harness.Client.Player.Missions[Interception].Completeable, "the pumps are still to go");
 
-            for (var index = 0; index < PlateauInterceptionV1.PumpsAt.Length; index++)
+            for (var index = 0; index < PlateauInterceptionV2.PumpsAt.Length; index++)
             {
-                var pump = SceneObject(copy, Interception, PlateauInterceptionV1.PumpRole(index));
-                Assert.AreEqual(PlateauInterceptionV1.PumpClass, (uint)pump.EntityClassId);
+                var pump = SceneObject(copy, Interception, PlateauInterceptionV2.PumpRole(index));
+                Assert.AreEqual(PlateauInterceptionV2.PumpClass, (uint)pump.EntityClassId);
                 AssertStandsOnNavMesh(copy, pump.Position, 0.5f);
-                var charge = SceneObject(copy, Interception, PlateauInterceptionV1.ChargeRole(index));
-                Assert.AreEqual(PlateauInterceptionV1.ChargeClass, (uint)charge.EntityClassId);
+                var charge = SceneObject(copy, Interception, PlateauInterceptionV2.ChargeRole(index));
+                Assert.AreEqual(PlateauInterceptionV2.ChargeClass, (uint)charge.EntityClassId);
                 AssertStandsOnNavMesh(copy, charge.Position, 0.5f);
                 Assert.IsFalse(pump.IsEnabled, "the pump is not used: its charge is");
                 Use(harness, copy, charge);
-                Assert.AreEqual(PlateauInterceptionV1.DestroyedState, (uint)pump.StateId, $"pump {index + 1} blown");
+                Assert.AreEqual(PlateauInterceptionV2.DestroyedState, (uint)pump.StateId, $"pump {index + 1} blown");
                 Assert.IsNotNull(pump.MissionDestruction, "a destruction, so the blow shows as one (DestroyableStates): the client ignores a 110 -> 2 use");
                 Assert.AreEqual(0U, pump.CurrentHitPoints, "shown as a destruction");
                 Assert.IsFalse(charge.IsEnabled, $"charge {index + 1} set");
             }
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV1.Pumps));
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV2.Pumps));
             Assert.IsTrue(harness.Client.Player.Missions[Interception].Completeable);
 
-            WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, rapp, Interception, 2,
-                PlateauInterceptionV1.Experience, PlateauInterceptionV1.Credits);
-            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauInterceptionV1.EmpBomb), "the third choice");
+            // Turned in by radio, not to Rapp; Monkey Wrench comes by radio with the turn-in (the walkthrough).
+            Assert.IsFalse(Conversation(harness, rapp).ContainsKey(ConversationType.MissionComplete), "no NPC turn-in");
+            Assert.IsNull(RadioOffer(harness, MonkeyWrench), "no Monkey Wrench before the turn-in");
+            harness.Drain();
+            var before = harness.Context.ReadRewardTotals();
+            Assert.IsTrue(harness.Manager.TryCompleteRadioMission(harness.Client, Interception, 2, null));
+            Assert.AreEqual(MissionState.Completed, harness.Client.Player.Missions[Interception].State);
+            Assert.AreEqual(before.Credits + (int)PlateauInterceptionV2.Credits, harness.Context.ReadRewardTotals().Credits);
+            Assert.AreEqual(before.Experience + PlateauInterceptionV2.Experience, harness.Context.ReadRewardTotals().Experience);
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauInterceptionV2.EmpBomb), "the third choice");
+            Assert.AreEqual(MissionOfferState.Pending, RadioOffer(harness, MonkeyWrench)?.State, "Monkey Wrench by radio");
+            Assert.IsFalse(Offers(harness, rapp, MonkeyWrench), "not Rapp's");
         }
 
         /// <summary>Late: the second patrol lands on the first, and objective 2 still completes on the first's last kill.</summary>
@@ -579,13 +597,13 @@ namespace Rasa.Test.Missions.Plateau
             SecondPatrolLands(harness, copy, entered);
             Assert.IsTrue(first.All(bot => CreatureManager.IsLivingOnMap(copy, bot)), "the first patrol is still up");
             Assert.AreEqual(MissionState.Active, harness.Client.Player.Missions[Interception].State, "no fail");
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV1.TakeOut));
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV2.TakeOut));
 
             foreach (var bot in first)
                 Kill(harness, copy, bot);
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV1.TakeOut));
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV2.TakeOut));
             Tick(harness, copy, 250);
-            Assert.IsNotNull(FindSceneObject(copy, Interception, PlateauInterceptionV1.TankRole(0)), "the tanks are open");
+            Assert.IsNotNull(FindSceneObject(copy, Interception, PlateauInterceptionV2.TankRole(0)), "the tanks are open");
         }
 
         [TestMethod]
@@ -597,14 +615,12 @@ namespace Rasa.Test.Missions.Plateau
             var copy = IntoUstor(harness);
             var rapp = Rapp(copy);
 
-            var offer = WildernessRanjaGorgeTests.Offer(harness, rapp, MonkeyWrench);
-            CollectionAssert.AreEqual(new[]
-                {
-                    PlateauMonkeyWrenchV1.StealArmor, PlateauMonkeyWrenchV1.RegenBonus,
-                    PlateauMonkeyWrenchV1.DebuffElectric, PlateauMonkeyWrenchV1.ResistElectric
-                },
-                offer.SelectableReward.Select(item => item.ItemTemplateId).ToArray());
-            Accept(harness, rapp, MonkeyWrench);
+            // By radio on coming into the yard (its turn-in offer not taken), not from Rapp.
+            harness.Manager.OfferArrivalMissions(harness.Client);
+            Assert.IsFalse(Offers(harness, rapp, MonkeyWrench), "not Rapp's");
+            Assert.AreEqual(MissionOfferState.Pending, RadioOffer(harness, MonkeyWrench)?.State, "offered by radio on arrival");
+            Assert.IsTrue(harness.Manager.TryAcceptRadioMission(harness.Client, MonkeyWrench));
+            harness.Drain();
             Assert.IsTrue(harness.Manager.LoadedMissions[MonkeyWrench].RadioCompletable == true);
 
             Spawn(copy, PlateauUstorYardV1.OfficerPool);
@@ -616,33 +632,33 @@ namespace Rasa.Test.Missions.Plateau
             AssertStandsOnNavMesh(copy, officer.Position);
             Assert.AreEqual((int)PlateauUstorYardV1.Guards, Here(copy).Count(creature => creature.DbId == PlateauUstorYardV1.Security), "his guards");
 
-            var slot = SceneObject(copy, MonkeyWrench, PlateauMonkeyWrenchV1.SlotRole);
-            var keyboard = SceneObject(copy, MonkeyWrench, PlateauMonkeyWrenchV1.KeyboardRole);
-            Assert.AreEqual(PlateauMonkeyWrenchV1.SlotClass, (uint)slot.EntityClassId);
-            Assert.AreEqual(PlateauMonkeyWrenchV1.KeyboardClass, (uint)keyboard.EntityClassId);
+            var slot = SceneObject(copy, MonkeyWrench, PlateauMonkeyWrenchV2.SlotRole);
+            var keyboard = SceneObject(copy, MonkeyWrench, PlateauMonkeyWrenchV2.KeyboardRole);
+            Assert.AreEqual(PlateauMonkeyWrenchV2.SlotClass, (uint)slot.EntityClassId);
+            Assert.AreEqual(PlateauMonkeyWrenchV2.KeyboardClass, (uint)keyboard.EntityClassId);
             AssertStandsOnNavMesh(copy, slot.Position, 0.5f);
             AssertStandsOnNavMesh(copy, keyboard.Position, 0.5f);
             Use(harness, copy, slot);
             Use(harness, copy, keyboard);
-            Assert.AreEqual(PlateauMonkeyWrenchV1.SlotReadyState, (uint)slot.StateId, "the slot waits for the key");
-            Assert.AreEqual(MissionObjectiveState.Inactive, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV1.Keyboard));
+            Assert.AreEqual(PlateauMonkeyWrenchV2.SlotReadyState, (uint)slot.StateId, "the slot waits for the key");
+            Assert.AreEqual(MissionObjectiveState.Inactive, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV2.Keyboard));
 
             var corpse = Kill(harness, copy, officer);
-            Assert.IsTrue(corpse.LootItems.Any(item => item.ItemTemplateId == PlateauMonkeyWrenchV1.Key), "the key on the officer");
+            Assert.IsTrue(corpse.LootItems.Any(item => item.ItemTemplateId == PlateauMonkeyWrenchV2.Key), "the key on the officer");
             PickUp(harness, corpse);
             harness.Drain();
-            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauMonkeyWrenchV1.Key));
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV1.Access));
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV1.EnterKey));
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauMonkeyWrenchV2.Key));
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV2.Access));
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV2.EnterKey));
 
             Use(harness, copy, slot);
-            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, PlateauMonkeyWrenchV1.Key), "the key in the slot");
-            Assert.AreEqual(PlateauMonkeyWrenchV1.SlotSetState, (uint)slot.StateId);
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV1.EnterKey));
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV1.Keyboard));
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, PlateauMonkeyWrenchV2.Key), "the key in the slot");
+            Assert.AreEqual(PlateauMonkeyWrenchV2.SlotSetState, (uint)slot.StateId);
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV2.EnterKey));
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV2.Keyboard));
 
             Use(harness, copy, keyboard);
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV1.Keyboard));
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, MonkeyWrench, PlateauMonkeyWrenchV2.Keyboard));
             Assert.IsTrue(harness.Client.Player.Missions[MonkeyWrench].Completeable);
             Assert.IsFalse(Conversation(harness, rapp).ContainsKey(ConversationType.MissionComplete), "no NPC turn-in");
             harness.Drain();
@@ -650,8 +666,8 @@ namespace Rasa.Test.Missions.Plateau
             var before = harness.Context.ReadRewardTotals();
             Assert.IsTrue(harness.Manager.TryCompleteRadioMission(harness.Client, MonkeyWrench, 1, null));
             Assert.AreEqual(MissionState.Completed, harness.Client.Player.Missions[MonkeyWrench].State);
-            Assert.AreEqual(before.Credits + PlateauMonkeyWrenchV1.Credits, harness.Context.ReadRewardTotals().Credits);
-            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauMonkeyWrenchV1.RegenBonus), "the second choice");
+            Assert.AreEqual(before.Credits + PlateauMonkeyWrenchV2.Credits, harness.Context.ReadRewardTotals().Credits);
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauMonkeyWrenchV2.RegenBonus), "the second choice");
         }
 
         [TestMethod]
@@ -665,21 +681,20 @@ namespace Rasa.Test.Missions.Plateau
             Assert.AreEqual(PlateauMaligoPrisonerV1.PrisonerPackage, prisoner.Npc.NpcPackageId);
             Assert.AreEqual(PlateauMaligoPrisonerV1.PrisonerName, prisoner.NameId);
             AssertStandsOnNavMesh(copy, prisoner.Position);
-            Assert.IsFalse(Offers(harness, prisoner, OutOfThinAir), "waits for Monkey Wrench");
-            SeedCompleted(harness, MonkeyWrench);
+            Assert.IsFalse(harness.Client.Player.Missions.ContainsKey(MonkeyWrench), "no Monkey Wrench: it is not asked for");
 
             var offer = WildernessRanjaGorgeTests.Offer(harness, prisoner, OutOfThinAir);
             CollectionAssert.AreEqual(new[]
                 {
-                    PlateauOutOfThinAirV1.BioVest, PlateauOutOfThinAirV1.GravitonLegs,
-                    PlateauOutOfThinAirV1.ReflectiveVest, PlateauOutOfThinAirV1.MechGloves
+                    PlateauOutOfThinAirV2.BioVest, PlateauOutOfThinAirV2.GravitonLegs,
+                    PlateauOutOfThinAirV2.ReflectiveVest, PlateauOutOfThinAirV2.MechGloves
                 },
                 offer.SelectableReward.Select(item => item.ItemTemplateId).ToArray());
             Accept(harness, prisoner, OutOfThinAir);
             Tick(harness, copy, 250);
 
-            // 2: the patrol south-east of the middle pond; one of them has the stim pack.
-            var pond = new Vector3(204, 174.3f, -36);
+            // 2: the patrol south-east of the waste pool by her rock (its green fires at 15-24, 113-124); one has the stim pack.
+            var pond = new Vector3(30, 175.6f, 118);
             var patrol = Enumerable.Range(0, PlateauOutOfThinAirScene.PatrolSize)
                 .Select(index => SceneCreature(copy, PlateauOutOfThinAirScene.PatrolRole(index))).ToArray();
             foreach (var thrax in patrol)
@@ -689,44 +704,45 @@ namespace Rasa.Test.Missions.Plateau
                 Assert.AreEqual(TargetCategory.Hostile, thrax.TargetCategory);
                 AssertStandsOnNavMesh(copy, thrax.Position);
                 Assert.IsTrue(thrax.Position.X > pond.X && thrax.Position.Z < pond.Z && Vector3.Distance(pond, thrax.Position) < 30,
-                    $"south-east of the pond: {thrax.Position}");
+                    $"south-east of the pool: {thrax.Position}");
+                Assert.IsLessThan(40f, Vector3.Distance(prisoner.Position, thrax.Position), "near her rock");
                 Assert.IsTrue(copy.NavMesh.FindPath(prisoner.Position, thrax.Position, out var reached) != null && reached, "walked to");
             }
             harness.MoveTo(prisoner.Position);
             harness.Drain();
             Assert.IsFalse(harness.Manager.CompleteOfferedObjective(harness.Client, prisoner.EntityId, OutOfThinAir,
-                PlateauOutOfThinAirV1.GiveIt, 1), "no stim pack yet");
+                PlateauOutOfThinAirV2.GiveIt, 1), "no stim pack yet");
 
             var corpse = Kill(harness, copy, patrol[0]);
             Assert.IsNotNull(corpse, "the Thrax leaves a corpse");
-            Assert.IsTrue(corpse.LootItems.Any(item => item.ItemTemplateId == PlateauOutOfThinAirV1.Stim), "the stim pack on him");
+            Assert.IsTrue(corpse.LootItems.Any(item => item.ItemTemplateId == PlateauOutOfThinAirV2.Stim), "the stim pack on him");
             PickUp(harness, corpse);
             harness.Drain();
-            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauOutOfThinAirV1.Stim));
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV1.StimPack));
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV1.GiveIt));
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauOutOfThinAirV2.Stim));
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV2.StimPack));
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV2.GiveIt));
 
             // A reload halfway keeps the stim pack and the objectives.
             WildernessRanjaGorgeTests.Reload(harness);
             Tick(harness, copy, 250);
-            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauOutOfThinAirV1.Stim), "after the reload");
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV1.GiveIt), "after the reload");
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauOutOfThinAirV2.Stim), "after the reload");
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV2.GiveIt), "after the reload");
 
             // 3, 1: she takes it and walks out; then the radio.
-            AssertHandInTopic(Conversation(harness, prisoner), OutOfThinAir, PlateauOutOfThinAirV1.GiveIt);
+            AssertHandInTopic(Conversation(harness, prisoner), OutOfThinAir, PlateauOutOfThinAirV2.GiveIt);
             harness.MoveTo(prisoner.Position);
             harness.Drain();
-            Assert.IsTrue(harness.Manager.CompleteOfferedObjective(harness.Client, prisoner.EntityId, OutOfThinAir, PlateauOutOfThinAirV1.GiveIt, 1));
+            Assert.IsTrue(harness.Manager.CompleteOfferedObjective(harness.Client, prisoner.EntityId, OutOfThinAir, PlateauOutOfThinAirV2.GiveIt, 1));
             harness.Drain();
-            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, PlateauOutOfThinAirV1.Stim), "she has it");
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV1.Escort));
-            for (var index = 0; index < PlateauOutOfThinAirV1.Route.Length; index++)
-                AssertStandsOnNavMesh(copy, new Vector3(PlateauOutOfThinAirV1.Route[index].X, PlateauOutOfThinAirV1.Route[index].Y,
-                    PlateauOutOfThinAirV1.Route[index].Z));
+            Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, PlateauOutOfThinAirV2.Stim), "she has it");
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV2.Escort));
+            for (var index = 0; index < PlateauOutOfThinAirV2.Route.Length; index++)
+                AssertStandsOnNavMesh(copy, new Vector3(PlateauOutOfThinAirV2.Route[index].X, PlateauOutOfThinAirV2.Route[index].Y,
+                    PlateauOutOfThinAirV2.Route[index].Z));
 
             var start = prisoner.Position;
             var furthest = 0f;
-            for (var tick = 0; tick < 400 && Objective(harness, OutOfThinAir, PlateauOutOfThinAirV1.Escort) != MissionObjectiveState.Completed; tick++)
+            for (var tick = 0; tick < 400 && Objective(harness, OutOfThinAir, PlateauOutOfThinAirV2.Escort) != MissionObjectiveState.Completed; tick++)
             {
                 if (prisoner.State != CharacterState.Dead && Here(copy).Contains(prisoner))
                 {
@@ -735,11 +751,11 @@ namespace Rasa.Test.Missions.Plateau
                 }
                 Tick(harness, copy, 1000);
             }
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV1.Escort),
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV2.Escort),
                 $"she stalled at {prisoner.Position}");
             Assert.IsTrue(furthest > 150, $"she walked the way out ({furthest:F0} m from her rock)");
             // The scene ends at the exit; her lease reset walks her back to her rock (as Pierre), there for the next player.
-            var exit = PlateauOutOfThinAirV1.Route[^1];
+            var exit = PlateauOutOfThinAirV2.Route[^1];
             for (var tick = 0; tick < 90 && !Here(copy).Any(creature => creature.SpawnPool?.DbId == PlateauMaligoPrisonerV1.PrisonerPool &&
                      Vector3.Distance(ToVector(PlateauMaligoPrisonerV1.PrisonerAt), creature.Position) < 2 && creature.IsInteractable); tick++)
                 Tick(harness, copy, 1000);
@@ -754,9 +770,9 @@ namespace Rasa.Test.Missions.Plateau
             var before = harness.Context.ReadRewardTotals();
             Assert.IsTrue(harness.Manager.TryCompleteRadioMission(harness.Client, OutOfThinAir, 0, null));
             Assert.AreEqual(MissionState.Completed, harness.Client.Player.Missions[OutOfThinAir].State);
-            Assert.AreEqual(before.Credits + PlateauOutOfThinAirV1.Credits, harness.Context.ReadRewardTotals().Credits);
-            Assert.AreEqual(before.Experience + PlateauOutOfThinAirV1.Experience, harness.Context.ReadRewardTotals().Experience);
-            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauOutOfThinAirV1.BioVest), "the first choice");
+            Assert.AreEqual(before.Credits + PlateauOutOfThinAirV2.Credits, harness.Context.ReadRewardTotals().Credits);
+            Assert.AreEqual(before.Experience + PlateauOutOfThinAirV2.Experience, harness.Context.ReadRewardTotals().Experience);
+            Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, PlateauOutOfThinAirV2.BioVest), "the first choice");
         }
 
         [TestMethod]
@@ -774,7 +790,7 @@ namespace Rasa.Test.Missions.Plateau
             harness.Drain();
             harness.MoveTo(prisoner.Position);
             harness.Drain();
-            Assert.IsTrue(harness.Manager.CompleteOfferedObjective(harness.Client, prisoner.EntityId, OutOfThinAir, PlateauOutOfThinAirV1.GiveIt, 1));
+            Assert.IsTrue(harness.Manager.CompleteOfferedObjective(harness.Client, prisoner.EntityId, OutOfThinAir, PlateauOutOfThinAirV2.GiveIt, 1));
             harness.Drain();
             for (var tick = 0; tick < 6; tick++)
             {
@@ -787,7 +803,7 @@ namespace Rasa.Test.Missions.Plateau
             harness.Creatures.HandleCreatureKill(copy, prisoner, null);
             Tick(harness, copy, 250);
             var mission = harness.Client.Player.Missions[OutOfThinAir];
-            Assert.AreEqual(MissionObjectiveState.Failed, mission.Objectives[PlateauOutOfThinAirV1.Escort].State);
+            Assert.AreEqual(MissionObjectiveState.Failed, mission.Objectives[PlateauOutOfThinAirV2.Escort].State);
             Assert.AreEqual(MissionState.Failed, mission.State);
             Assert.IsFalse(mission.Completeable);
 
@@ -817,6 +833,95 @@ namespace Rasa.Test.Missions.Plateau
             Assert.IsFalse(patrol.Any(thrax => Here(copy).Contains(thrax)), "the patrol is gone");
             AwaitRelease(harness, copy);
             Assert.IsTrue(Offers(harness, Prisoner(harness, copy), OutOfThinAir), "she offers it again");
+        }
+
+        /// <summary>
+        /// A squad in the yard: she is busy with the one who took her mission, so the other cannot take it from her. Once
+        /// she walks out, the other is offered it by radio, once, and joins her walk at the owner's objectives; her walk out
+        /// completes it for both, and each turns it in by radio for their own reward.
+        /// </summary>
+        [TestMethod]
+        public void OutOfThinAirInASquadIsOfferedToTheSquadMateOnceSheWalksAndCompletesForBoth()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            EnterPlateau(harness);
+            var copy = IntoUstor(harness);
+            // The squad copy outlives a test, and an earlier test's player can still be listed on it: the credit a squad
+            // shares goes to the players the map lists (GroupCreditService.Tick).
+            foreach (var stale in copy.ClientList.Where(client => !ReferenceEquals(client, harness.Client)).ToArray())
+                copy.ClientList.Remove(stale);
+            var mate = harness.Context.CreateAdditionalClient(2);
+            IntoCopy(mate, copy, harness.Client.Player.Position + Vector3.UnitX);
+            using var squad = new Rasa.Test.Missions.Encounters.GroupMissionCreditTests.PartyScope(harness.Client, mate);
+
+            var prisoner = Prisoner(harness, copy);
+            Accept(harness, prisoner, OutOfThinAir);
+            Tick(harness, copy, 250);
+            Assert.IsFalse(Offers(harness, mate, prisoner, OutOfThinAir), "she is busy with the owner");
+            Assert.IsNull(RadioOffer(harness, mate, OutOfThinAir), "no offer while she waits for the stim pack");
+            Assert.IsFalse(harness.Manager.TryAcceptRadioMission(mate, OutOfThinAir), "nothing to take");
+
+            var patrol = Enumerable.Range(0, PlateauOutOfThinAirScene.PatrolSize)
+                .Select(index => SceneCreature(copy, PlateauOutOfThinAirScene.PatrolRole(index))).ToArray();
+            PickUp(harness, Kill(harness, copy, patrol[0]));
+            harness.Drain();
+            foreach (var thrax in patrol.Skip(1))
+                Kill(harness, copy, thrax);
+            harness.MoveTo(prisoner.Position);
+            harness.Drain();
+            Assert.IsTrue(harness.Manager.CompleteOfferedObjective(harness.Client, prisoner.EntityId, OutOfThinAir, PlateauOutOfThinAirV2.GiveIt, 1));
+            harness.Drain();
+            Tick(harness, copy, 250);
+
+            Assert.AreEqual(MissionOfferState.Pending, RadioOffer(harness, mate, OutOfThinAir)?.State, "offered by radio as she walks");
+            Assert.IsTrue(harness.Manager.TryAcceptRadioMission(mate, OutOfThinAir));
+            MissionTestContext.Drain(mate);
+            var joined = mate.Player.Missions[OutOfThinAir];
+            Assert.AreEqual(MissionObjectiveState.Completed, joined.Objectives[PlateauOutOfThinAirV2.StimPack].State, "at the owner's objectives");
+            Assert.AreEqual(MissionObjectiveState.Completed, joined.Objectives[PlateauOutOfThinAirV2.GiveIt].State);
+            Assert.AreEqual(MissionObjectiveState.Incomplete, joined.Objectives[PlateauOutOfThinAirV2.Escort].State);
+            Assert.IsTrue(harness.Manager.PublicActors.Handle(copy, PlateauMaligoPrisonerV1.PrisonerPool) != null, "still the owner's walk");
+
+            // The squad walks her out.
+            for (var tick = 0; tick < 400 && Objective(harness, OutOfThinAir, PlateauOutOfThinAirV2.Escort) != MissionObjectiveState.Completed; tick++)
+            {
+                if (prisoner.State != CharacterState.Dead && Here(copy).Contains(prisoner))
+                {
+                    harness.MoveTo(prisoner.Position + Vector3.UnitZ);
+                    mate.SetWorldPosition(prisoner.Position - Vector3.UnitZ, mate.Player.Rotation);
+                }
+                Tick(harness, copy, 1000);
+                MissionTestContext.Drain(mate);
+            }
+            Tick(harness, copy, 250);
+            MissionTestContext.Drain(mate);
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, OutOfThinAir, PlateauOutOfThinAirV2.Escort), "the owner's");
+            Assert.AreEqual(MissionObjectiveState.Completed, mate.Player.Missions[OutOfThinAir].Objectives[PlateauOutOfThinAirV2.Escort].State,
+                "the squad mate's");
+            Assert.IsTrue(mate.Player.Missions[OutOfThinAir].Completeable);
+
+            Assert.IsTrue(harness.Manager.TryCompleteRadioMission(mate, OutOfThinAir, 0, null));
+            Assert.AreEqual(MissionState.Completed, mate.Player.Missions[OutOfThinAir].State);
+            Assert.IsTrue(harness.Manager.TryCompleteRadioMission(harness.Client, OutOfThinAir, 0, null));
+            Assert.AreEqual(MissionState.Completed, harness.Client.Player.Missions[OutOfThinAir].State);
+            AwaitRelease(harness, copy);
+            copy.ClientList.Remove(mate);
+        }
+
+        /// <summary>A second player in the squad copy, as the door puts a player there.</summary>
+        private static void IntoCopy(Client client, MapChannel copy, Vector3 at)
+        {
+            CellManager.Instance.RemoveFromWorld(client);
+            client.Player.MapChannel.ClientList.Remove(client);
+            client.Player.MapChannel = copy;
+            client.Player.RuntimeMapChannel = copy;
+            client.Player.MapContextId = copy.MapInfo.MapContextId;
+            client.Player.Position = at;
+            client.Player.Attributes[Attributes.Health] = new ActorAttributes(Attributes.Health, 3000, 3000, 3000, 0, 0);
+            client.Player.Attributes[Attributes.Armor] = new ActorAttributes(Attributes.Armor, 0, 0, 0, 0, 0);
+            copy.ClientList.Add(client);
+            CellManager.Instance.AddToWorld(client);
+            MissionTestContext.Drain(client);
         }
 
         /// <summary>
@@ -1086,6 +1191,29 @@ namespace Rasa.Test.Missions.Plateau
             return prisoner;
         }
 
+        /// <summary>The player's pending or settled radio offer of the mission, if any.</summary>
+        private static CharacterMissionOfferEntry RadioOffer(WildernessRuntimeTestHarness harness, uint mission) =>
+            RadioOffer(harness, harness.Client, mission);
+
+        private static CharacterMissionOfferEntry RadioOffer(WildernessRuntimeTestHarness harness, Client client, uint mission)
+        {
+            using var unit = harness.CreateChar();
+            var offer = unit.MissionOffers.Read(client.Player.Id, mission);
+            return offer?.State == MissionOfferState.Pending ? offer : null;
+        }
+
+        /// <summary>Whether the NPC offers the mission to this player, who talks to them from where they stand.</summary>
+        private static bool Offers(WildernessRuntimeTestHarness harness, Client client, Creature npc, uint mission)
+        {
+            client.SetWorldPosition(npc.Position, client.Player.Rotation);
+            CellManager.Instance.UpdateVisibility(client);
+            MissionTestContext.Drain(client);
+            new NpcManager(harness, harness.Manager).RequestNpcConverse(client, new RequestNPCConversePacket { EntityId = npc.EntityId });
+            var talk = MissionTestContext.Drain(client).OfType<Rasa.Packets.MapChannel.Server.ConversePacket>().SingleOrDefault()?.ConvoDataDict;
+            return talk != null && talk.TryGetValue(ConversationType.MissionDispense, out var offered) &&
+                ((System.Collections.Generic.Dictionary<uint, MissionInfo>)offered).ContainsKey(mission);
+        }
+
         private static bool Offers(WildernessRuntimeTestHarness harness, Creature npc, uint mission) =>
             Conversation(harness, npc).TryGetValue(ConversationType.MissionDispense, out var offered) &&
             ((System.Collections.Generic.Dictionary<uint, MissionInfo>)offered).ContainsKey(mission);
@@ -1118,12 +1246,12 @@ namespace Rasa.Test.Missions.Plateau
             var offer = WildernessRanjaGorgeTests.Offer(harness, rapp, Interception);
             CollectionAssert.AreEqual(new[]
                 {
-                    (PlateauInterceptionV1.MedPack, 3U), (PlateauInterceptionV1.FragGrenade, 3U),
-                    (PlateauInterceptionV1.EmpBomb, 1U), (PlateauInterceptionV1.CryoGrenade, 3U)
+                    (PlateauInterceptionV2.MedPack, 3U), (PlateauInterceptionV2.FragGrenade, 3U),
+                    (PlateauInterceptionV2.EmpBomb, 1U), (PlateauInterceptionV2.CryoGrenade, 3U)
                 },
                 offer.SelectableReward.Select(item => (item.ItemTemplateId, item.Quantity)).ToArray());
             Accept(harness, rapp, Interception);
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV1.Intercept));
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV2.Intercept));
             return (copy, rapp);
         }
 
@@ -1131,8 +1259,8 @@ namespace Rasa.Test.Missions.Plateau
         private static (Creature[] First, System.DateTime Entered) IntoChemicalStorage(WildernessRuntimeTestHarness harness, MapChannel copy)
         {
             Tick(harness, copy, 250);
-            Assert.IsNull(SceneCreature(copy, PlateauInterceptionV1.FirstRole(0)), "no patrol before Chemical Storage");
-            var at = PlateauInterceptionV1.StorageAt;
+            Assert.IsNull(SceneCreature(copy, PlateauInterceptionV2.FirstRole(0)), "no patrol before Chemical Storage");
+            var at = PlateauInterceptionV2.StorageAt;
             var inside = new Vector3((float)at.X + 20, 177.4f, (float)at.Z);
             var outside = inside + new Vector3(80, 0, -80);
             harness.MoveTo(inside);
@@ -1140,12 +1268,12 @@ namespace Rasa.Test.Missions.Plateau
                 "Chemical Storage entered");
             var entered = harness.UtcNow;
             harness.Drain();
-            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV1.Intercept));
-            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV1.TakeOut));
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Interception, PlateauInterceptionV2.Intercept));
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Interception, PlateauInterceptionV2.TakeOut));
             Tick(harness, copy, 250);
 
-            var first = Enumerable.Range(0, PlateauInterceptionV1.FirstPatrolAt.Length)
-                .Select(index => SceneCreature(copy, PlateauInterceptionV1.FirstRole(index))).ToArray();
+            var first = Enumerable.Range(0, PlateauInterceptionV2.FirstPatrolAt.Length)
+                .Select(index => SceneCreature(copy, PlateauInterceptionV2.FirstRole(index))).ToArray();
             for (var index = 0; index < first.Length; index++)
             {
                 Assert.IsNotNull(first[index], $"patrol 1 bot {index + 1} on the pad");
@@ -1153,7 +1281,7 @@ namespace Rasa.Test.Missions.Plateau
                 Assert.AreEqual(TargetCategory.Hostile, first[index].TargetCategory);
                 AssertStandsOnNavMesh(copy, first[index].Position);
             }
-            Assert.IsTrue(PlateauInterceptionV1.SecondRoles.All(role => SceneCreature(copy, role) == null), "only the first patrol lands");
+            Assert.IsTrue(PlateauInterceptionV2.SecondRoles.All(role => SceneCreature(copy, role) == null), "only the first patrol lands");
             return (first, entered);
         }
 
@@ -1163,15 +1291,15 @@ namespace Rasa.Test.Missions.Plateau
         /// </summary>
         private static void SecondPatrolLands(WildernessRuntimeTestHarness harness, MapChannel copy, System.DateTime entered)
         {
-            Tick(harness, copy, (long)(entered.AddMilliseconds(PlateauInterceptionV1.SecondaryPatrolMs - 1000) - harness.UtcNow).TotalMilliseconds);
-            Assert.IsTrue(PlateauInterceptionV1.SecondRoles.All(role => SceneCreature(copy, role) == null), "not before the timer");
+            Tick(harness, copy, (long)(entered.AddMilliseconds(PlateauInterceptionV2.SecondaryPatrolMs - 1000) - harness.UtcNow).TotalMilliseconds);
+            Assert.IsTrue(PlateauInterceptionV2.SecondRoles.All(role => SceneCreature(copy, role) == null), "not before the timer");
             Tick(harness, copy, 2000);
             Tick(harness, copy, 250);
-            for (var index = 0; index < PlateauInterceptionV1.SecondPatrol.Length; index++)
+            for (var index = 0; index < PlateauInterceptionV2.SecondPatrol.Length; index++)
             {
-                var bot = SceneCreature(copy, PlateauInterceptionV1.SecondRole(index));
+                var bot = SceneCreature(copy, PlateauInterceptionV2.SecondRole(index));
                 Assert.IsNotNull(bot, $"patrol 2 bot {index + 1} lands");
-                Assert.AreEqual(PlateauInterceptionV1.SecondPatrol[index].Creature, bot.DbId);
+                Assert.AreEqual(PlateauInterceptionV2.SecondPatrol[index].Creature, bot.DbId);
                 Assert.AreEqual(PlateauUstorYardV1.PatrolLevel, bot.Level);
                 Assert.AreEqual(TargetCategory.Hostile, bot.TargetCategory);
                 Assert.AreEqual(bot.DbId == PlateauUstorYardV1.PatrolKael ? (int)PlateauUstorYardV1.PatrolKaelHitPoints : (int)PlateauUstorYardV1.PatrolThraxHitPoints,
