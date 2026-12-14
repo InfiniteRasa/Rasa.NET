@@ -40,11 +40,14 @@ namespace Rasa.Test.Missions
         {
             MagmaCaverns.Reset();
             MagmaCaverns.Now = () => _now;
+            // The hospitals are read once and kept: not another test's world's, and not this one's for the next.
+            Hospitals.Reset();
         }
 
         [TestCleanup]
         public void Restore()
         {
+            Hospitals.Reset();
             MagmaCaverns.Reset();
             MagmaCaverns.Now = () => Environment.TickCount64;
         }

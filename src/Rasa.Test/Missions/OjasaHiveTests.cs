@@ -86,7 +86,8 @@ namespace Rasa.Test.Missions
             // Each marker is the client's own name for it (Brann Corpse, Brann Camp, Ojasa Hive Atta
             // Queen, Ojasa Atta Hive), or none, and the client names it by its objective.
             var markers = world.Set<MissionIndicatorEntry>().Where(row => row.ContentRevision == H.Revision).ToList();
-            Assert.AreEqual(9, markers.Count);
+            // Nine of the hive's own, and Fried Atta's first objective on John inside the hive (Instance_inside_markers).
+            Assert.AreEqual(10, markers.Count);
             Assert.IsTrue(markers.All(row => new[] { 234U, 235U, 236U, 278U }.Contains(row.IndicatorId) ||
                 row.IndicatorId > Rasa.Structures.MissionIndicator.UnnamedFrom), string.Join(", ", markers.Select(row => row.IndicatorId)));
 

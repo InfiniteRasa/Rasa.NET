@@ -236,8 +236,13 @@ namespace Rasa.Test.World
                 $"SELECT COUNT(*) AS Value FROM sqlite_master WHERE type = 'table' AND name = '{CreatureTintEntry.TableName}'")
             .AsEnumerable().Single();
 
-        private static Dictionary<uint, (uint? Hue, uint? Hue2)> Rows(DbContext world) =>
-            world.Set<CreatureTintEntry>().AsNoTracking().ToList().ToDictionary(row => row.Id, row => (row.Hue, row.Hue2));
+        /// <summary>The Valverde creatures' rows. Later content writes tints of its own (Colonel Herring, Lamna Armory).</summary>
+        private static Dictionary<uint, (uint? Hue, uint? Hue2)> Rows(DbContext world)
+        {
+            var valverde = ValverdeCreatureTints.Rows.Select(row => row.CreatureId).ToHashSet();
+            return world.Set<CreatureTintEntry>().AsNoTracking().ToList().Where(row => valverde.Contains(row.Id))
+                .ToDictionary(row => row.Id, row => (row.Hue, row.Hue2));
+        }
 
         private static void Run(DbContext world, IEnumerable<string> statements)
         {
