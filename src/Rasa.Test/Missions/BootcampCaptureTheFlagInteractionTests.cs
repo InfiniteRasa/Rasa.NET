@@ -488,8 +488,9 @@ namespace Rasa.Test.Missions
             CellManager.Instance.UpdateVisibility(harness.Client);
             if (TargetCategories.PlayerMayAttack(target.TargetCategory))
             {
+                // Enough through the level gap too: the test's level 1 player does a tenth to Tizzik Gi, level 13 (LevelGap).
                 MissileManager.Instance.MissileLaunch(harness.BootcampMap,
-                    new ActionData(harness.Client.Player, ActionId.WeaponAttack, 133, target.EntityId, 0), 10000);
+                    new ActionData(harness.Client.Player, ActionId.WeaponAttack, 133, target.EntityId, 0), 100000);
                 MissileManager.Instance.DoWork(harness.BootcampMap, 1000);
             }
             else

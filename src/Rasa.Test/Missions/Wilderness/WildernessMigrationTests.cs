@@ -48,8 +48,11 @@ namespace Rasa.Test.Missions.Wilderness
         /// (Minos_caverns_missions), Crater Lake's ten (Crater_lake), the Energy Weapon Center's
         /// five (Energy_weapon_center), Timora Mines' six and Stolen History (Timora_mines),
         /// Magma Caverns' five (Magma_caverns), Warnet Caverns' eight (Warnet_caverns), the
-        /// Kardash Atta Colony's ten (Kardash_atta_colony) and the Phanin Research Facility's seven
-        /// (Phanin_research).
+        /// Kardash Atta Colony's ten (Kardash_atta_colony), the Phanin Research Facility's seven
+        /// (Phanin_research), the Brann Water Refinery's five (Brann_water_refinery), the Treeback
+        /// Camp's thirteen (Treeback_camp), Tahrendra Base's three (Tahrendra_base), Purgas Station's
+        /// five (Purgas_station_level_one, Purgas_station_lower_levels), Guardian Prominence's four (Guardian_prominence) and
+        /// the Bane Conscription Facility's six (Conscription_facility).
         /// </summary>
         private static readonly uint[] LaterMissions = BattlefieldMissions.Concat(OjasaHiveContent.Missions)
             .Concat(CavesOfDonnContent.Missions).Concat(DevilsDenContent.Missions).Concat(PravusResearchContent.Missions)
@@ -57,7 +60,10 @@ namespace Rasa.Test.Missions.Wilderness
             .Concat(CraterLakeContent.Missions).Concat(EnergyWeaponCenterContent.Missions).Concat(Rasa.Services.Preloader.Missions.Timora.TimoraMinesMissionsV1.Enabled)
             .Concat(MagmaCavernsContent.Missions)
             .Concat(WarnetCavernsMissions.Missions)
-            .Concat(KardashAttaColonyContent.Missions).Concat(PhaninResearchContent.Missions).ToArray();
+            .Concat(KardashAttaColonyContent.Missions).Concat(PhaninResearchContent.Missions)
+            .Concat(BrannWaterRefineryContent.Missions).Concat(TreebackCampContent.Missions).Concat(TahrendraBaseContent.Missions)
+            .Concat(Rasa.Services.Preloader.Missions.Purgas.PurgasStationMissionsV1.All).Concat(Rasa.Services.Preloader.Missions.Purgas.PurgasStationDepthsMissionsV1.All)
+            .Concat(GuardianProminenceContent.Missions).Concat(ConscriptionFacilityContent.Missions).ToArray();
 
         [TestMethod]
         [DataRow(typeof(SqliteWorldContext))]
@@ -615,7 +621,7 @@ namespace Rasa.Test.Missions.Wilderness
         /// <summary>
         /// The evidence of Bootcamp and the Wilderness missions. The battlefields' missions, the
         /// Ojasa hive's, the Caves of Donn's, the Devil's Den's, Pravus Research's, Torcastra's,
-        /// Minos Caverns', Crater Lake's, the Energy Weapon Center's, Timora Mines', Magma Caverns', Warnet Caverns', the Kardash Atta Colony's, the Phanin Research Facility's and the Plateau's have theirs from migrations dated after these, which come and go with a
+        /// Minos Caverns', Crater Lake's, the Energy Weapon Center's, Timora Mines', Magma Caverns', Warnet Caverns', the Kardash Atta Colony's, the Phanin Research Facility's, the Brann Water Refinery's, the Treeback Camp's, Tahrendra Base's, Purgas Station's, Guardian Prominence's, the Bane Conscription Facility's and the Plateau's have theirs from migrations dated after these, which come and go with a
         /// rollback to one of them.
         /// </summary>
         private static string[] EvidenceRows(WildernessRuntimeTestHarness harness) =>
@@ -631,6 +637,12 @@ namespace Rasa.Test.Missions.Wilderness
                     entry.ContentRevision != WarnetCavernsMissions.Revision &&
                     entry.ContentRevision != KardashAttaColonyContent.Revision &&
                     entry.ContentRevision != PhaninResearchContent.Revision &&
+                    entry.ContentRevision != BrannWaterRefineryContent.Revision &&
+                    entry.ContentRevision != TreebackCampContent.Revision &&
+                    entry.ContentRevision != TahrendraBaseContent.Revision &&
+                    entry.ContentRevision != Rasa.Services.Preloader.Missions.Purgas.PurgasStationMissionsV1.Revision &&
+                    entry.ContentRevision != GuardianProminenceContent.Revision &&
+                    entry.ContentRevision != ConscriptionFacilityContent.Revision &&
                     entry.ContentRevision != PlateauMissionDataV1.Revision &&
                     entry.ContentRevision != Rasa.Services.Preloader.Missions.Pools.PoolsMissionDataV1.Revision &&
                     entry.ContentRevision != Rasa.Services.Preloader.Missions.Marshes.MarshesMissionDataV1.Revision)
@@ -655,7 +667,10 @@ namespace Rasa.Test.Missions.Wilderness
             // Caverns' too (MinosCavernsMissionsTests), Crater Lake's (CraterLakeTests), the Energy
             // Weapon Center's (EnergyWeaponCenterTests), Timora Mines' (TimoraMinesTests), Magma Caverns'
             // (MagmaCavernsTests), Warnet Caverns' (WarnetCavernsTests), the Kardash Atta Colony's
-            // (KardashAttaColonyTests) and the Phanin Research Facility's (PhaninResearchTests).
+            // (KardashAttaColonyTests), the Phanin Research Facility's (PhaninResearchTests), the Brann Water
+            // Refinery's (BrannWaterRefineryTests), the Treeback Camp's (TreebackCampTests), Tahrendra Base's
+            // (TahrendraBaseTests), Purgas Station's (PurgasStationTests, PurgasStationDepthsTests),
+            // Guardian Prominence's (GuardianProminenceTests) and the Bane Conscription Facility's (ConscriptionFacilityTests).
             var rows = harness.World.MissionIndicatorEntries.AsNoTracking().AsEnumerable()
                 .Where(row => row.ContentRevision != OjasaHiveContent.Revision && row.ContentRevision != CavesOfDonnContent.Revision &&
                     row.ContentRevision != DevilsDenContent.Revision && row.ContentRevision != PravusResearchContent.Revision &&
@@ -666,7 +681,13 @@ namespace Rasa.Test.Missions.Wilderness
                     row.ContentRevision != MagmaCavernsContent.Revision &&
                     row.ContentRevision != WarnetCavernsMissions.Revision &&
                     row.ContentRevision != KardashAttaColonyContent.Revision &&
-                    row.ContentRevision != PhaninResearchContent.Revision).ToArray();
+                    row.ContentRevision != PhaninResearchContent.Revision &&
+                    row.ContentRevision != BrannWaterRefineryContent.Revision &&
+                    row.ContentRevision != TreebackCampContent.Revision &&
+                    row.ContentRevision != TahrendraBaseContent.Revision &&
+                    row.ContentRevision != Rasa.Services.Preloader.Missions.Purgas.PurgasStationMissionsV1.Revision &&
+                    row.ContentRevision != GuardianProminenceContent.Revision &&
+                    row.ContentRevision != ConscriptionFacilityContent.Revision).ToArray();
             var bootcamp = rows.Where(row => row.ContentRevision == "deployment_11").ToArray();
             var wilderness = rows.Where(row => row.ContentRevision == WildernessMissionDataV1.Revision).ToArray();
             var plateau = rows.Where(row => row.ContentRevision == PlateauMissionDataV1.Revision).ToArray();

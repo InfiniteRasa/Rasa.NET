@@ -2249,6 +2249,16 @@ namespace Rasa.Managers
             // false tells the client this is the initial selection, not a request.
             client.CallMethod(player.EntityId, new AbilityDrawerSlotPacket(player.CurrentAbilityDrawer, false));
 
+            // The missions again, now the actor is: the world map and the radar make their mission
+            // markers on each MissionStatusInfo (UI_UPDATE_CURRENT_MISSIONS: mapwindow
+            // HandleUpdateMissionIndicators, radarwindow HandleUpdateObjectiveIndicators), and make
+            // none while GetManifestation() is None - as it is for the snapshot above. The radar
+            // made them again when the tracking loaded (UI_UPDATE_MISSION_TRACKING); the world map
+            // only shows and hides the markers it has, so it had none, on logging in and on every
+            // map, until some mission changed: a Logos dispatch's shrine was marked on the radar
+            // and not on the map, and tracking it again changed nothing.
+            MissionApplication.Instance.PublishInitialState(client);
+
             _characterManager.OfferStartingExperienceMission(client);
 
             // What the missions make of the arrival is for a player who is in the world
@@ -3042,6 +3052,12 @@ namespace Rasa.Managers
         /// 100 to 250: Rage took 100 of a 230 bar, and no character could ever pay for a wave.
         /// </summary>
         public const int AdrenalineBarMax = 1000;
+
+        /// <summary>
+        /// Maximum power a point of Mind brings. The client: Mind "primarily increases maximum
+        /// power and damage done with Logos Abilities".
+        /// </summary>
+        public const int PowerPerMind = 3;
 
         /// <summary>
         /// Adds adrenaline to the player's bar, up to its maximum, and tells the client. whoId 0
@@ -5219,12 +5235,16 @@ namespace Rasa.Managers
                 attribute[Attributes.Armor].Current = attribute[Attributes.Armor].CurrentMax;
             else
                 attribute[Attributes.Armor].Current = Math.Min(attribute[Attributes.Armor].Current, attribute[Attributes.Armor].CurrentMax);
-            // added by krssrb
-            // power test
-            attribute[Attributes.Power].NormalMax = 100 + (player.Level - 1) * 2 * 4 + player.SpentMind * 3;
+            // Power: the level's, and PowerPerMind for each point of Mind over the level's own -
+            // spent, or an effect's (Bio Augmentation's +Mind). It took only the points spent, so
+            // a module's Mind was a green number in the window and nothing more: +12 Mind on a
+            // helmet raised no power. The modules' Mind is power on top of the base, as their
+            // Power is, which the client shows apart from it.
+            attribute[Attributes.Power].NormalMax = 100 + (player.Level - 1) * 2 * 4 + (baseMind - levelBasedMind) * PowerPerMind;
             // Bio Augmentation's +Power.
             var powerBonus = WithPercent(attribute[Attributes.Power].NormalMax, GameEffectManager.AttributePercentOf(player, Attributes.Power)) - attribute[Attributes.Power].NormalMax;
-            attribute[Attributes.Power].CurrentMax = Math.Max(1, attribute[Attributes.Power].NormalMax + powerBonus + modules.Power);
+            attribute[Attributes.Power].CurrentMax = Math.Max(1,
+                attribute[Attributes.Power].NormalMax + powerBonus + modules.Power + modules.Mind * PowerPerMind);
             if (fullreset)
                 attribute[Attributes.Power].Current = attribute[Attributes.Power].CurrentMax;
             else
