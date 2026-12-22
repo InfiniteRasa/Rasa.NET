@@ -24,7 +24,7 @@ namespace Rasa.Test.World
     [TestClass, DoNotParallelize]
     public class AshenDynamicDropshipsTests
     {
-        private const string Migration = "20271114000000_Ashen_dynamic_dropships";
+        private const string Migration = "20271114000001_Ashen_dynamic_dropships";
         private const string MapName = "adv_arieki_ligo_ashendesert";
 
         /// <summary>How far, across the ground, a Bane drop lands from each of its point's turrets at least (ESTIMATE, as the Marshes' and the Crucible's).</summary>
