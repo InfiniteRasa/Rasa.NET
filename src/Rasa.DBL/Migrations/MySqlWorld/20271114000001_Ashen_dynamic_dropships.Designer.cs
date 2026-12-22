@@ -11,7 +11,7 @@ using Rasa.Context.World;
 namespace Rasa.Migrations.MySqlWorld
 {
     [DbContext(typeof(MySqlWorldContext))]
-    [Migration("20271114000000_Ashen_dynamic_dropships")]
+    [Migration("20271114000001_Ashen_dynamic_dropships")]
     partial class Ashen_dynamic_dropships
     {
         /// <inheritdoc />
