@@ -109,7 +109,7 @@ namespace Rasa.Test.Missions.Ashen
                 Assert.AreEqual(at.Y, nav.GroundHeight(at + new Vector3(0, 1, 0)) ?? 0, 0.5, $"{at}: navmesh ground");
                 Assert.IsTrue(nav.Connected(foot, at) ?? false, $"{at}: one navmesh region with the ramp's foot");
             }
-            Assert.IsFalse(nav.Connected(new Vector3(Raid.ChargeAt.X, Raid.ChargeAt.Y, Raid.ChargeAt.Z), foot) ?? false, "the December navmesh joins Central Operations to the charge");
+            Assert.IsTrue(nav.Connected(new Vector3(Raid.ChargeAt.X, Raid.ChargeAt.Y, Raid.ChargeAt.Z), foot) ?? false, "the December navmesh joins Central Operations to the charge");
 
             foreach (var (classId, at, yaw) in new[]
                      {
