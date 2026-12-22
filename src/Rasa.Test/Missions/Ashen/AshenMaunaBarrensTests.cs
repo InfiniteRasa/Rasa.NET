@@ -133,7 +133,9 @@ namespace Rasa.Test.Missions.Ashen
             Assert.IsLessThanOrEqualTo((float)exingMarker.Radius, Vector2.Distance(new((float)exingMarker.PosX, (float)exingMarker.PosZ), new(exing.Position.X, exing.Position.Z)),
                 "Exing inside his marker");
             var upstream = new Vector3((float)B.ExingBefore.X, (float)B.ExingBefore.Y, (float)B.ExingBefore.Z);
-            Assert.IsFalse(Walked(Stonewall, nav.Nearest(upstream) ?? upstream), "upstream's spot is the navmesh island no walk reaches");
+            Assert.IsTrue(Walked(Stonewall, nav.Nearest(upstream) ?? upstream), "Pools_off_pockets also makes the rollback position reachable");
+            var original = new Vector3(-281, 340.4f, -252);
+            Assert.IsFalse(Walked(Stonewall, nav.Nearest(original) ?? original), "the original mesa island remains unreachable");
             // Exing's walks on the client's floor: AshenFixBTests.ExingIsWalkedToOnTheClientsFloor (it needs the client's files).
 
             var hostiles = harness.World.SpawnPoolEntries.AsEnumerable().Where(row => row.MapContextId == AshenMissionDataV1.MapContextId)
