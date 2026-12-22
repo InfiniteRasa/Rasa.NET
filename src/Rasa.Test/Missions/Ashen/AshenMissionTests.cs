@@ -2028,7 +2028,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void FixDRollsBackWithItsMigration()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: FixD);
             var world = harness.World;
             (uint, uint)[] Items() => world.MissionRewardItemEntries.AsNoTracking()
                 .Where(entry => entry.MissionId == 1264 && entry.ContentRevision == AshenMissionDataV1.Revision)

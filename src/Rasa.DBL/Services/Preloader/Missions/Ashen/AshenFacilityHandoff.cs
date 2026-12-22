@@ -63,6 +63,11 @@ namespace Rasa.Services.Preloader.Missions.Ashen
                 db.Sql(up ? $"DELETE FROM spawnpool WHERE id = {p.Id} AND creature_1_Id = {p.Slots[0].Creature};"
                     : C.SpawnPool(p.Id, p.Map, p.X, p.Y, p.Z, p.Rotation, p.RespawnTenths, p.Radius, p.Slots));
 
+            foreach (var (creature, package, comment) in C.Packages.Where(p => p.Creature == C.Yamamoto || p.Creature == C.Jawan))
+                db.Sql(up ? $"DELETE FROM npc_package WHERE id = {creature} AND package_id = {package};"
+                    : $"INSERT INTO npc_package (id, package_id, comment) SELECT {creature}, {package}, {AliaDasNpcs.S(comment)} " +
+                      $"FROM creature c WHERE c.id = {creature} AND NOT EXISTS (SELECT 1 FROM npc_package x WHERE x.id = {creature});");
+
             Officer(C.Lockdown, "giver_id", C.Yamamoto, Lead.Yamamoto);
             Officer(C.WhatMakesThemTick, "receiver_id", C.Yamamoto, Lead.Yamamoto);
             Officer(C.SaveTheQueen, "receiver_id", C.Jawan, Queen.Jawan);

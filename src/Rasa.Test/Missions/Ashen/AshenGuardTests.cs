@@ -385,7 +385,7 @@ namespace Rasa.Test.Missions.Ashen
                     if (!Inside(talk.MissionId, talk.ObjectiveId, new((float)pool.PosX, (float)pool.PosY, (float)pool.PosZ)))
                         outside.Add($"{talk.MissionId}.{talk.ObjectiveId} NPC pool {pool.Id}");
                 }
-            Assert.AreEqual(4 + 4 + 3 + 4 + 1 + 5 + 1 + 1, checkedTargets, "Mason Linier, Emmons, Yamamoto and Daris Linier; set 6's Latan (1254's four talks), Yamamoto (1258, 1259), Mason Linier (1261); set 11's Hale (1298's four talks); set 13's Endala (1282.2); set 14's five captains (1358), Botha (1736.2; the obelisk is a scene object) and set 20's Yamamoto (1501.6; Humphries, Lukaz and the queen are scene actors, Jawan is on Thunderhead)");
+            Assert.AreEqual(4 + 4 + 3 + 4 + 1 + 5 + 1, checkedTargets, "Mason Linier, Emmons, Yamamoto and Daris Linier; set 6's Latan (1254's four talks), Yamamoto (1258, 1259), Mason Linier (1261); set 11's Hale (1298's four talks); set 13's Endala (1282.2); set 14's five captains (1358), Botha (1736.2; the obelisk is a scene object)");
             Assert.IsEmpty(outside, string.Join(", ", outside));
         }
 
@@ -661,7 +661,8 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void EachAshenMigrationRunsUpTwiceAndDownTwice()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            // Compare just the Ashen batch. Later upstream migrations also reposition instance markers.
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var world = harness.World;
             var assembly = world.GetService<IMigrationsAssembly>();
             var migrator = world.GetService<IMigrator>();

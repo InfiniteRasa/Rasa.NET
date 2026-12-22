@@ -88,7 +88,12 @@ namespace Rasa.Test.Missions
 
             var packages = world.Set<NpcPackageEntry>().AsNoTracking().ToDictionary(row => row.Id, row => row.PackageId);
             foreach (var (creature, package, _) in C.Packages)
-                Assert.AreEqual(package, packages[creature], $"creature {creature}");
+            {
+                var id = creature switch { C.Yamamoto => Lead.Yamamoto, C.Jawan => Queen.Jawan, _ => creature };
+                Assert.AreEqual(package, packages[id], $"creature {id}");
+                if (id != creature)
+                    Assert.IsFalse(packages.ContainsKey(creature), $"duplicate package on {creature}");
+            }
 
             var creatures = world.Set<CreatureEntry>().AsNoTracking().ToDictionary(c => c.Id);
             Assert.HasCount(C.Creatures.Length, creatures.Keys.Where(id => id is >= 788000 and <= 788999).ToList());
