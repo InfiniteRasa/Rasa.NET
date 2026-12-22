@@ -346,7 +346,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void BlastsDropPoolsComeBackOnTheirOwnTimeInASquadsCopy()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var copy = AshenConscriptionEntryTests.IntoFacility(harness);
             Assert.IsNotNull(copy.SquadState, "a squad's copy");
             foreach (var id in new[] { AshenBlastTheBiolabV1.BioPool, AshenBlastTheBiolabV1.PartsPool })

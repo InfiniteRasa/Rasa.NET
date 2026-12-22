@@ -18,6 +18,8 @@ using Rasa.Test.Missions.Wilderness;
 
 namespace Rasa.Test.Missions
 {
+    using Lead = Rasa.Services.Preloader.Missions.Ashen.AshenLeadInNpcsV1;
+    using Queen = Rasa.Services.Preloader.Missions.Ashen.AshenConscriptionQueenNpcsV1;
     using C = Rasa.Services.Preloader.ConscriptionFacilityContent;
     using static Wilderness.WildernessTwinPillarsTests;
 
@@ -73,10 +75,10 @@ namespace Rasa.Test.Missions
             var definitions = world.MissionContentDefinitionEntries.AsNoTracking().Where(row => row.ContentRevision == C.Revision).ToList();
             Assert.AreEqual(C.Missions.Length, definitions.Count(row => row.Enabled));
             Assert.IsTrue(definitions.Single(row => row.MissionId == C.Raid).RadioCompleteable, "radioed in");
-            Assert.AreEqual(C.Yamamoto, definitions.Single(row => row.MissionId == C.Lockdown).GiverId);
+            Assert.AreEqual(Lead.Yamamoto, definitions.Single(row => row.MissionId == C.Lockdown).GiverId);
             Assert.AreEqual(C.Peacock, definitions.Single(row => row.MissionId == C.Lockdown).ReceiverId);
-            Assert.AreEqual(C.Yamamoto, definitions.Single(row => row.MissionId == C.WhatMakesThemTick).ReceiverId);
-            Assert.AreEqual(C.Jawan, definitions.Single(row => row.MissionId == C.SaveTheQueen).ReceiverId);
+            Assert.AreEqual(Lead.Yamamoto, definitions.Single(row => row.MissionId == C.WhatMakesThemTick).ReceiverId);
+            Assert.AreEqual(Queen.Jawan, definitions.Single(row => row.MissionId == C.SaveTheQueen).ReceiverId);
 
             // Into the Lion's Den: five minutes to the arena, or the first objective fails.
             var timer = world.Set<MissionTriggerEntry>().AsNoTracking()
@@ -99,9 +101,10 @@ namespace Rasa.Test.Missions
 
             // The people's pools, two of them outside: Yamamoto in the Ashen Desert, Jawan in Thunderhead.
             var pools = world.Set<SpawnPoolEntry>().AsNoTracking().Where(pool => pool.Id >= 788000 && pool.Id <= 788999).ToList();
-            Assert.HasCount(C.Pools.Length, pools);
-            Assert.AreEqual(C.AshenDesert, pools.Single(pool => pool.Id == C.YamamotoPool).MapContextId);
-            Assert.AreEqual(C.Thunderhead, pools.Single(pool => pool.Id == C.JawanPool).MapContextId);
+            Assert.HasCount(C.Pools.Length - 2, pools);
+            Assert.IsFalse(pools.Any(p => p.Id == C.YamamotoPool || p.Id == C.JawanPool));
+            Assert.AreEqual(C.AshenDesert, world.Set<SpawnPoolEntry>().Single(p => p.Id == Lead.Yamamoto).MapContextId);
+            Assert.AreEqual(C.Thunderhead, world.Set<SpawnPoolEntry>().Single(p => p.Id == Queen.Jawan).MapContextId);
             Assert.AreEqual(C.Facility, pools.Single(pool => pool.Id == C.PeacockPool).MapContextId);
 
             // The seed's pools with the facility's Bane in them instead of the Ashen Desert's.
@@ -166,6 +169,30 @@ namespace Rasa.Test.Missions
         }
 
         [TestMethod]
+        public void UpgradingAnAshenWorldLeavesOneFacilityAndRollbackRestoresTheOriginal()
+        {
+            using var database = new Rasa.Test.Database.OrdinaryLootTestDatabase();
+            var migrator = database.Context.GetService<IMigrator>();
+            var ids = string.Join(", ", C.Missions);
+            var active = $"SELECT COUNT(*) AS Value FROM mission_content_definition WHERE enabled = 1 AND mission_id IN ({ids})";
+            const string pools = "SELECT COUNT(*) AS Value FROM spawnpool WHERE id IN (788202,788203,790003,790671)";
+
+            for (var pass = 0; pass < 2; pass++)
+            {
+                migrator.Migrate(Previous);
+                Assert.AreEqual(6, Count(database, active));
+                Assert.AreEqual(6, Count(database, active + $" AND content_revision = '{Rasa.Services.Preloader.Missions.Ashen.AshenMissionDataV1.Revision}'"));
+                Assert.AreEqual(2, Count(database, pools));
+
+                migrator.Migrate();
+                Assert.AreEqual(6, Count(database, active));
+                Assert.AreEqual(6, Count(database, active + $" AND content_revision = '{C.Revision}'"));
+                Assert.AreEqual(2, Count(database, pools));
+                Assert.AreEqual(0, Count(database, "SELECT COUNT(*) AS Value FROM creature WHERE id IN (790662,790664,790666)"));
+            }
+        }
+
+        [TestMethod]
         public void TheMigrationGoesInOnceAndDownPutsEverythingBack()
         {
             using var database = new Rasa.Test.Database.OrdinaryLootTestDatabase();
@@ -204,7 +231,7 @@ namespace Rasa.Test.Missions
         public void PeacocksDetonatorTakesTheFieldDownAndTheTerminalStandsTheAlarmDown()
         {
             using var harness = Create();
-            var yamamoto = Put(harness, C.Yamamoto, C.PeacockAt + new Vector3(6, 0, 0));
+            var yamamoto = Put(harness, Lead.Yamamoto, C.PeacockAt + new Vector3(6, 0, 0));
             Accept(harness, yamamoto, C.Lockdown);
             var peacock = Put(harness, C.Peacock, C.PeacockAt);
             Talk(harness, peacock, C.Lockdown, C.Rendezvous);
@@ -430,7 +457,7 @@ namespace Rasa.Test.Missions
             Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, C.WhatMakesThemTick, C.KillAttaQueen));
             Assert.IsTrue(harness.Client.Player.Missions[C.WhatMakesThemTick].Completeable);
 
-            var yamamoto = Put(harness, C.Yamamoto, C.Laboratory + new Vector3(6, 0, 6));
+            var yamamoto = Put(harness, Lead.Yamamoto, C.Laboratory + new Vector3(6, 0, 6));
             Reward(harness, yamamoto, C.WhatMakesThemTick, null, null, C.TickExperience, (int)C.TickCredits);
         }
 
@@ -496,9 +523,9 @@ namespace Rasa.Test.Missions
             Converse(harness, eggVoice, C.SaveTheQueen, C.SecureEgg);
             Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, C.SaveTheQueen, C.SecureEgg));
 
-            var yamamoto = Put(harness, C.Yamamoto, C.Hall + new Vector3(4, 0, 0));
+            var yamamoto = Put(harness, Lead.Yamamoto, C.Hall + new Vector3(4, 0, 0));
             Talk(harness, yamamoto, C.SaveTheQueen, C.ToYamamoto);
-            var jawan = Put(harness, C.Jawan, C.Hall + new Vector3(-4, 0, 0));
+            var jawan = Put(harness, Queen.Jawan, C.Hall + new Vector3(-4, 0, 0));
             Talk(harness, jawan, C.SaveTheQueen, C.ToJawan);
             Assert.IsTrue(harness.Client.Player.Missions[C.SaveTheQueen].Completeable);
             Reward(harness, jawan, C.SaveTheQueen, 0, C.QueenVestV08, C.QueenExperience, (int)C.QueenCredits);

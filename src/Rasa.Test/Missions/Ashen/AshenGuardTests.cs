@@ -447,7 +447,7 @@ namespace Rasa.Test.Missions.Ashen
             var markers = harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == AshenMissionDataV1.Revision ||
                 entry.MissionId == AshenEchoesInTheSandV1.MissionId && entry.ContentRevision == Rasa.Services.Preloader.Missions.Crucible.CrucibleMissionDataV1.Revision).ToList();
             Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators + AshenMissionTests.CavernsIndicators + AshenMissionTests.OutpostIndicators +
-                AshenMissionTests.HiveIndicators + AshenMissionTests.EntryIndicators + AshenMissionTests.QueenIndicators, markers, "the Ashen markers");
+                AshenMissionTests.HiveIndicators, markers, "the Ashen markers");
             var near = new List<string>();
             foreach (var marker in markers)
             {
@@ -483,8 +483,7 @@ namespace Rasa.Test.Missions.Ashen
                 .Where(marker => MissionMarkerProjection.ResolveMap(catalog, marker.MissionId, marker.ObjectiveId, new MissionIndicator { IndicatorId = marker.IndicatorId }) == Map)
                 .Select(marker => (Label: $"{marker.MissionId}.{marker.ObjectiveId}/{marker.IndicatorId}", At: new Vector3((float)marker.PosX, (float)marker.PosY, (float)marker.PosZ)))
                 .ToList();
-            Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators + AshenMissionTests.EntryDesertIndicators +
-                AshenMissionTests.QueenDesertIndicators, markers, "the Ashen markers on Ashen Desert");
+            Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators, markers, "the Ashen markers on Ashen Desert");
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
             var (floors, _) = F.Surfaces(geometry, markers.Select(marker => (marker.At + new Vector3(0, MarkerHeight - F.MaxUnder, 0), F.Walkable)).ToList());
@@ -620,8 +619,7 @@ namespace Rasa.Test.Missions.Ashen
                 entry.MissionId == AshenEchoesInTheSandV1.MissionId && entry.ContentRevision == Rasa.Services.Preloader.Missions.Crucible.CrucibleMissionDataV1.Revision).ToList()
                 .Where(marker => MissionMarkerProjection.ResolveMap(catalog, marker.MissionId, marker.ObjectiveId, new MissionIndicator { IndicatorId = marker.IndicatorId }) == Map)
                 .ToList();
-            Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators + AshenMissionTests.EntryDesertIndicators +
-                AshenMissionTests.QueenDesertIndicators, markers, "the Ashen markers on Ashen Desert");
+            Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators, markers, "the Ashen markers on Ashen Desert");
             var failures = new List<string>();
             foreach (var marker in markers)
             {

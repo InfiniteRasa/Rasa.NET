@@ -61,7 +61,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheTerminalStandsOnTheTunnelsEndDeck()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             Assert.AreEqual(Now, Mine(harness.World));
             Assert.AreEqual(S.RaidNow(), Scene(harness.World), "1497's scene: fix M's, the terminal moved");
             Assert.AreNotEqual(S.RaidBefore(), S.RaidNow());
@@ -79,7 +79,7 @@ namespace Rasa.Test.Missions.Ashen
         public void TheNewPlaceIsOnTheClientsFloorAndTheOldOneWasNot()
         {
             var dataDir = F.ClientData();
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, Raid.Facility)), meshes, 1);
             bool OnTerrain((Vector3 A, Vector3 B, Vector3 C) t) =>

@@ -1,6 +1,11 @@
 # Ligo Ashen Desert missions: sources (cross-reference)
 
-The 68 missions of the Ligo Ashen Desert quest PR, taken from the full mission cross-reference of the 1.16.5.0
+**Facility update.** Ashen adds 62 missions. The upstream Bane Conscription Facility now supplies
+1497, 1498, 1499, 1500, 1501 and 1551. Sets 19 and 20 below document the earlier version for
+migration history. Use the upstream facility objectives when testing current worlds. Captain
+Yamamoto and Commander Jawan share their outdoor posts with the Ligo mission chains.
+
+The original 68 missions of the Ligo Ashen Desert quest PR, taken from the full mission cross-reference of the 1.16.5.0
 client. For each mission: the client text and objectives, the sources found (TaRapedia, TR MMO DB, Ellatha,
 Ten Ton Hammer, archived fan and official pages, patch notes) and a rebuild summary with the source of each
 value. Values without a source are marked ESTIMATE. "This PR" rows (where present) show the data this PR adds.
