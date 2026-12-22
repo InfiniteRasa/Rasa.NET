@@ -2402,7 +2402,7 @@ namespace Rasa.Test.Missions.Crucible
         [TestMethod]
         public void ChaukasFactoryRollsBackWithItsMigration()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: FixL);
             var world = harness.World;
             bool Has(uint mission) => world.MissionContentDefinitionEntries.AsNoTracking()
                 .Any(entry => entry.MissionId == mission && entry.ContentRevision == CrucibleMissionDataV1.Revision);
