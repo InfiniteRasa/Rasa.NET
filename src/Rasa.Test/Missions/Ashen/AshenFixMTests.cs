@@ -160,7 +160,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void ThePlacesAndWalksKeepOutOfThePoolsReach()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             Assert.AreEqual(AshenSpawnReach.AggroRange, new Creature().AggroRange, "Creature.AggroRange");
             var failures = new List<string>();
             var report = new List<string>();
@@ -371,7 +371,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheRowsAreFixMs()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var world = harness.World;
             const string revision = AshenMissionDataV1.Revision;
             static Vector3 At(double x, double y, double z) => new((float)x, (float)y, (float)z);

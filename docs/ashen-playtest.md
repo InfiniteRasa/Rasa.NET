@@ -1,5 +1,10 @@
 # Ligo Ashen Desert missions: playtest list, assumptions and deviations
 
+**Facility update.** Ashen adds 62 missions. The upstream Bane Conscription Facility now supplies
+1497, 1498, 1499, 1500, 1501 and 1551. Sets 19 and 20 below document the earlier version for
+migration history. Use the upstream facility objectives when testing current worlds. Captain
+Yamamoto and Commander Jawan share their outdoor posts with the Ligo mission chains.
+
 Missions that are implemented (data, migrations and tests pass) but not yet played through in the
 game client. A checked box (`- [x]`) means the playtest is done and the mission works.
 

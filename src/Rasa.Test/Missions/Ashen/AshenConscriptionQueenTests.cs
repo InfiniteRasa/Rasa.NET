@@ -130,7 +130,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheSetsRowsAreTheClients()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var world = harness.World;
             const string revision = AshenMissionDataV1.Revision;
             var expected = new (uint Mission, uint? Receiver, uint Level, uint Name, uint Requires, bool Radio, (uint, uint?)[] Talks)[]
@@ -182,7 +182,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheSetsCreaturesAndPadsStandApart()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var world = harness.World;
             var rows = world.CreatureEntries.AsNoTracking().Where(row => row.Id >= 790662 && row.Id <= 790699).ToList();
             CollectionAssert.AreEquivalent(N.Creatures, rows.Select(row => row.Id).ToArray(), "the seven");
@@ -262,7 +262,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheNamedPoolsComeBackOnTheirOwnTimeInASquadsCopy()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var copy = IntoFacility(harness);
             Assert.IsNotNull(copy.SquadState, "the squad's copy");
             Assert.IsGreaterThan(900_000L, copy.SquadState.RespawnMs, "the copy's own respawn is longer than every pool's");
@@ -296,7 +296,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheSetsCreaturesStandInTheirMaps()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var copy = IntoFacility(harness);
             foreach (var (pool, kind) in new[] { (N.EnragedAttaPool, N.EnragedAtta), (N.QueenPool, N.Queen), (N.XahnPool, N.Xahn) })
             {
@@ -321,7 +321,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheBaneTeleportersTakeThePlayerThereAndBack()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var copy = IntoFacility(harness);
             LoadPads(harness, copy);
             foreach (var (hall, far, off) in new[] { (N.HallWingPad, N.WingPad, new Vector3(288, 96.02f, -140)), (N.HallFortressPad, N.FortressPad, new Vector3(15, 71.62f, 25)) })
@@ -354,7 +354,7 @@ namespace Rasa.Test.Missions.Ashen
         public void ThePlacesStandOnTheClientsFloor()
         {
             var dataDir = F.ClientData();
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var copy = IntoFacility(harness);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var failures = new List<string>();
@@ -383,7 +383,7 @@ namespace Rasa.Test.Missions.Ashen
         public void ThePlacesAreWalkedToOnTheClientsFloor()
         {
             var dataDir = F.ClientData();
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", Facility.MapName(harness, Map)), meshes, 1);
             foreach (var (classId, at, yaw) in Objects())
@@ -440,7 +440,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void ThePlacesAndWalksKeepOutOfThePoolsReach()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var copy = IntoFacility(harness);
             Assert.AreEqual(AshenSpawnReach.AggroRange, new Creature().AggroRange, "Creature.AggroRange");
             var hostile = HostilePools(harness).Select(entry => entry.Id).ToHashSet();
@@ -504,7 +504,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void ThePadsAreWalkedOverTheirShallowRim()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var rows = harness.World.TeleporterEntries.AsNoTracking().Where(row => Pads.Contains(row.Id)).ToList();
             Assert.HasCount(4, rows);
             foreach (var row in rows)
@@ -543,7 +543,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void WhatMakesThemTickKillsTheAttaAndSamplesTheQueen()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             AshenRuntime.SeedCompleted(harness, AshenTheBigSecretV1.MissionId, Lockdown.MissionId, Raid.MissionId);
             var copy = IntoFacility(harness);
             harness.Manager.OfferArrivalMissions(harness.Client);
@@ -600,7 +600,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void WhatMakesThemTicksQueenGivesEachMateHisOwnSample()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             AshenRuntime.SeedCompleted(harness, Before1551);
             var copy = IntoFacility(harness);
             TakeByRadio(harness, harness.Client, Tick551.MissionId);
@@ -632,7 +632,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheSampleAndTheQueenTalkApartWithBothMissionsOpen()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             AshenRuntime.SeedCompleted(harness, Before1551.Append(Den.MissionId).ToArray());
             var copy = IntoFacility(harness);
             TakeByRadio(harness, harness.Client, Tick551.MissionId, Queen.MissionId);
@@ -671,7 +671,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void IntoTheLionsDenSavesHumphriesInThePit()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             AshenRuntime.SeedCompleted(harness, Before1551);
             var copy = IntoFacility(harness);
             TakeByRadio(harness, harness.Client, Den.MissionId);
@@ -762,7 +762,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void IntoTheLionsDenFreesTheBrannPrisoners()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             AshenRuntime.SeedCompleted(harness, Before1551);
             var copy = IntoFacility(harness);
             TakeByRadio(harness, harness.Client, Den.MissionId);
@@ -814,7 +814,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void IntoTheLionsDenFailsAtItsDeadlineAndIsOfferedAgain()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             AshenRuntime.SeedCompleted(harness, Before1551);
             var copy = IntoFacility(harness);
             TakeByRadio(harness, harness.Client, Den.MissionId);
@@ -856,7 +856,7 @@ namespace Rasa.Test.Missions.Ashen
             var cut = leg.Where((_, index) => index % 2 == 0 || index == leg.Length - 1).ToArray();
             foreach (var (label, corners) in new[] { ("the walk", leg), ("the corners cut", cut) })
             {
-                using var harness = WildernessRuntimeTestHarness.Create();
+                using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
                 AshenRuntime.SeedCompleted(harness, Before1551);
                 var copy = IntoFacility(harness);
                 TakeByRadio(harness, harness.Client, Den.MissionId);
@@ -884,7 +884,7 @@ namespace Rasa.Test.Missions.Ashen
         {
             foreach (var pit in new[] { true, false })
             {
-                using var harness = WildernessRuntimeTestHarness.Create();
+                using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
                 AshenRuntime.SeedCompleted(harness, Before1551);
                 var copy = IntoFacility(harness);
                 TakeByRadio(harness, harness.Client, Den.MissionId);
@@ -947,7 +947,7 @@ namespace Rasa.Test.Missions.Ashen
         {
             foreach (var pit in new[] { true, false })
             {
-                using var harness = WildernessRuntimeTestHarness.Create();
+                using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
                 AshenRuntime.SeedCompleted(harness, Before1551);
                 var copy = IntoFacility(harness);
                 TakeByRadio(harness, harness.Client, Den.MissionId);
@@ -1014,7 +1014,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void IntoTheLionsDenWaitsForAMateBehind()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             AshenRuntime.SeedCompleted(harness, Before1551);
             var copy = IntoFacility(harness);
             TakeByRadio(harness, harness.Client, Den.MissionId);
@@ -1053,7 +1053,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void SaveTheQueenEndsHerSufferingAndTakesTheEggToJawan()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             AshenRuntime.SeedCompleted(harness, Before1551);
             var copy = IntoFacility(harness);
             harness.Manager.OfferArrivalMissions(harness.Client);
@@ -1170,7 +1170,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void SaveTheQueenAbandonedStartsAgain()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             AshenRuntime.SeedCompleted(harness, Before1551.Append(Den.MissionId).ToArray());
             var copy = IntoFacility(harness);
             TakeByRadio(harness, harness.Client, Queen.MissionId);

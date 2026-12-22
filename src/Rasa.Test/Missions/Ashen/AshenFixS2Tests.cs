@@ -65,7 +65,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheHallsPlacesStandInCentralOperations()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             Assert.AreEqual(Now, Mine(harness.World));
             Assert.AreEqual(S2.BlastNow(), Scene(harness.World), "1498's scene: fix M's, the teleporter and Slocombe moved");
             Assert.AreNotEqual(S2.BlastBefore(), S2.BlastNow());
@@ -86,7 +86,7 @@ namespace Rasa.Test.Missions.Ashen
         public void TheNewPlacesAreOnTheClientsFloorAndTheOldOnesWereNot()
         {
             var dataDir = F.ClientData();
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, Raid.Facility)), meshes, 1);
             bool OnTerrain((Vector3 A, Vector3 B, Vector3 C) t) =>

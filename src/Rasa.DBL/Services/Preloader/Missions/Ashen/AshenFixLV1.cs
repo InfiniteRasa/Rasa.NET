@@ -168,7 +168,7 @@ namespace Rasa.Services.Preloader.Missions.Ashen
             $"DELETE FROM teleporter WHERE id = {id} AND class_id = {classId} AND type = {LocalTeleporter} AND map_context_id = {MapContextId} " +
             $"AND ABS(pos_x - {F(at.X)}) < 0.01 AND ABS(pos_y - {F(at.Y)}) < 0.01 AND ABS(pos_z - {F(at.Z)}) < 0.01;";
 
-        private static string PartsPoolSql(double to, double from) =>
+        internal static string PartsPoolSql(double to, double from) =>
             $"UPDATE spawnpool SET pos_y = {F(to)} WHERE id = {AshenBlastTheBiolabV1.PartsPool} AND map_context_id = {AshenConscriptionEntryNpcsV1.Facility} " +
             $"AND ABS(pos_x - {F(AshenBlastTheBiolabV1.PartsPoolAt.X)}) < 0.001 AND ABS(pos_y - {F(from)}) < 0.001 AND ABS(pos_z - {F(AshenBlastTheBiolabV1.PartsPoolAt.Z)}) < 0.001;";
 
