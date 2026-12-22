@@ -23,8 +23,8 @@ namespace Rasa.Test.Missions.Ashen
 
     /// <summary>
     /// Ashen fix job I (AshenFixIV1, migration 20271110001520): to-fix row 34 (no set 15 place in Indra Caverns was reached in
-    /// the real client). The survey's stops are the server navmesh's island ends (upstream N29), not walls our client collision
-    /// misses; Bendal's body moves into the pillbox and 1360's facility door to the Security Check Point entrance's door place
+    /// the real client). The December navmesh connects the islands where the original survey stopped.
+    /// Bendal's body moves into the pillbox and 1360's facility door to the Security Check Point entrance's door place
     /// as the entrance's own door (class 23160).
     ///
     /// Why these tests: a survey stop our collision could not explain would mean a wall we miss, and every client-floor check
@@ -69,15 +69,12 @@ namespace Rasa.Test.Missions.Ashen
         public void Restore() => Rasa.Test.Missions.Plateau.PlateauGiantKillerSquadTests.RestoreClock();
 
         /// <summary>
-        /// The cause of row 34: every stop of the survey is where the server navmesh's walk to the place ends (a partial path,
-        /// its end within 2 m across and 2 m up of the stop: the navmesh of 2055 is islands, N29), and the collision we read
-        /// stops the straight way on from the stop to the place too (the wall or the climb the camera showed); and the client
-        /// floor's walk from the Watch Post (set 15's legs from the arrival end there) into the pillbox on the navmesh's way, which
-        /// the real client walked, passes. So no
-        /// wall of the client's is missing from the collision we read at any of these places.
+        /// The December navmesh joins all eight survey destinations. The old stops still have
+        /// obstructions on the straight line to each target. Verify both the routes around them
+        /// and the client collision along the original shortcuts.
         /// </summary>
         [TestMethod]
-        public void TheSurveysStopsAreTheNavmeshsIslandEnds()
+        public void TheNavmeshReachesTheSurveyTargetsWhileTheDirectShortcutsStayBlocked()
         {
             var dataDir = F.ClientData();
             using var harness = WildernessRuntimeTestHarness.Create();
@@ -88,10 +85,8 @@ namespace Rasa.Test.Missions.Ashen
             foreach (var (label, target, stop, from) in Survey)
             {
                 var path = nav.FindPath(nav.Nearest(from) ?? from, target, out var complete);
-                if (path == null || complete)
-                    failures.Add($"{label}: the navmesh's walk is {(path == null ? "none" : "complete")}");
-                else if (Vector2.Distance(new(path[^1].X, path[^1].Z), new(stop.X, stop.Z)) > 2 || MathF.Abs(path[^1].Y - stop.Y) > 2)
-                    failures.Add(FormattableString.Invariant($"{label}: the navmesh's walk ends at ({path[^1].X:0.0}, {path[^1].Y:0.0}, {path[^1].Z:0.0}), not at the stop"));
+                if (path == null || !complete)
+                    failures.Add($"{label}: no complete route on the Indra Caverns navmesh");
                 if (AshenFixBTests.ClientFloorLine(geometry, new[] { stop, target }, target, null, AshenFormalComplaintsTests.PlayerHalfWidth) == null)
                     failures.Add($"{label}: the collision we read lets the straight way on from the stop through");
             }
@@ -111,7 +106,7 @@ namespace Rasa.Test.Missions.Ashen
         /// (the arrival to behind the facility door, set 15's legs) crosses its leaf; its last leg (the Watch Post to behind the
         /// door) passes on the client floor with the door open and is stopped with the door's box in (shut), and so is the way
         /// along the tunnel's middle. The
-        /// door is not on the navmesh (the tunnel has no polygon past x 56: N29), so no navmesh check.
+        /// door collision is tested with the client geometry independently of the server route.
         /// </summary>
         [TestMethod]
         public void TheFacilityDoorClosesTheEntranceTunnel()
