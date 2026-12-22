@@ -24,7 +24,7 @@ namespace Rasa.Test.World
     [TestClass, DoNotParallelize]
     public class ThunderheadDynamicDropshipsTests
     {
-        private const string Migration = "20271116000000_Thunderhead_dynamic_dropships";
+        private const string Migration = "20271116000001_Thunderhead_dynamic_dropships";
         private const string MapName = "adv_arieki_ligo_thunderhead";
 
         private static readonly uint[] Points = { Content.WesternRim, Content.EasternRim, Content.OutpostAurora, Content.FaultLever };

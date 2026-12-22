@@ -11,7 +11,7 @@ using Rasa.Context.World;
 namespace Rasa.Migrations.SqliteWorld
 {
     [DbContext(typeof(SqliteWorldContext))]
-    [Migration("20271116000000_Thunderhead_dynamic_dropships")]
+    [Migration("20271116000001_Thunderhead_dynamic_dropships")]
     partial class Thunderhead_dynamic_dropships
     {
         /// <inheritdoc />

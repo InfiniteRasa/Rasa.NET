@@ -22,7 +22,7 @@ namespace Rasa.Test.World
         private const string Marshes = "20271105000200_Marshes_dynamic_dropships";
         private const string Crucible = "20271109000000_Crucible_dynamic_dropships";
         private const string Ashen = "20271114000001_Ashen_dynamic_dropships";
-        private const string Thunderhead = "20271116000000_Thunderhead_dynamic_dropships";
+        private const string Thunderhead = "20271116000001_Thunderhead_dynamic_dropships";
 
         /// <summary>The dropship migrations in the order they must run.</summary>
         private static readonly string[] Order = { Plateau, Pools, Marshes, Crucible, Ashen, Thunderhead };
