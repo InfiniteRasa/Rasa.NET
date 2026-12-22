@@ -862,7 +862,7 @@ namespace Rasa.Test.Missions.Thunderhead
         [TestMethod]
         public void EachThunderheadMigrationRunsUpTwiceAndDownTwice()
         {
-            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: "20271115000970_Thunderhead_ground_fixes");
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: ThunderheadMissionTests.Latest);
             var world = harness.World;
             var assembly = world.GetService<IMigrationsAssembly>();
             var migrator = world.GetService<IMigrator>();

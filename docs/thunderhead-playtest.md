@@ -96,7 +96,7 @@ Sigal Cisra 510047 (package 1390) on the Larai tower deck (-533.9, 380.45, -199.
   marker r20; squad credit within 200 m. Use the personal "Black Box" (class 22105, name 287) at (572, 345.11, -95) by the
   downed dropship (marker "Downed Dropship"): it gives the "Dropship Sensor Data" (119009) and opens 3. Talk to Irial and
   choose "Deliver Data" (variant 851): he takes the data. 1 and 2 in any order. Turn in at Swona: 90000 XP, 6150 credits
-  (ESTIMATE, no source), no items. Look: Grundran's look and fight (weapon of the Plateau Prototype Juggernaut), the black
+  (ESTIMATE, no source), no items. Look: Grundran's look and fight (the Plateau Prototype Juggernaut's gun, mortars and blackhole), the black
   box's look, Irial's choice text 19466.
 
 ### Play sheet, set 2

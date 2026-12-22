@@ -72,6 +72,17 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
             _ => ThunderheadSubstationNpcsV1.At(pool)
         };
 
+        // Older Viddia worlds copied the Prototype before it gained mortars and a blackhole.
+        // Set 2 keeps those two slots empty so a fresh world and an upgrade have the same rollback.
+        private const string GrundranRow = " WHERE id = 800007 AND class_id = 24555 AND name_id = 10308 AND action1 = 750027";
+        internal const string AddGrundranAttacks =
+            "UPDATE creature SET action2 = 790001, action3 = 790002" + GrundranRow +
+            " AND action2 = 0 AND action3 = 0" +
+            " AND EXISTS (SELECT 1 FROM creature_action WHERE id = 790001 AND action_id = 244 AND action_arg_id = 2)" +
+            " AND EXISTS (SELECT 1 FROM creature_action WHERE id = 790002 AND action_id = 493 AND action_arg_id = 1);";
+        internal const string RemoveGrundranAttacks =
+            "UPDATE creature SET action2 = 0, action3 = 0" + GrundranRow + " AND action2 = 790001 AND action3 = 790002;";
+
         public static IEnumerable<string> Up()
         {
             yield return "INSERT INTO creature (id, comment, class_id, faction, level, max_hp, name_id, run_speed, walk_speed, " +
@@ -87,7 +98,7 @@ namespace Rasa.Services.Preloader.Missions.Thunderhead
             yield return "INSERT INTO creature (id, comment, class_id, faction, level, max_hp, name_id, run_speed, walk_speed, " +
                          "action1, action2, action3, action4, action5, action6, action7, action8) " +
                          $"SELECT {Grundran}, 'Grundran - Thunderhead, by the downed dropship (1884)', {GrundranClass}, faction, " +
-                         $"{GrundranLevel}, {GrundranHitPoints}, {GrundranName}, run_speed, walk_speed, action1, action2, action3, " +
+                         $"{GrundranLevel}, {GrundranHitPoints}, {GrundranName}, run_speed, walk_speed, action1, 0, 0, " +
                          $"action4, action5, action6, action7, action8 FROM creature WHERE id = {PrototypeJuggernaut};";
             yield return "INSERT INTO creature_stat (id, body, mind, spirit, health, armor) " +
                          $"SELECT {Grundran}, body, mind, spirit, {GrundranHitPoints}, {GrundranArmor} FROM creature_stat WHERE id = {PrototypeJuggernaut};";
