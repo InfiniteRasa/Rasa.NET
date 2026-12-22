@@ -415,6 +415,28 @@ namespace Rasa.Test.Database
         }
 
         [TestMethod]
+        public void SqliteStartupFillsAnOlderGapWithoutRollingBackNewerWorldMigrations()
+        {
+            using var database = new OrdinaryLootTestDatabase();
+            var world = database.Context;
+            MigratedDatabaseTemplates.Migrate(world, () => world.Database.Migrate());
+
+            // Simulate a server that already has the newer Sentinel change when an older
+            // data migration arrives from another branch. Only the missing change may run.
+            const string missing = "20271212000000_Edmund_range_medic_goods";
+            foreach (var sql in Rasa.Services.Preloader.EdmundRangeMedicGoods.Down())
+                world.Database.ExecuteSqlRaw(sql);
+            Assert.AreEqual(1, world.Database.ExecuteSql($"DELETE FROM __EFMigrationsHistory WHERE MigrationId = {missing}"));
+            CollectionAssert.AreEqual(new[] { missing }, world.Database.GetPendingMigrations().ToArray());
+            world.Database.ExecuteSqlRaw(
+                "CREATE TRIGGER preserve_history BEFORE DELETE ON __EFMigrationsHistory " +
+                "BEGIN SELECT RAISE(ABORT, 'Startup rolled back an applied migration'); END;");
+
+            world.Initialize();
+            CollectionAssert.AreEqual(world.Database.GetMigrations().ToArray(), world.Database.GetAppliedMigrations().ToArray());
+        }
+
+        [TestMethod]
         public void SqliteCharSchemaPersistsMissionProgressAndAbilitySelection()
         {
             WithDisposableSqlite((context, database) =>
