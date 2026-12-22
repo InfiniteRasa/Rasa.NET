@@ -47,6 +47,7 @@ namespace Rasa.Test.World
         private const EntityClasses Bomb = (EntityClasses)7870;         // UsableBombHumV01
         private const EntityClasses FallingBomb = (EntityClasses)3913;  // FALLINGBOMB
         private const EntityClasses Geyser = (EntityClasses)8090;       // RandomExplosionAriekiGeyser
+        private const EntityClasses Mine = (EntityClasses)6201;         // UsableTwoStateHumMineV01
         private const EntityClasses ThreeState = (EntityClasses)24670;  // RCH_TestREcordSomeMoreStillWoo
         private const EntityClasses FiveState = (EntityClasses)29042;   // UsableFiveStateBaneDoorAccessLevel
         private const EntityClasses Mechpad = (EntityClasses)30421;     // TEST_KGS_Mechpad
@@ -111,6 +112,7 @@ namespace Rasa.Test.World
             AddClass(ControlPoint, "UsableControlPointElohV01", true, AugmentationType.ControlPoint);
             AddClass(Barrel, "UsableInertDestBaneBarrelV01", true, AugmentationType.InertDestroyable);
             AddClass(Rock, "PropRock", false);
+            AddClass(Mine, "UsableTwoStateHumMineV01", false, AugmentationType.TwoStateSwitch);
         }
 
         private static WorldUsableEntry Row(uint id, EntityClasses classId, float x, float z, uint map = Wilderness, uint state = 0, bool usable = false,
@@ -363,6 +365,68 @@ namespace Rasa.Test.World
             _now += 30_000;
             PlacedUsables.Worker(world.Map);
             Assert.AreEqual(UseObjectState.BombStateDisarmed, bomb.StateId);
+        }
+
+        /// <summary>
+        /// A mine (Kind.Mine) is armed in its first state and nobody can use it; a player who steps within 2.5 m of it, on
+        /// its floor, sets it off: it shows its second state, the one with the blast and no mesh, and everyone in its radius
+        /// is hurt. With no reset it stays spent. Someone near it but not near enough, on the floor above or below, or a
+        /// game master who cannot be targeted, does not set it off.
+        /// </summary>
+        [TestMethod]
+        public void AMineGoesOffUnderAPlayerWhoStepsOnItOnceAndHurtsThoseNear()
+        {
+            AddFixtureClasses();
+            using var world = new WorldTestContext();
+            var walker = Stand(world, new Vector3(13, 2, 20));
+            var friend = Stand(world, new Vector3(10, 2, 24));
+            var faraway = Stand(world, new Vector3(30, 2, 20));
+            using var placed = Put(world.Map, Row(1, Mine, 10, 20, damageMin: 60, damageMax: 120, radius: 5, arg: PlacedUsables.Mine));
+            var live = PlacedUsables.LiveOf(world.Map, 1);
+            var mine = live.Object;
+            Assert.AreEqual((PlacedUsables.Kind.Mine, UseObjectState.TsState0, false, 0L),
+                (live.Placement.Kind, mine.StateId, live.Placement.Usable, live.Placement.ResetMs), "armed, and not to be used");
+            Assert.AreEqual((60u, 120u, 5f, PlacedUsables.Mine),
+                (live.Placement.DamageMin, live.Placement.DamageMax, live.Placement.Radius, live.Placement.ActionArg));
+            Assert.AreEqual(PlacedUsables.Kind.Mine, PlacedUsables.PlacementOf(Row(2, Mine, 0, 0), out _).Kind, "by its class");
+            Assert.AreEqual((PlacedUsables.DefaultMineDamageMin, PlacedUsables.DefaultMineDamageMax, (float)PlacedUsables.DefaultMineRadius, PlacedUsables.Mine),
+                (PlacedUsables.PlacementOf(Row(2, Mine, 0, 0), out _).DamageMin, PlacedUsables.PlacementOf(Row(2, Mine, 0, 0), out _).DamageMax,
+                    PlacedUsables.PlacementOf(Row(2, Mine, 0, 0), out _).Radius, PlacedUsables.PlacementOf(Row(2, Mine, 0, 0), out _).ActionArg), "a bare row's");
+
+            UseAndRecover(world.Map, walker, mine);
+            Assert.AreEqual(UseObjectState.TsState0, mine.StateId, "a use does nothing");
+
+            PlacedUsables.Worker(world.Map);
+            Assert.AreEqual(UseObjectState.TsState0, mine.StateId, "3 m away");
+
+            walker.Player.Position = new Vector3(11, 5, 20);
+            PlacedUsables.Worker(world.Map);
+            Assert.AreEqual(UseObjectState.TsState0, mine.StateId, "a floor above");
+
+            walker.Player.Position = new Vector3(11, 2, 20);
+            walker.Player.GmUntargetable = true;
+            PlacedUsables.Worker(world.Map);
+            Assert.AreEqual(UseObjectState.TsState0, mine.StateId, "an untargetable game master");
+            walker.Player.GmUntargetable = false;
+            WorldTestContext.Drain(friend);
+
+            PlacedUsables.Worker(world.Map);
+            var sent = Sent(friend);
+            Assert.AreEqual(UseObjectState.TsState1, Uses(sent, mine.EntityId).Single());
+            Assert.AreEqual(UseObjectState.TsState1, mine.StateId);
+            var blast = sent.Where(entry => entry.EntityId == mine.EntityId).Select(entry => entry.Packet).OfType<PerformObjectDamagePacket>().Single();
+            Assert.AreEqual(PlacedUsables.Mine, blast.ActionArgId);
+            CollectionAssert.AreEquivalent(new[] { walker.Player.EntityId, friend.Player.EntityId }, blast.Hits.Select(hit => hit.TargetId).ToArray());
+            Assert.AreEqual(1910, walker.Player.Attributes[Attributes.Health].Current, "the roll's middle, 90");
+            Assert.AreEqual(1910, friend.Player.Attributes[Attributes.Health].Current, "4 m off");
+            Assert.AreEqual(2000, faraway.Player.Attributes[Attributes.Health].Current);
+
+            // Spent: no second blast, however long and whoever steps on it.
+            _now += 3_600_000;
+            friend.Player.Position = new Vector3(10, 2, 20);
+            PlacedUsables.Worker(world.Map);
+            Assert.AreEqual(UseObjectState.TsState1, mine.StateId);
+            Assert.AreEqual(1910, friend.Player.Attributes[Attributes.Health].Current, "once");
         }
 
         /// <summary>
@@ -648,7 +712,7 @@ namespace Rasa.Test.World
                 using (var context = (WorldContext)PersistenceIntegrationTests.CreateContext(typeof(SqliteWorldContext), database))
                 {
                     MigratedDatabaseTemplates.Migrate(context, () => context.Database.Migrate());
-                    Assert.IsTrue(new WorldUsableRepository(context).Get().All(Seeded), "only the Arieki vents' eruptions, the Lightning Fields' strikes, the Wilderness terminals and fire pits, the Omega Missile, the Devil's Den's objects, Torcastra Prison's, Minos Caverns', Timora Mines' and Warnet Caverns' are seeded");
+                    Assert.IsTrue(new WorldUsableRepository(context).Get().All(Seeded), "only the Arieki vents' eruptions, the Lightning Fields' strikes, the Wilderness terminals and fire pits, the Omega Missile, the Devil's Den's objects, Torcastra Prison's, Minos Caverns', Timora Mines', Warnet Caverns', Purgas Station's and the Retread Caves' mines are seeded");
                     Assert.IsFalse(context.Database.HasPendingModelChanges());
                 }
 
@@ -719,7 +783,10 @@ namespace Rasa.Test.World
             TorcastraPrisonContent.Usables.Any(usable => usable.Id == row.Id && row.MapContextId == TorcastraPrisonContent.Map) ||
             MinosCavernsContent.Usables.Any(usable => usable.Id == row.Id && row.MapContextId == MinosCavernsContent.Map) ||
             TimoraMinesContent.Usables.Any(usable => usable.Id == row.Id && row.MapContextId == TimoraMinesContent.Map) ||
-            WarnetCavernsContent.Usables.Any(usable => usable.Id == row.Id && row.MapContextId == WarnetCavernsContent.Map);
+            WarnetCavernsContent.Usables.Any(usable => usable.Id == row.Id && row.MapContextId == WarnetCavernsContent.Map) ||
+            PurgasStationContent.Usables.Any(usable => usable.Id == row.Id && row.MapContextId == PurgasStationContent.Map) ||
+            PurgasStationDepthsContent.Usables.Any(usable => usable.Id == row.Id && row.MapContextId == PurgasStationContent.Map) ||
+            Rasa.Services.Preloader.Missions.Pools.PoolsRetreadCavesV2.Mines.Any(mine => mine.Id == row.Id && row.MapContextId == Rasa.Services.Preloader.Missions.Pools.PoolsRetreadCavesV2.Map);
 
         private static void Run(WorldContext context, MigrationBuilder builder)
         {

@@ -1023,6 +1023,7 @@ namespace Rasa.Test.Missions
             using var harness = BootcampRuntimeTestHarness.Create();
             var world = harness.WorldContext;
             const string revision = "p8-sharing-validation";
+            MissionDialogueTestContent.RemoveMigratedMission(world);
             var definition = new MissionContentDefinitionEntry
             {
                 MissionId = 339, ContentRevision = revision, Enabled = true, Shareable = true,

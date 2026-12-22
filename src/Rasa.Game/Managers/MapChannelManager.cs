@@ -350,6 +350,21 @@ namespace Rasa.Managers
             return elapsed;
         }
 
+        /// <summary>
+        /// The shots the clients' input fired this tick that land at once, on every map, landed
+        /// before the replies go out (MissileManager.ResolveShotsDueNow). Run by the main loop
+        /// between reading the clients and sending to them.
+        /// </summary>
+        public void ResolveShotsDueNow()
+        {
+            foreach (var mapChannel in MapChannelArray.Values
+                         .Concat(_privateInstances.Snapshot())
+                         .Distinct()
+                         .ToArray())
+                if (mapChannel.QueuedMissiles.Count > 0)
+                    Guard("MissileManager.ResolveShotsDueNow", mapChannel, () => MissileManager.Instance.ResolveShotsDueNow(mapChannel));
+        }
+
         public void MapChannelWorker(long delta)
         {
             Timer.Update(delta);
@@ -443,6 +458,7 @@ namespace Rasa.Managers
 
                     // Creature bombs, death blasts and self-destructs whose time has come.
                     Guard("CreatureBombs.Worker", mapChannel, () => CreatureBombs.Worker(mapChannel));
+                    Guard("JuggernautBlackhole.Worker", mapChannel, () => JuggernautBlackhole.Worker(mapChannel));
 
                     // Creature heals, repairs and revives whose windup is up.
                     Guard("CreatureSupport.Worker", mapChannel, () => CreatureSupport.Worker(mapChannel));
@@ -471,6 +487,27 @@ namespace Rasa.Managers
                     // The Phanin Research Facility's mainframes, doors, consoles, crates and caged Atta, in each copy of it.
                     Guard("PhaninResearch.Worker", mapChannel, () => PhaninResearch.Worker(mapChannel));
 
+                    // The Brann Water Refinery's Lagda, locked doors, modules, bombs, skybridge, pods and chairs, in each copy of it.
+                    Guard("BrannWaterRefinery.Worker", mapChannel, () => BrannWaterRefinery.Worker(mapChannel));
+
+                    // The Treeback Camp's computer, Bagby, gate, leaders, conduits, Markinson and harvester, in each copy of it.
+                    Guard("TreebackCamp.Worker", mapChannel, () => TreebackCamp.Worker(mapChannel));
+
+                    // The Turpis Refinery's holding cells and their panel, in each copy of it.
+                    Guard("TurpisRefinery.Worker", mapChannel, () => TurpisRefinery.Worker(mapChannel));
+
+                    // Tahrendra Base's barracks, crates, teleporters, Warden Bots, Donnaway and the wormhole, in each copy of it.
+                    Guard("TahrendraBase.Worker", mapChannel, () => TahrendraBase.Worker(mapChannel));
+
+                    // The Bane Conscription Facility's front field, bombs, teleporter, Atta pit, Enslaver, cells and queen, in each copy of it.
+                    Guard("ConscriptionFacility.Worker", mapChannel, () => ConscriptionFacility.Worker(mapChannel));
+
+                    // Guardian Prominence's jamming towers, the Chamber of Eternity's door, the Juggernauts and the reinforcements, in each copy of it.
+                    Guard("GuardianProminence.Worker", mapChannel, () => GuardianProminence.Worker(mapChannel));
+
+                    // The Lamna Armory's laser gates, its terminal, Vanduahl's death and Kwel, in each copy of it.
+                    Guard("LamnaArmory.Worker", mapChannel, () => LamnaArmory.Worker(mapChannel));
+
                     // The Caves of Donn's story, in each copy of them.
                     Guard("CavesOfDonn.Worker", mapChannel, () => CavesOfDonn.Worker(mapChannel));
 
@@ -494,6 +531,9 @@ namespace Rasa.Managers
 
                     // Timora Mines' drills, fuel lakes, security, escort and ambush, in each copy of it.
                     Guard("TimoraMines.Worker", mapChannel, () => TimoraMines.Worker(mapChannel));
+
+                    // Purgas Station's holding room, waypoint, Taylor's crew and Deathtribe, in each copy of it.
+                    Guard("PurgasStation.Worker", mapChannel, () => PurgasStation.Worker(mapChannel));
                     Guard("NpcSquads.Worker", mapChannel, () => NpcSquads.Worker(mapChannel));
 
                     // Players held in a corner the client's collision will not let them out of are taken out.
@@ -663,6 +703,9 @@ namespace Rasa.Managers
 
                         // Lava: whoever is standing in it burns, moving or not.
                         Guard("LavaDamage.Worker", mapChannel, () => LavaDamage.Worker(mapChannel));
+
+                        // The Bane goo: whoever wades in it is poisoned, moving or not.
+                        Guard("RadiationMuck.Worker", mapChannel, () => RadiationMuck.Worker(mapChannel));
                     }
 
                     // a second's health, armour, power and chi for everyone here

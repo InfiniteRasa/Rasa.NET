@@ -1,4 +1,4 @@
-extern alias RasaGame;
+﻿extern alias RasaGame;
 
 using System.Collections.Generic;
 using System.Linq;
@@ -40,6 +40,16 @@ namespace Rasa.Test.Missions.Plateau
     [DoNotParallelize]
     public class PlateauMaligoBaseTests
     {
+        /// <summary>Maligo Base's collision geometry (the map's cover mesh).</summary>
+        private static readonly System.Lazy<Rasa.Navigation.CoverMesh> MaligoCover = new(() =>
+        {
+            var directory = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
+            while (directory != null && !System.IO.File.Exists(System.IO.Path.Combine(directory.FullName, "Rasa.NET.sln")))
+                directory = directory.Parent;
+            return Rasa.Navigation.CoverMesh.Read(Rasa.Navigation.CoverMesh.PathFor(System.IO.Path.Combine(directory!.FullName, "navmesh"),
+                "adv_foreas_valverde_plateau_maligobasev3"));
+        });
+
         private const uint Maligo = PlateauMaligoBaseV1.MapContextId;
         private const uint Ustor = PlateauUstorYardV1.MapContextId;
         private const uint Showdown = PlateauShowdownV1.MissionId;
@@ -107,7 +117,9 @@ namespace Rasa.Test.Missions.Plateau
         /// <summary>
         /// The people, the officers and the pads stand on Maligo's navmesh, each where the player can walk to it: Level 1
         /// from the door, Level 2 from its pad, the chamber from where the terminal sets the player down. Level 2 is
-        /// not walked to from Level 1, nor the chamber from Level 2: the pads and the terminal are the ways in.
+        /// not walked to from Level 1: the pads are the way in. The chamber is: its floor is Level 2's, and its places
+        /// stand on it, not on the plane the navmesh has 4.5 m under it (Maligo_chamber_floor) - where they stood, the
+        /// charge under the floor, nothing to set the bomb on.
         /// </summary>
         [TestMethod]
         public void MaligosPeopleOfficersAndPadsStandWhereThePlayerWalks()
@@ -141,7 +153,7 @@ namespace Rasa.Test.Missions.Plateau
             var chamber = ToVector(PlateauOneWayTripV1.ChamberArrival);
             AssertConnected(copy, arrival, level1, "Level 1's pad");
             Assert.IsFalse(Connected(copy, arrival, level2), "Level 2 is not walked to from Level 1");
-            Assert.IsFalse(Connected(copy, level2, chamber), "the chamber is not walked to from Level 2");
+            AssertConnected(copy, level2, chamber, "the chamber's floor, from Level 2");
             AssertConnected(copy, chamber, Pad(PlateauMaligoBaseV1.ChamberPad), "the chamber's pad");
 
             Spawn(copy, PlateauMaligoBaseV1.Zyrutha, PlateauMaligoBaseV1.Kythura, PlateauMaligoBaseV1.DownedPrisoner,
@@ -189,7 +201,11 @@ namespace Rasa.Test.Missions.Plateau
                     (ToVector(PlateauOneWayTripV1.HomburgAt), "Homburg")
                 }.Concat(Enumerable.Range(0, PlateauOneWayTripV1.PrisonerLanes.Length)
                     .SelectMany(index => PlateauOneWayTripV1.MarchOf(index).Select(point => (ToVector(point.Position), $"march {index + 1}")))))
+            {
                 AssertConnected(copy, chamber, place, what);
+                AssertConnected(copy, level2, place, what + ", on the chamber's floor");
+                AssertStandsOnNavMesh(copy, place, 0.7f);
+            }
         }
 
         [TestMethod]
@@ -280,6 +296,10 @@ namespace Rasa.Test.Missions.Plateau
                 Assert.AreEqual(PlateauSelfPreservationV1.SwitchOff, (uint)switches[index].StateId);
                 AssertStandsOnNavMesh(copy, switches[index].Position, 0.5f);
                 AssertConnected(copy, arrival, switches[index].Position, $"switch {index + 1}");
+                // In sight of the floor it is used from, not behind a wall.
+                var floor = copy.NavMesh.Nearest(switches[index].Position).Value;
+                Assert.IsFalse(MaligoCover.Value.GeometryBlocks(floor + new Vector3(0, 1.5f, 0), switches[index].Position + new Vector3(0, 1.5f, 0)),
+                    $"switch {index + 1} in sight of the floor at {floor}");
                 // The switch outside the field, its CPU inside: the step from one to the other meets the field.
                 Assert.IsTrue(ForceFields.StopsPlayer(copy, switches[index].Position + new Vector3(0, 1, 0), cpus[index].obj.Position + new Vector3(0, 1, 0)),
                     $"field {index + 1} between its switch and its CPU");
@@ -595,6 +615,7 @@ namespace Rasa.Test.Missions.Plateau
             Assert.AreEqual(PlateauOneWayTripV1.DeviceIntactState, (uint)device.StateId);
             AssertStandsOnNavMesh(copy, device.Position, 0.5f);
             Assert.AreEqual(PlateauOneWayTripV1.ChargeClass, (uint)charge.EntityClassId);
+            AssertStandsOnNavMesh(copy, charge.Position, 0.5f);
 
             IntoTheChamber(harness, copy);
             Use(harness, copy, charge, PlateauOneWayTripV1.UseArgument);
@@ -623,11 +644,11 @@ namespace Rasa.Test.Missions.Plateau
             Talk(harness, homburg, OneWayTrip, PlateauOneWayTripV1.Destroy);
             Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, OneWayTrip, PlateauOneWayTripV1.Report));
 
-            // A marker for every objective: on the objects and NPCs it is done at (12's at the device and the terminal).
+            // A marker for every objective: on the objects and NPCs it is done at (12's at the charge and the terminal).
             Assert.HasCount(13, Markers(harness, OneWayTrip));
             AssertMarker(harness, OneWayTrip, PlateauOneWayTripV1.Maybauer, maybauer.Position, 2f, "Maybauer");
             AssertMarker(harness, OneWayTrip, PlateauOneWayTripV1.Bomb, crate.Position, 0.5f, "the bomb crate");
-            AssertMarker(harness, OneWayTrip, PlateauOneWayTripV1.Destroy, device.Position, 0.5f, "the device");
+            AssertMarker(harness, OneWayTrip, PlateauOneWayTripV1.Destroy, charge.Position, 0.5f, "the charge");
             AssertMarker(harness, OneWayTrip, PlateauOneWayTripV1.Destroy,
                 SceneObject(harness, copy, OneWayTrip, PlateauOneWayTripV1.TerminalRole).Position, 0.5f, "the chamber terminal");
             AssertMarker(harness, OneWayTrip, PlateauOneWayTripV1.PowerDown,
@@ -649,6 +670,7 @@ namespace Rasa.Test.Missions.Plateau
             for (var index = 0; index < prisoners.Length; index++)
             {
                 var end = ToVector(PlateauOneWayTripV1.MarchOf(index).Last().Position);
+                System.Console.WriteLine($"DBG prisoner {index + 1} at {prisoners[index].Position} end {end}");
                 Assert.IsLessThan(1.5f, Vector3.Distance(prisoners[index].Position, end), $"prisoner {index + 1} at the device ({prisoners[index].Position})");
             }
 

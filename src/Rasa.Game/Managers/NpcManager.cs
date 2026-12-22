@@ -161,6 +161,12 @@ namespace Rasa.Managers
         private void OpenConversation(Client client, ulong entityId)
         {
             client.MissionConversation = null;
+
+            // The other team's medic on a battleground point talks to nobody of the enemy's.
+            if (client.Player != null && EntityManager.Instance.GetCreature(entityId) is { } enemy &&
+                Battlegrounds.Instance.IsEnemyTeamCreature(client.Player, enemy))
+                return;
+
             if (EntityManager.Instance.TryGetObject(entityId, out var conversationObject) &&
                 conversationObject.MissionConversation != null)
             {
@@ -577,6 +583,13 @@ namespace Rasa.Managers
             if (player == null || creature?.Npc == null || (isRole != null && !isRole(creature.Npc)))
             {
                 Logger.WriteLog(LogType.Security, $"AccountId = {client?.AccountEntry?.Id} named {entityId} as {role}, and it is not one.");
+                return null;
+            }
+
+            // The other team's medic on a battleground point: theirs to kill, not to trade with.
+            if (Battlegrounds.Instance.IsEnemyTeamCreature(player, creature))
+            {
+                Logger.WriteLog(LogType.Debug, $"{player.FamilyName} asked the other team's {role} {entityId} for something; refused.");
                 return null;
             }
 

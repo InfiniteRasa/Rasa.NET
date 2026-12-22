@@ -2293,7 +2293,7 @@ namespace Rasa.Migrations.SqliteWorld
 
                     b.Property<string>("Comment")
                         .IsRequired()
-                        .HasColumnType("varchar(64)")
+                        .HasColumnType("varchar(255)")
                         .HasColumnName("comment");
 
                     b.Property<uint?>("DelayMilliseconds")

@@ -9,6 +9,7 @@ using Rasa.Data;
 using Rasa.Game;
 using Rasa.Managers;
 using Rasa.Packets.MapChannel.Client;
+using Rasa.Services.Preloader;
 using Rasa.Services.Preloader.Missions.Pools;
 using Rasa.Structures;
 using Rasa.Test.Missions.Plateau;
@@ -22,12 +23,12 @@ namespace Rasa.Test.Missions.Pools
     /// <summary>
     /// The Lamna Armory's three missions (squad instance 1465), played through as a player plays them: Blow Them All Up
     /// (903: Herring's twenty weapons lockers), Bane Battle Plans (896: Arimoro's three computers) and Operation Overlord
-    /// (898: Bromfield's three keys from three bosses, three key slots, the switch, Vanduahl and his Kael).
+    /// (898: Bromfield's three keys from three bosses, three key slots, the switch, the Overlord's door, Vanduahl and his Kael).
     ///
     /// Why these tests: the givers are new NPCs inside a squad copy and the missions are taken and played there; the
     /// lockers, computers and slots are the player's own objects in a copy that outlives a test; 898 chains hidden
-    /// objectives (keys, slots, switch) and sets its Overlord down only at the switch. An object off the navmesh or out
-    /// of reach, a slot usable before its keys, an Overlord there before the switch, a key or blueprint kept after the
+    /// objectives (keys, slots, switch) and opens the Overlord's door only at the switch. An object off the navmesh or out
+    /// of reach, a slot usable before its keys, the door open before the switch, a key or blueprint kept after the
     /// turn-in, or progress lost at a reload or a trip out of the Armory would each break them.
     ///
     /// [TestCategory]: none, as PlateauCampResistanceTests.
@@ -43,6 +44,10 @@ namespace Rasa.Test.Missions.Pools
         private const uint MissionItemFiller = 11519;   // as PlateauCampResistanceTests
 
         private static readonly Vector3 Door = ToVector(PoolsLamnaArmoryNpcsV1.DoorArrival);
+
+        /// <summary>The copy outlives a test; what LamnaArmory keeps of it does not.</summary>
+        [TestInitialize]
+        public void Clean() => LamnaArmory.Reset();
 
         /// <summary>The three givers stand inside the entrance, on the navmesh, and each offers its mission with no requirement.</summary>
         [TestMethod]
@@ -210,8 +215,9 @@ namespace Rasa.Test.Missions.Pools
         }
 
         /// <summary>
-        /// 898: the slots and the switch wait; each boss gives its key; the slots take them; the switch sets Vanduahl and
-        /// his Kael down; his death completes it; Bromfield pays and no key is left.
+        /// 898: the slots and the switch wait; each boss gives its key; the slots take them; the switch takes the laser door
+        /// to Vanduahl's chamber down (LamnaArmory), where he and his Kael have stood from the start; his death completes
+        /// it; Bromfield pays and no key is left.
         /// </summary>
         [TestMethod]
         public void OperationOverlordTakesTheThreeKeysToTheSlotsThenTheSwitchThenTheOverlord()
@@ -241,7 +247,8 @@ namespace Rasa.Test.Missions.Pools
             Use(harness, copy, slots[0]);
             Use(harness, copy, button);
             Assert.AreEqual(PoolsOperationOverlordV1.SlotReadyState, (uint)slots[0].StateId, "no key yet");
-            Assert.IsNull(SceneCreature(harness, copy, Overlord, PoolsOperationOverlordV1.OverlordRole), "no Overlord before the switch");
+            LamnaArmory.Worker(copy);
+            Assert.IsFalse(LamnaArmory.OverlordOpen(copy), "the Overlord's door shut before the switch");
             Assert.AreEqual(MissionObjectiveState.Inactive, Objective(harness, Overlord, PoolsOperationOverlordV1.KillOverlord));
 
             for (var index = 0; index < PoolsOperationOverlordV1.Keys.Length; index++)
@@ -267,15 +274,19 @@ namespace Rasa.Test.Missions.Pools
                 Assert.AreEqual(PoolsOperationOverlordV1.SlotSetState, (uint)slots[index].StateId, $"key {index + 1} in");
                 Assert.AreEqual(0U, WildernessRanjaGorgeTests.Held(harness, PoolsOperationOverlordV1.Keys[index].Template), "the slot takes it");
             }
-            Assert.IsNull(SceneCreature(harness, copy, Overlord, PoolsOperationOverlordV1.OverlordRole), "still no Overlord");
+            LamnaArmory.Worker(copy);
+            Assert.IsFalse(LamnaArmory.OverlordOpen(copy), "still shut");
 
             Use(harness, copy, button);
             Tick(harness, copy, 250);
             Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Overlord, PoolsOperationOverlordV1.KillOverlord));
-            var overlord = SceneCreature(harness, copy, Overlord, PoolsOperationOverlordV1.OverlordRole);
-            var kael = SceneCreature(harness, copy, Overlord, PoolsOperationOverlordV1.KaelRole);
-            Assert.IsNotNull(overlord, "the switch sets Vanduahl down");
-            Assert.IsNotNull(kael, "with his Kael");
+            LamnaArmory.Worker(copy);
+            Assert.IsTrue(LamnaArmory.OverlordOpen(copy), "the switch takes the Overlord's door down");
+            Assert.IsNull(SceneCreature(harness, copy, Overlord, PoolsOperationOverlordV1.OverlordRole), "no Overlord of the switch's own");
+            var overlord = Boss(harness, copy, LamnaArmoryContent.VanduahlPool);
+            var kael = Boss(harness, copy, LamnaArmoryContent.KaelPool);
+            Assert.AreEqual(PoolsLamnaArmoryNpcsV1.Vanduahl, overlord.DbId, "Vanduahl in his chamber");
+            Assert.AreEqual(PoolsLamnaArmoryNpcsV1.Kael, kael.DbId, "with his Kael");
             Assert.AreEqual(PoolsLamnaArmoryNpcsV1.VanduahlName, overlord.NameId);
             Assert.AreEqual((int)PoolsLamnaArmoryNpcsV1.VanduahlHitPoints, (int)overlord.Attributes[Attributes.Health].Current);
             Assert.AreEqual(PoolsLamnaArmoryNpcsV1.KaelLevel, kael.Level);
@@ -290,6 +301,8 @@ namespace Rasa.Test.Missions.Pools
             harness.Drain();
             Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(harness, Overlord, PoolsOperationOverlordV1.KillOverlord), "after a reload");
             Kill(harness, copy, overlord);
+            LamnaArmory.Worker(copy);
+            harness.Drain();
             Assert.AreEqual(MissionObjectiveState.Completed, Objective(harness, Overlord, PoolsOperationOverlordV1.KillOverlord));
             Assert.IsTrue(harness.Client.Player.Missions[Overlord].Completeable);
             WildernessRanjaGorgeTests.CompleteAndCheckReward(harness, bromfield, Overlord, 1,
@@ -349,9 +362,11 @@ namespace Rasa.Test.Missions.Pools
             }
             Use(harness, copy, SceneObject(harness, copy, Overlord, PoolsOperationOverlordV1.SwitchRole));
             Tick(harness, copy, 250);
-            var overlord = SceneCreature(harness, copy, Overlord, PoolsOperationOverlordV1.OverlordRole);
-            Assert.IsNotNull(overlord, "the switch sets Vanduahl down");
-            Kill(harness, copy, overlord);
+            LamnaArmory.Worker(copy);
+            Assert.IsTrue(LamnaArmory.OverlordOpen(copy), "the switch takes the Overlord's door down");
+            Kill(harness, copy, Boss(harness, copy, LamnaArmoryContent.VanduahlPool));
+            LamnaArmory.Worker(copy);
+            harness.Drain();
             Assert.IsTrue(harness.Client.Player.Missions[Overlord].Completeable);
         }
 
@@ -517,6 +532,7 @@ namespace Rasa.Test.Missions.Pools
                 var spawnPool = copy.SpawnPools.Single(candidate => candidate.DbId == pool);
                 spawnPool.ClearedAtUtcMs = 0;
                 spawnPool.UpdateTimer = spawnPool.RespawnTime;
+                spawnPool.Quieted = false;   // Kwel, staying dead in a copy (LamnaArmory)
                 Spawn(copy, pool);
             }
             var boss = Here(copy).FirstOrDefault(creature => creature.SpawnPool?.DbId == pool && creature.State != CharacterState.Dead);
