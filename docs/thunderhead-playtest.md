@@ -7,7 +7,7 @@ Format: `- [ ] <mission id> <name> (<zone>): <what to look at>`.
 
 ## Ligo Thunderhead
 
-Set 1, Substation E-104 (migration `20271115000000_Thunderhead_substation_e104`). Map 1911 (`adv_arieki_ligo_thunderhead`),
+Set 1, Substation E-104 (migration `20271115000001_Thunderhead_substation_e104`). Map 1911 (`adv_arieki_ligo_thunderhead`),
 log category 10000021 "Battlefield (Thunderhead)". New rows: Captain Jacobs 800000, Juroaz 800001 (pool 800002), Thrax pools
 800003-800005; next free id 800006. All five missions level 42 (ESTIMATE: the zone's band 42-44, Ellatha). The E-104 NPCs
 are upstream's rows: Captain Howry 510039, Corporal MacGruber 510041, Sergeant Dempster 510046 (about 953-955, 440.6,

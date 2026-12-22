@@ -35,7 +35,7 @@ namespace Rasa.Test.Missions.Thunderhead
         private const uint Map = 1911;
         private const uint Ashen = 1734;
         private const string Revision = "thunderhead_1_16_5";
-        private const string Substation = "20271115000000_Thunderhead_substation_e104";
+        private const string Substation = "20271115000001_Thunderhead_substation_e104";
         private const string FixA = "20271115000100_Thunderhead_fix_a";
         private const string ViddiaCamp = "20271115000200_Thunderhead_viddia_camp";
         private const string ViddiaChain = "20271115000300_Thunderhead_viddia_chain";

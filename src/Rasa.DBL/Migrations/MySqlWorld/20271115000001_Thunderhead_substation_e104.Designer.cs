@@ -11,7 +11,7 @@ using Rasa.Context.World;
 namespace Rasa.Migrations.MySqlWorld
 {
     [DbContext(typeof(MySqlWorldContext))]
-    [Migration("20271115000000_Thunderhead_substation_e104")]
+    [Migration("20271115000001_Thunderhead_substation_e104")]
     partial class Thunderhead_substation_e104
     {
         /// <inheritdoc />
