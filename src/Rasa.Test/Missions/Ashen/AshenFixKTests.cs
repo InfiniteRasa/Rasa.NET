@@ -65,7 +65,7 @@ namespace Rasa.Test.Missions.Ashen
         private static readonly Dictionary<uint, float> Kept = new() { [531086] = 16 };
 
         /// <summary>
-        /// Fix N (row 50): how near the way comes to 531093's draws at the least (its rule break): 3.5 m, as fix K's way (4.84 m at
+        /// Fix N (row 50): how near the way comes to 531093's draws at the least (its rule break): 3.5 m, as fix K's way (4.61 m at
         /// (-351, -260), seeded draws, AshenSpawnReach, pinned in PinnedNorth; the tester passed it without a fight, row 50). The deck north of the pit is
         /// that pool's ground: a way north of the rim comes 0.2 m from it, one 8 m from it squeezes past the pit's edge.
         /// </summary>
@@ -136,7 +136,7 @@ namespace Rasa.Test.Missions.Ashen
         }
 
         /// <summary>
-        /// The walks to the pad and the charge keep ReachClearance (20 m, 3D) from every spawn draw of 531092 (27.67 m at (-329,
+        /// The walks to the pad and the charge keep ReachClearance (20 m, 3D) from every spawn draw of 531092 (24.10 m at (-329,
         /// -287), the deck's south-east corner; seeded draws since fix N) and AggroRange (18 m) or more from those of every other hostile pool of Indra Caverns with an area (531086:
         /// Kept; each pool drawn as its spawns draw with a fixed seed, AshenSpawnReach.Ground), but 531093's (a rule break: the way north passes
         /// its draws on the deck's north half, NorthPoolKept (3.5 m) or more, 4-5 m at (-351, -260); the deck's only other way west passes 531092's). Fix J's way
@@ -191,9 +191,9 @@ namespace Rasa.Test.Missions.Ashen
 
         /// <summary>
         /// Fix N: the least distance (3D) of the pad walks from 531093's and 531092's seeded draws (AshenSpawnReach.Ground,
-        /// 2026-11-13): 4.84 m at (-351, 176.4, -260) and 27.67 m at (-329, 175.4, -287).
+        /// December navmesh): 4.61 m at (-351.5, 176.4, -260.1) and 24.10 m at (-329, 175.4, -287).
         /// </summary>
-        internal const float PinnedNorth = 4.84f, PinnedSouth = 27.67f;
+        internal const float PinnedNorth = 4.61f, PinnedSouth = 24.10f;
 
         /// <summary>
         /// Fix K's legs over the deck and fix J's last leg (the pad to beside the charge) on the client floor with fix J's rules
