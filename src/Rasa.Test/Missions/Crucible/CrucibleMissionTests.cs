@@ -2511,7 +2511,7 @@ namespace Rasa.Test.Missions.Crucible
         [TestMethod]
         public void FixKRollsBackWithItsMigration()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: FixL);
             var world = harness.World;
             var migrator = world.GetService<IMigrator>();
             Assert.AreEqual((770024U, 770025U, 770026U), (CrucibleFixKV1.Pools[0], CrucibleFixKV1.Pools[1], CrucibleFixKV1.Pools[2]), "1208's drone pools");
