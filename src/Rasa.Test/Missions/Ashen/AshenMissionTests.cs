@@ -1620,8 +1620,8 @@ namespace Rasa.Test.Missions.Ashen
             Assert.IsFalse(world.MissionObjectiveDefinitionEntries.Any(entry => entry.ContentRevision == AshenMissionDataV1.Revision && missions.Contains(entry.MissionId)));
             Assert.IsFalse(world.MissionPrerequisiteEntries.Any(entry => entry.ContentRevision == AshenMissionDataV1.Revision && missions.Contains(entry.MissionId)));
             var back = ExingAt();
-            Assert.IsLessThan(0.01, System.Math.Abs(back.X + 281) + System.Math.Abs(back.Y - 340.4) + System.Math.Abs(back.Z + 252),
-                $"Exing back at upstream's (-281, 340.4, -252), is {back}");
+            Assert.IsLessThan(0.01, System.Math.Abs(back.X + 285.53) + System.Math.Abs(back.Y - 337.19) + System.Math.Abs(back.Z + 257.21),
+                $"Exing back at upstream's (-285.53, 337.19, -257.21), is {back}");
             Assert.IsTrue(MissionIds.Take(5).All(Has), "set 1 stays");
 
             world.GetService<IMigrator>().Migrate(MaunaBarrens);
