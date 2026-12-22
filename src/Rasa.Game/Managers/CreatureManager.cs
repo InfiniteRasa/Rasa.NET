@@ -219,6 +219,13 @@ namespace Rasa.Managers
                 return;
             }
 
+            // A Juggernaut's blackhole destroyed: it closes and lets everyone go.
+            if (creature.IsScripted && JuggernautBlackhole.Is(creature))
+            {
+                JuggernautBlackhole.Killed(mapChannel, creature);
+                return;
+            }
+
             // A finishing move destroys the body. Recorded before anything else looks at the
             // death, so the self revive below and a Caretaker's revive later both see it.
             creature.CritKilled = critKill != CritKill.None;
@@ -333,22 +340,17 @@ namespace Rasa.Managers
 
             if (client != null && canReward)
             {
-                // give experience
-                var experience = creature.Level * 100; // base experience
-                var experienceRange = creature.Level * 10;
-                experience += (uint)(Random.Shared.Next() % (experienceRange * 2 + 1)) - experienceRange;
+                // What it is worth by its level, BASE_KILL_XP scaled as the client scales by level
+                // (KillExperience), and by its XP_MODIFIER flag (CreatureExperience): none at all
+                // for XP_MODIFIER_0_NONE, four times as much for XP_MODIFIER_5_QUADRUPLE.
+                var experience = CreatureExperience.Apply(creature, KillExperience.BaseFor(creature.Level));
 
-                // todo: Depending on level difference reduce experience
-
-                // Scaled by the creature's XP_MODIFIER flag (CreatureExperience): none at all for
-                // XP_MODIFIER_0_NONE, four times as much for XP_MODIFIER_5_QUADRUPLE.
-                experience = CreatureExperience.Apply(creature, experience);
-
-                // Split evenly with the squad in range of the corpse (KillShares).
+                // Shared with the squad in range of the corpse, each with their own danger penalty
+                // for a creature far below them (KillShares).
                 var sharers = KillShares.SharersFor(client, creature.Position);
 
                 if (experience > 0)
-                    KillShares.AwardExperience(_manifestationManager, sharers, client, experience);
+                    KillShares.AwardExperience(_manifestationManager, sharers, client, experience, creatureLevel: creature.Level);
 
                 // A finishing move pays the kill over again: "You get full experience for killing
                 // the enemy, and you get full experience again at the end of the Finishing Move.
@@ -356,7 +358,7 @@ namespace Rasa.Managers
                 // strategy guide). Paid as a second award flagged as the crit kill, so the client
                 // prints the ordinary line and then its "by Crit Killing" line, one for each.
                 if (critKill != CritKill.None && experience > 0)
-                    KillShares.AwardExperience(_manifestationManager, sharers, client, experience, critKill);
+                    KillShares.AwardExperience(_manifestationManager, sharers, client, experience, critKill, creature.Level);
 
                 // Adrenaline is earned here and nowhere else: it does not regenerate. See
                 // ManifestationManager.AdrenalinePerKillPercent. Doubled for a finish, in one
@@ -366,9 +368,10 @@ namespace Rasa.Managers
 
                 // And the kill counts towards the kill streak of each of them: after its
                 // experience, which is paid at the streak they had before it (KillStreaks). A kill
-                // worth no experience is no part of a streak, which is all experience.
+                // worth no experience is no part of a streak, which is all experience - nor is one
+                // worth none to a sharer it is far below (KillExperience).
                 if (experience > 0)
-                    KillStreaks.KillCounted(sharers);
+                    KillStreaks.KillCounted(sharers.Where(sharer => KillExperience.DangerFactor(sharer.Player.Level, creature.Level) > 0).ToList());
 
                 // One of a control point's Bane garrison is worth prestige as well (ControlPoints).
                 ControlPoints.Instance.CreatureKilled(creature, client);
@@ -384,8 +387,12 @@ namespace Rasa.Managers
             // sitting there the next time it died to something that was not a player, and that
             // player would be handed a corpse they did not earn.
             // A turret or a pet another creature brought in is nothing to loot or harvest
-            // (CreatureSummons): only its experience is earned.
-            var summoned = CreatureSummons.IsSummoned(creature);
+            // (CreatureSummons): only its experience is earned. Nor is a creature made with no
+            // creature row of its own (DbId 0): an Amoeboid's spawn (AmoeboidVomit), a Juggernaut's
+            // black hole, a player's clone or bot. Ordinary loot is bound to creature rows, and on
+            // a map that requires a binding for every kill (OrdinaryLootCatalog.Resolve) the
+            // corpse's loot failed for it.
+            var summoned = CreatureSummons.IsSummoned(creature) || creature.DbId == 0;
             var earned = canReward && client != null && !summoned;
 
             creature.HarvestOwnerEntityId = earned ? client.Player.EntityId : 0;
@@ -596,6 +603,7 @@ namespace Rasa.Managers
             var creature = (Creature)creatureEntry.Clone();
 
             creature.SpawnPool = spawnPool;
+            NpcsKeptFromCreatures.Apply(creature);
             if (spawnPool?.RuntimeMapChannel != null)
             {
                 var leases = (_missionManager ?? MissionApplication.Instance).PublicActors;

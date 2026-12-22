@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Rasa.Context.World;
 using Rasa.Data;
 using Rasa.Missions.Content;
@@ -17,6 +18,7 @@ namespace Rasa.Test.Missions
         internal static MissionSceneDefinition Install(SqliteWorldContext world, bool conversationObject = false,
             MissionDialogueKind kind = MissionDialogueKind.Choice)
         {
+            RemoveMigratedMission(world);
             world.Add(new MissionContentDefinitionEntry
             {
                 MissionId = 339, ContentRevision = Revision, Enabled = true, ClientNameTextId = 4318,
@@ -121,6 +123,27 @@ namespace Rasa.Test.Missions
             world.SaveChanges();
             world.ChangeTracker.Clear();
             return scene;
+        }
+
+        /// <summary>
+        /// The fixtures that stand alone as mission 339 call this first. The World migrations
+        /// install the real 339 (A New Plan of Attack, Purgas Station), and two enabled definitions
+        /// of one mission stop the catalog. Removes 339 from every mission content table, and the
+        /// prerequisite by which Off Grid (705) follows it.
+        /// </summary>
+        internal static void RemoveMigratedMission(SqliteWorldContext world)
+        {
+            using var transaction = world.Database.BeginTransaction();
+            // The tables refer to one another; SQLite checks the references at the commit instead.
+            world.Database.ExecuteSqlRaw("PRAGMA defer_foreign_keys = ON");
+            foreach (var entity in world.Model.GetEntityTypes())
+            {
+                if (entity.FindProperty("MissionId") == null || entity.FindProperty("ContentRevision") == null)
+                    continue;
+                world.Database.ExecuteSqlRaw($"DELETE FROM \"{entity.GetTableName()}\" WHERE \"mission_id\" = 339");
+            }
+            world.Database.ExecuteSqlRaw("DELETE FROM \"mission_prerequisite\" WHERE \"required_mission_id\" = 339");
+            transaction.Commit();
         }
 
         internal static void SaveScene(SqliteWorldContext world, MissionSceneDefinition scene)
