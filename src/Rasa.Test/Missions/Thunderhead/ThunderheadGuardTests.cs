@@ -883,12 +883,16 @@ namespace Rasa.Test.Missions.Thunderhead
                 var tables = Tables(migration);
                 Assert.IsNotEmpty(tables, $"{id} writes rows");
 
+                // Other zones can have migrations between the quests and dropships.
+                // Compare each rollback with the database directly before this migration.
+                var previous = ids[ids.IndexOf(id) - 1];
+                migrator.Migrate(previous);
                 var before = Dump(world, tables);
                 migrator.Migrate(id);
                 var after = Dump(world, tables);
                 Run(world, migration.UpOperations);
                 AssertSame(after, Dump(world, tables), $"{id}: Up twice");
-                migrator.Migrate(ids[ids.IndexOf(id) - 1]);
+                migrator.Migrate(previous);
                 AssertSame(before, Dump(world, tables), $"{id}: Down after Up");
                 Run(world, migration.DownOperations);
                 AssertSame(before, Dump(world, tables), $"{id}: Down twice");
