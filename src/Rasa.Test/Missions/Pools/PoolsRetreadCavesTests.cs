@@ -38,7 +38,7 @@ namespace Rasa.Test.Missions.Pools
     /// </summary>
     [TestClass]
     [DoNotParallelize]
-    public class PoolsRetreadCavesTests
+    public partial class PoolsRetreadCavesTests
     {
         private const uint Caves = PoolsRetreadCavesNpcsV1.MapContextId;
         private const uint Neck = PoolsStickYourNeckOutV1.MissionId;
@@ -50,14 +50,25 @@ namespace Rasa.Test.Missions.Pools
         private const uint Testing = PoolsMiasmaTestingV1.MissionId;
         private const uint Slaughter = PoolsTotalSlaughterV1.MissionId;
         private const uint Bomber = PoolsMadBomberV1.MissionId;
-        private const uint OldMoxPool = 540062;         // the Grotto's pool of Pools Mox (540011)
+        private const uint OldMoxPool = 540062;         // the Eastern Fringe's pool of Pools Mox (540011)
         private const uint MissionItemFiller = 11519;   // as PlateauCampResistanceTests
 
         private static readonly uint[] Chain = { Clearing, Smoke, Houses, Moxins, Mutations, Testing, Slaughter, Bomber };
         private static readonly Vector3 Door = ToVector(PoolsRetreadCavesNpcsV1.DoorArrival);
         private static readonly Vector3 Camp = ToVector(PoolsRetreadCavesNpcsV1.EllenAt);
-        private static readonly Vector3 Grotto = new(195.6f, 9.01f, -34.6f);   // the Grotto's Mox pool
+        private static readonly Vector3 Grotto = ToVector(PoolsRetreadCavesV2.MoxPools[1].To);   // the Western Grotto's main room
+        private static readonly Vector3 Fringe = new(195.6f, 9.01f, -34.6f);   // the Eastern Fringe's Pools Mox pool
         private static readonly Vector3 Lair = new(121f, 60.79f, -292f);       // the Lair's Miasma pool
+
+        /// <summary>The client's own labels on the caves' map (uimapmarker, map 1694).</summary>
+        private static readonly (string Name, Vector3 At)[] Labels =
+        {
+            ("Western Grotto", new(-124.2f, 57.0f, -35.6f)),
+            ("Eastern Fringe", new(195.6f, 9.6f, -34.6f)),
+            ("Drop Off", new(31.4f, 30.5f, -49.9f)),
+            ("Miasma Lair", new(121.1f, 60.6f, -292f)),
+            ("Retread Camp", new(-37.3f, 48.3f, -214.2f)),
+        };
 
         /// <summary>
         /// The Retreads stand on the camp's floors, each with its name and level; Ellen offers Mox Clearing with no
@@ -88,10 +99,13 @@ namespace Rasa.Test.Missions.Pools
             Assert.IsTrue(Offers(harness, Giver(copy, PoolsRetreadCavesNpcsV1.Ellen), Clearing), "Ellen offers Mox Clearing");
             Assert.IsFalse(Offers(harness, Giver(copy, PoolsRetreadCavesNpcsV1.Ellen), Bomber), "not The Mad Bomber yet");
 
-            foreach (var (id, x, y, z) in PoolsRetreadCavesNpcsV1.MoxPools)
+            foreach (var (id, _, to) in PoolsRetreadCavesV2.MoxPools)
             {
-                AssertOnTheGround(copy, new Vector3((float)x, (float)y, (float)z), $"Mox pool {id}");
-                AssertInPart(copy, Grotto, new Vector3((float)x, (float)y, (float)z), $"Mox pool {id}");
+                var at = ToVector(to);
+                AssertOnTheGround(copy, at, $"Mox pool {id}");
+                AssertInPart(copy, Grotto, at, $"Mox pool {id}");
+                AssertUnder("Western Grotto", at, $"Mox pool {id}");
+                Assert.AreEqual(at, copy.SpawnPools.Single(pool => pool.DbId == id).Position, $"Mox pool {id} moved");
                 var mox = Pooled(harness, copy, id);
                 Assert.AreEqual((PoolsRetreadCavesNpcsV1.MoxName, PoolsRetreadCavesNpcsV1.MoxLevel), (mox.NameId, mox.Level));
                 Assert.AreEqual(TargetCategory.Hostile, mox.TargetCategory);
@@ -137,7 +151,7 @@ namespace Rasa.Test.Missions.Pools
         }
 
         /// <summary>
-        /// 1132: the Grotto's older Pools Mox do not count; twelve of the caves' Mox do, each once; a reload keeps the count;
+        /// 1132: the Eastern Fringe's older Pools Mox do not count; twelve of the caves' Mox do, each once; a reload keeps the count;
         /// Ellen pays.
         /// </summary>
         [TestMethod]
@@ -238,6 +252,8 @@ namespace Rasa.Test.Missions.Pools
             Assert.AreEqual(PoolsMoxOnBothOurHousesV1.BurnerClass, (uint)burner.EntityClassId);
             AssertOnTheGround(copy, burner.Position, "the burner");
             AssertInPart(copy, Grotto, burner.Position, "the burner");
+            AssertUnder("Western Grotto", burner.Position, "the burner");
+            Assert.AreEqual(0f, Vector3.Distance(ToVector(PoolsRetreadCavesV2.BurnerAt), burner.Position), 0.01f, "the burner where V2 puts it");
             Assert.IsNull(SceneCreature(harness, copy, Houses, PoolsMoxOnBothOurHousesV1.AlphaRole), "no Alpha before the burner");
 
             Use(harness, copy, burner, PoolsMoxOnBothOurHousesV1.UseArgument);
@@ -251,8 +267,10 @@ namespace Rasa.Test.Missions.Pools
             Assert.AreEqual((PoolsRetreadCavesNpcsV1.AlphaMoxName, PoolsRetreadCavesNpcsV1.AlphaMoxLevel), (alpha.NameId, alpha.Level));
             Assert.AreEqual((int)PoolsRetreadCavesNpcsV1.AlphaMoxHitPoints, (int)alpha.Attributes[Attributes.Health].Current);
             Assert.AreEqual(TargetCategory.Hostile, alpha.TargetCategory);
-            AssertOnTheGround(copy, ToVector(PoolsMoxOnBothOurHousesV1.AlphaAt), "the Alpha");
-            AssertPath(copy, ToVector(PoolsMoxOnBothOurHousesV1.AlphaAt), burner.Position, "the Alpha to the burner");
+            AssertOnTheGround(copy, ToVector(PoolsRetreadCavesV2.AlphaAt), "the Alpha");
+            AssertPath(copy, ToVector(PoolsRetreadCavesV2.AlphaAt), burner.Position, "the Alpha to the burner");
+            AssertUnder("Western Grotto", alpha.Position, "the Alpha");
+            Assert.IsTrue(Flat(alpha.Position, ToVector(PoolsRetreadCavesV2.AlphaAt)) < 12, "the Alpha comes from where V2 puts it");
 
             WildernessRanjaGorgeTests.Reload(harness);
             harness.Drain();
@@ -308,14 +326,18 @@ namespace Rasa.Test.Missions.Pools
 
             var spots = Enumerable.Range(0, PoolsDeadlyMoxinsV1.Spots.Length)
                 .Select(index => SceneObject(harness, copy, Moxins, PoolsDeadlyMoxinsV1.SpotRole(index))).ToArray();
-            foreach (var spot in spots)
+            for (var index = 0; index < spots.Length; index++)
             {
+                var spot = spots[index];
                 AssertOnTheGround(copy, spot.Position, spot.SceneActorRole);
                 AssertInPart(copy, Grotto, spot.Position, spot.SceneActorRole);
+                AssertUnder("Western Grotto", spot.Position, spot.SceneActorRole);
+                Assert.AreEqual(0f, Vector3.Distance(ToVector(PoolsRetreadCavesV2.Spots[index]), spot.Position), 0.01f, spot.SceneActorRole);
             }
-            foreach (var at in PoolsDeadlyMoxinsV1.MoxAt)
+            foreach (var at in PoolsRetreadCavesV2.MoxAt)
             {
                 AssertOnTheGround(copy, ToVector(at), "a last Mox");
+                AssertUnder("Western Grotto", ToVector(at), "a last Mox");
                 AssertPath(copy, ToVector(at), spots[1].Position, "a last Mox to the room");
             }
             var order = new[] { 1, 2, 0 };
@@ -334,6 +356,8 @@ namespace Rasa.Test.Missions.Pools
             var mox = Enumerable.Range(0, PoolsDeadlyMoxinsV1.MoxAt.Length)
                 .Select(index => SceneCreature(harness, copy, Moxins, PoolsDeadlyMoxinsV1.MoxRole(index))).ToArray();
             Assert.IsTrue(mox.All(creature => creature != null && creature.TargetCategory == TargetCategory.Hostile), "the last Mox come");
+            for (var index = 0; index < mox.Length; index++)
+                Assert.IsTrue(Flat(mox[index].Position, ToVector(PoolsRetreadCavesV2.MoxAt[index])) < 12, $"last Mox {index + 1} up from the tunnel");
             for (var index = 0; index < mox.Length; index++)
             {
                 Kill(harness, copy, mox[index]);
@@ -580,8 +604,10 @@ namespace Rasa.Test.Missions.Pools
             Assert.AreEqual((PoolsRetreadCavesNpcsV1.MadBomberName, PoolsRetreadCavesNpcsV1.MadBomberLevel), (bomber.NameId, bomber.Level));
             Assert.AreEqual((int)PoolsRetreadCavesNpcsV1.MadBomberHitPoints, (int)bomber.Attributes[Attributes.Health].Current);
             Assert.AreEqual(TargetCategory.Hostile, bomber.TargetCategory);
-            AssertOnTheGround(copy, ToVector(PoolsMadBomberV1.BomberAt), "the Mad Bomber");
-            AssertInPart(copy, Door, ToVector(PoolsMadBomberV1.BomberAt), "the Mad Bomber");
+            AssertOnTheGround(copy, ToVector(PoolsRetreadCavesV2.BomberAt), "the Mad Bomber");
+            AssertInPart(copy, Door, ToVector(PoolsRetreadCavesV2.BomberAt), "the Mad Bomber");
+            AssertUnder("Eastern Fringe", bomber.Position, "the Mad Bomber");
+            Assert.IsTrue(Flat(bomber.Position, ToVector(PoolsRetreadCavesV2.BomberAt)) < 1, "the Mad Bomber where V2 puts him");
 
             WildernessRanjaGorgeTests.Reload(harness);
             harness.Drain();
@@ -952,6 +978,12 @@ namespace Rasa.Test.Missions.Pools
         /// <summary>In the navmesh part of <paramref name="anchor"/>: the caves' parts have no path between them.</summary>
         private static void AssertInPart(MapChannel map, Vector3 anchor, Vector3 position, string what) =>
             AssertPath(map, anchor, position, what);
+
+        /// <summary>Nearest to the client's map label <paramref name="label"/> of all the caves' labels.</summary>
+        private static void AssertUnder(string label, Vector3 at, string what) =>
+            Assert.AreEqual(label, Labels.OrderBy(candidate => Flat(candidate.At, at)).First().Name, $"{what} under the map's {label}");
+
+        private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Z - b.Z).Length();
 
         private static Vector3 ToVector((double X, double Y, double Z) at) => new((float)at.X, (float)at.Y, (float)at.Z);
 

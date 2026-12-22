@@ -157,6 +157,9 @@ namespace Rasa.Managers
             // who opens fire and wins never enters combat at all.
             EnterCombat(missile.Source);
 
+            // A shooter far below its target does less (LevelGap).
+            missile.DamageA = LevelGap.Scale(missile.DamageA, missile.Source, creature);
+
             var beforeResist = missile.DamageA;
 
             Resist(creature, missile);
@@ -168,9 +171,23 @@ namespace Rasa.Managers
             missile.DamageA = ShieldDrone.Mitigate(mapChannel, creature, missile.Source, missile.DamageA, missile.DamageType);
 
             // decrease armor first - all of it but what bypasses armour
-            // all of it to health while an EMP crit suppresses its armour
-            var armorDecrease = GameEffectManager.ArmorSuppressed(creature) ? 0 : Math.Min(ArmorShare(missile), creature.Attributes[Attributes.Armor].Current);
+            // and none of Virulent, which goes past it to health (VirulentDamage)
+            var armorDecrease = VirulentDamage.BypassesArmor(missile.DamageType) ? 0 : Math.Min(ArmorShare(missile), creature.Attributes[Attributes.Armor].Current);
             creature.Attributes[Attributes.Armor].Current -= armorDecrease;
+
+            // EMP past the armour reaches its health by its kind: none of a biological creature's,
+            // half a Machina's (EmpDamage). What it spares was not dealt, and the hit says so.
+            var toHealth = EmpDamage.ToHealth(creature, missile.DamageType, missile.DamageA - armorDecrease);
+
+            if (toHealth < missile.DamageA - armorDecrease)
+            {
+                missile.DamageA = armorDecrease + toHealth;
+
+                foreach (var hit in missile.Args.HitData)
+                    if (hit.EntityId == creature.EntityId)
+                        hit.FinalAmt = missile.DamageA;
+            }
+
             // With the rate the effects make, or a painted creature's bar would start regenerating again on the clients.
             CellManager.Instance.CellCallMethod(mapChannel, creature, new UpdateArmorPacket(GameEffectManager.WithRegen(creature, creature.Attributes[Attributes.Armor]), creature.EntityId));
 
@@ -448,6 +465,9 @@ namespace Rasa.Managers
                 return;
             }
 
+            // A creature or player far below the one it hits does less (LevelGap).
+            missile.DamageA = LevelGap.Scale(missile.DamageA, missile.Source, actor);
+
             // A smoke screen takes its share off a shot before anything else: "Incoming ranged
             // damage reduced by X%", and melee walks through it.
             if (!missile.IsMelee)
@@ -469,9 +489,9 @@ namespace Rasa.Managers
                         hit.FinalAmt = missile.DamageA;
                     }
 
-            // decrease armor first - all of it but what bypasses armour, and none while an EMP crit
-            // suppresses it
-            var armorDecrease = GameEffectManager.ArmorSuppressed(actor) ? 0 : Math.Min(ArmorShare(missile), actor.Attributes[Attributes.Armor].Current);
+            // decrease armor first - all of it but what bypasses armour
+            // and none of Virulent, which goes past it to health (VirulentDamage)
+            var armorDecrease = VirulentDamage.BypassesArmor(missile.DamageType) ? 0 : Math.Min(ArmorShare(missile), actor.Attributes[Attributes.Armor].Current);
 
             // Whose doing it is, to the clients: a creature's shot is shown landing after its
             // flight, and the bars move with it rather than as it is fired (StagedBy).
@@ -700,6 +720,45 @@ namespace Rasa.Managers
             }
         }
 
+        /// <summary>
+        /// The shots players fired this tick that land at once - not held for a flight
+        /// (ShotFlight), not a swing - resolved now, after the clients' input has been read and
+        /// before anything is sent (Server.ServiceClients). A shot fired by a client's
+        /// StartAutoFire or RequestWeaponAttack is fired as that input is read, after the map
+        /// workers have had their turn, and waited for the next tick's pass: its answer reached
+        /// the shooter a whole loop late, which with the network on top came after the 250 ms a
+        /// pistol's client keeps the shot in hand, and the client fired it a second time
+        /// (ShotFlight). The shots the auto-fire timer fires are fired in the map worker, before
+        /// that map's pass, and land on it.
+        /// </summary>
+        public void ResolveShotsDueNow(MapChannel mapChannel)
+        {
+            for (var i = mapChannel.QueuedMissiles.Count - 1; i >= 0; i--)
+            {
+                // A shot's resolution can queue another (a splash, a Feedback): the list may have
+                // shrunk or grown under the index.
+                if (i >= mapChannel.QueuedMissiles.Count)
+                    continue;
+
+                var missile = mapChannel.QueuedMissiles[i];
+
+                if (!(missile.Source is Manifestation) || missile.IsMelee || missile.HeldForFlight || missile.AfterWindup || missile.TriggerTime > 0)
+                    continue;
+
+                mapChannel.QueuedMissiles.RemoveAt(i);
+
+                try
+                {
+                    MissileTrigger(mapChannel, missile);
+                }
+                catch (Exception e)
+                {
+                    Logger.WriteLog(LogType.Error,
+                        $"Missile {missile.ActionId} from {missile.Source?.EntityId} at {missile.TargetEntityId} on map {mapChannel.MapInfo.MapContextId} threw and was dropped: {e}");
+                }
+            }
+        }
+
         /// <param name="armorBypassPercent">Percent of the damage that skips armour: the Torqueshell and Injection Gun skills. A player's item modules add their "Armor Piercing" to it here.</param>
         /// <param name="critBonus">Crit chance in percent the attack adds to the shooter's own (Firearms on a rifle).</param>
         /// <param name="melee">A melee swing, for the crouching crit modifiers.</param>
@@ -720,7 +779,7 @@ namespace Rasa.Managers
             // resolves on the next pass, as the half a millisecond a metre it used to be given
             // always came to.
             int LandsIn(float distance) => flightVelocity.HasValue && !melee
-                ? ShotFlight.HeldMs(distance, flightVelocity.Value, refireMs)
+                ? ShotFlight.HeldMs(distance, flightVelocity.Value, refireMs, ShotFlight.InHandMs(action.ActionId, action.ActionArgId))
                 : (int)(distance * 0.5f);
 
             var manualSource = action.Actor as Creature;

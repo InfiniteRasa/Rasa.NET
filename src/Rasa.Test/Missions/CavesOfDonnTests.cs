@@ -462,6 +462,37 @@ namespace Rasa.Test.Missions
         }
 
         /// <summary>
+        /// The gate is the copy's, and a copy is made again for one who comes back: who saw the
+        /// projector, logged out and came back found the gate shut, Nekala on the hill and The
+        /// Reason Why's last marker by the entrance, where nobody stood. She waits there for them.
+        /// </summary>
+        [TestMethod]
+        public void InANewCopyNekalaWaitsByTheEntranceForOneWhoIsToTalkToHerThere()
+        {
+            using var harness = Create();
+            var nekala = Put(harness, D.Nekala, D.NekalaAtMarFend);
+            WildernessTwinPillarsTests.Accept(harness, nekala, D.TheReasonWhy);
+            Work(harness);
+            Assert.IsLessThan(3f, Vector3.Distance(nekala.Position, D.NekalaAtMarFend), "on the hill while the tests are still to do");
+
+            // Back in a new copy with everything but her done.
+            var log = harness.Client.Player.Missions[D.TheReasonWhy];
+            foreach (var objective in log.Objectives.Values)
+                objective.State = objective.ObjectiveId == CavesOfDonn.NekalaAtEntranceObjective
+                    ? MissionObjectiveState.Incomplete
+                    : MissionObjectiveState.Completed;
+            Work(harness);
+
+            Assert.IsFalse(CavesOfDonn.IsGateOpen(harness.Map), "the gate of a new copy");
+            Assert.IsLessThan(1f, Vector3.Distance(nekala.Position, D.NekalaAtEntrance), $"by the entrance, at {nekala.Position}");
+
+            // A newcomer to whom she is to give the mission wants her on the hill: she goes back.
+            harness.Client.Player.Missions.Remove(D.TheReasonWhy);
+            Work(harness);
+            Assert.IsLessThan(3f, Vector3.Distance(nekala.Position, D.NekalaAtMarFend), $"on the hill, at {nekala.Position}");
+        }
+
+        /// <summary>
         /// The gate and the cave-ins are classes the client does not make targetable, put down by
         /// the copy itself with no scene run: they were sent untargetable, and the use key never
         /// picked them out. They are targetable while in service, and the gate is not once open.
@@ -567,6 +598,63 @@ namespace Rasa.Test.Missions
             CavesOfDonn.Destroyed(harness.Map, D.EggClusters[5].Id);
             harness.Drain();
             Assert.IsTrue(harness.Client.Player.Missions[D.BuggedToDeath].Completeable);
+        }
+
+        /// <summary>
+        /// The Chantry tunnel past its cave-in, from the cave-in to Undone Fairway, stays open with every egg cluster of
+        /// it shot down: a wreck (arch_forean_fithiceggcluster_v01_destroyed_v01) keeps a collision x -4.35 to 4.41,
+        /// z -3.10 to 4.20 about its spot, widened here by the agent's 0.6 m and a metre to spare. The cluster that stood
+        /// in the narrows at (-60, 14.39, -293) closed it (DonnEggClusterNarrows).
+        /// </summary>
+        [TestMethod]
+        public void NoWreckClosesTheChantryTunnel()
+        {
+            using var harness = Create();
+            var mesh = harness.Map.NavMesh;
+            const float step = 0.25f, x0 = -85, x1 = -25, z0 = -305, z1 = -275, floor = 16;
+            var open = new HashSet<(int, int)>();
+            for (var i = 0; i <= (int)((x1 - x0) / step); i++)
+                for (var j = 0; j <= (int)((z1 - z0) / step); j++)
+                {
+                    var at = new Vector3(x0 + i * step, floor, z0 + j * step);
+                    var near = mesh.Nearest(at);
+                    if (near.HasValue && Vector2.Distance(new(near.Value.X, near.Value.Z), new(at.X, at.Z)) < 0.05f &&
+                        Math.Abs(near.Value.Y - floor) < 6)
+                        open.Add((i, j));
+                }
+            // The tunnel's floor nearest the cave-in's east side and the way on to Undone Fairway, as a path takes it.
+            (int, int) Floor(float x, float z) => open.OrderBy(cell =>
+                Vector2.Distance(new(x0 + cell.Item1 * step, z0 + cell.Item2 * step), new(x, z))).First();
+            var from = Floor(-79.2f, -295.6f);
+            var to = Floor(-32f, -281.2f);
+
+            bool Passable(IEnumerable<(double X, double Z)> wrecks)
+            {
+                const float spare = 0.6f + 1f;
+                var shut = new HashSet<(int, int)>(open.Where(cell => wrecks.Any(w =>
+                {
+                    var x = x0 + cell.Item1 * step - w.X;
+                    var z = z0 + cell.Item2 * step - w.Z;
+                    return x >= -4.35 - spare && x <= 4.41 + spare && z >= -3.10 - spare && z <= 4.20 + spare;
+                })));
+                var seen = new HashSet<(int, int)> { from };
+                var queue = new Queue<(int, int)>(seen);
+                while (queue.Count > 0)
+                {
+                    var (i, j) = queue.Dequeue();
+                    if ((i, j) == to)
+                        return true;
+                    foreach (var next in new[] { (i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1) })
+                        if (open.Contains(next) && !shut.Contains(next) && seen.Add(next))
+                            queue.Enqueue(next);
+                }
+                return false;
+            }
+
+            Assert.IsTrue(open.Count > 1000, "the tunnel's floor");
+            Assert.IsTrue(Passable(Array.Empty<(double, double)>()), "the tunnel, open");
+            Assert.IsFalse(Passable(new[] { (DonnEggClusterNarrows.Was.X, DonnEggClusterNarrows.Was.Z) }), "the old spot closes it");
+            Assert.IsTrue(Passable(D.EggClusters.Select(egg => (egg.X, egg.Z))), "every wreck down, still open");
         }
 
         [TestMethod]
@@ -704,7 +792,8 @@ namespace Rasa.Test.Missions
         private static void Kill(WildernessRuntimeTestHarness harness, Creature creature)
         {
             harness.MoveTo(creature.Position + new Vector3(2, 0, 0));
-            var lethal = creature.Attributes[Attributes.Health].Current + Math.Max(0, creature.Attributes[Attributes.Armor].Current);
+            // Ten times over: a level 1 character far below the creature does a tenth of its damage (LevelGap).
+            var lethal = 10 * (creature.Attributes[Attributes.Health].Current + Math.Max(0, creature.Attributes[Attributes.Armor].Current));
             ActorManager.Instance.Damage(harness.Map, creature, lethal, harness.Client.Player);
             harness.Drain();
         }

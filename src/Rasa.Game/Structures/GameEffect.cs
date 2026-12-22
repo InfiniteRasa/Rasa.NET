@@ -110,6 +110,20 @@ namespace Rasa.Structures
         public bool AnnounceToNewcomers { get; set; } = true;
 
         /// <summary>
+        /// Whether a player whose own client cut short the recovery that was to announce this - they
+        /// moved before it had played - is shown it announced all the same (Managers.QuietLandings).
+        /// As <see cref="AnnounceToNewcomers"/> unless set: an announce that plays only on arrival,
+        /// a corpse rising, was still the caster's to see, having cast it.
+        /// </summary>
+        public bool AnnounceToCaster
+        {
+            get => _announceToCaster ?? AnnounceToNewcomers;
+            set => _announceToCaster = value;
+        }
+
+        private bool? _announceToCaster;
+
+        /// <summary>
         /// The client may ask for this effect to be removed (RequestDetachGameEffect) - a toggle
         /// like sprint, or any buff the player right-clicks away. Debuffs stay.
         /// </summary>
@@ -344,8 +358,8 @@ namespace Rasa.Structures
         /// </summary>
         public DamageType ControlKind { get; set; }
 
-        /// <summary>EMP crit's Armor Suppression: while on, the holder's armour stops nothing and every hit goes to health.</summary>
-        public bool SuppressesArmor { get; set; }
+        /// <summary>EMP crit's Armor Suppression: while on, the holder's armour does not regenerate (GameEffectManager.RegenAmount).</summary>
+        public bool StopsArmorRegen { get; set; }
 
         /// <summary>Percent added to the damage of the holder's ranged attacks; negative reduces it (Laser crit).</summary>
         public int RangedDamagePercent { get; set; }
@@ -358,7 +372,7 @@ namespace Rasa.Structures
         public int RangedToHitModifier { get; set; }
 
         /// <summary>Whether it changes any regeneration rate, which the holder's client has to be told.</summary>
-        public bool ChangesRegen => RegenPercent != 0 || ArmorRegenPercent != 0 || HealthRegenPercent != 0 || PowerRegenPercent != 0;
+        public bool ChangesRegen => RegenPercent != 0 || ArmorRegenPercent != 0 || HealthRegenPercent != 0 || PowerRegenPercent != 0 || StopsArmorRegen;
 
         /// <summary>Percent change to the holder's maximum health while on; negative lowers it.</summary>
         public int MaxHealthPercent { get; set; }

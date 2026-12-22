@@ -76,13 +76,29 @@ namespace Rasa.Structures
         /// nowhere, and still shot. Decided on the first pass and logged once.
         /// </summary>
         public bool NoWalkableGround { get; set; }
+
+        /// <summary>
+        /// Where its creatures are spread from (SpawnPoolManager.SpreadCentre): its point, or open
+        /// ground in its area when its point is over a pocket of mesh. Worked out once for
+        /// <see cref="SpreadFor"/>, the point it was worked out for.
+        /// </summary>
+        public Vector3? SpreadFrom { get; set; }
+
+        /// <summary>The pool's point <see cref="SpreadFrom"/> was worked out for: a pool moved since has it worked out again.</summary>
+        public Vector3 SpreadFor { get; set; }
+
+        /// <summary>
+        /// The middle of the ground the pool's creatures spread over and wander in: where they are
+        /// spread from (<see cref="SpreadFrom"/>) once that is worked out for the point, else the point.
+        /// </summary>
+        public Vector3 AreaCentre => SpreadFrom is Vector3 spread && SpreadFor == Position ? spread : Position;
         // different spawn points
         //public int LocationCount { get; set; }
         //public Position[] LocationList { get; set; }
         // currently the DB structure only supports 1 spawn location, but the spawn system code already allows for multiple
         // spawn settings
         public short Mode { get; set; }     // automatic spawning, CP spawn, scripted spawn (manual trigger)
-        public short AnimType { get; set; } // which effect is used to spawn creatures (bane dropship, no effect, human dropship)   // ToDo
+        public short AnimType { get; set; } // how its creatures come in: SpawnPoolManager.AnimNone, AnimBaneDropship, AnimHumanDropship, AnimFromOrbit
         public uint MapContextId { get; set; }
         public MapChannel RuntimeMapChannel { get; set; }
         // spawn runtime info
