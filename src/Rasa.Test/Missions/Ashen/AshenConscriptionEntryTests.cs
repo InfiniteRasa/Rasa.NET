@@ -690,7 +690,7 @@ namespace Rasa.Test.Missions.Ashen
         public void BlastTheBiolabGathersBringsSlocombeAndBlowsTheLab()
         {
             var roll = 0;
-            using var harness = WildernessRuntimeTestHarness.Create(lootRoll: (minimum, maximum) => maximum == 100 ? roll : minimum);
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff, lootRoll: (minimum, maximum) => maximum == 100 ? roll : minimum);
             AshenRuntime.SeedCompleted(harness, AshenTheBigSecretV1.MissionId, Lockdown.MissionId);
             var copy = IntoFacility(harness);
             harness.Manager.OfferArrivalMissions(harness.Client);
@@ -786,7 +786,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void SlocombesTalkIsRefusedWithShortCounts()
         {
-            using var harness = WildernessRuntimeTestHarness.Create(lootRoll: (minimum, maximum) => maximum == 100 ? 0 : minimum);
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff, lootRoll: (minimum, maximum) => maximum == 100 ? 0 : minimum);
             AshenRuntime.SeedCompleted(harness, AshenTheBigSecretV1.MissionId, Lockdown.MissionId, Raid.MissionId);
             var copy = IntoFacility(harness);
             TakeBlast(harness, harness.Client);
@@ -819,7 +819,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void BlastTheBiolabWaitsForAMateBehind()
         {
-            using var harness = WildernessRuntimeTestHarness.Create(lootRoll: (minimum, maximum) => maximum == 100 ? 0 : minimum);
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff, lootRoll: (minimum, maximum) => maximum == 100 ? 0 : minimum);
             var done = new[] { AshenTheBigSecretV1.MissionId, Lockdown.MissionId, Raid.MissionId };
             AshenRuntime.SeedCompleted(harness, done);
             var copy = IntoFacility(harness);
@@ -896,7 +896,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void BlastTheBiolabAbandonedKeepsTheGatheredOnes()
         {
-            using var harness = WildernessRuntimeTestHarness.Create(lootRoll: (minimum, maximum) => maximum == 100 ? 0 : minimum);
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff, lootRoll: (minimum, maximum) => maximum == 100 ? 0 : minimum);
             AshenRuntime.SeedCompleted(harness, AshenTheBigSecretV1.MissionId, Lockdown.MissionId, Raid.MissionId);
             var copy = IntoFacility(harness);
             TakeBlast(harness, harness.Client);

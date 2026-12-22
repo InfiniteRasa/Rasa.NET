@@ -662,7 +662,7 @@ namespace Rasa.Test.Missions.Ashen
         public void EachAshenMigrationRunsUpTwiceAndDownTwice()
         {
             // Compare just the Ashen batch. Later upstream migrations also reposition instance markers.
-            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: "20271110002210_Ashen_indra_command_center");
             var world = harness.World;
             var assembly = world.GetService<IMigrationsAssembly>();
             var migrator = world.GetService<IMigrator>();
