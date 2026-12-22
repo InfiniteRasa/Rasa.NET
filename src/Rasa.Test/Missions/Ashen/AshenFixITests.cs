@@ -23,7 +23,7 @@ namespace Rasa.Test.Missions.Ashen
 
     /// <summary>
     /// Ashen fix job I (AshenFixIV1, migration 20271110001520): to-fix row 34 (no set 15 place in Indra Caverns was reached in
-    /// the real client). The December navmesh connects the islands where the original survey stopped.
+    /// the real client). The December navmesh connects six of the eight original survey destinations.
     /// Bendal's body moves into the pillbox and 1360's facility door to the Security Check Point entrance's door place
     /// as the entrance's own door (class 23160).
     ///
@@ -69,12 +69,13 @@ namespace Rasa.Test.Missions.Ashen
         public void Restore() => Rasa.Test.Missions.Plateau.PlateauGiantKillerSquadTests.RestoreClock();
 
         /// <summary>
-        /// The December navmesh joins all eight survey destinations. The old stops still have
+        /// The December navmesh reaches six targets. The Science Lab door is off the mesh and
+        /// Naimi is on a different floor from the end of the route. The old stops still have
         /// obstructions on the straight line to each target. Verify both the routes around them
         /// and the client collision along the original shortcuts.
         /// </summary>
         [TestMethod]
-        public void TheNavmeshReachesTheSurveyTargetsWhileTheDirectShortcutsStayBlocked()
+        public void TheSurveyRoutesMatchTheDecemberMeshAndDirectShortcutsStayBlocked()
         {
             var dataDir = F.ClientData();
             using var harness = WildernessRuntimeTestHarness.Create();
@@ -85,7 +86,18 @@ namespace Rasa.Test.Missions.Ashen
             foreach (var (label, target, stop, from) in Survey)
             {
                 var path = nav.FindPath(nav.Nearest(from) ?? from, target, out var complete);
-                if (path == null || !complete)
+                if (label == "the Science Lab door")
+                {
+                    if (path != null || nav.Nearest(target) != null)
+                        failures.Add($"{label}: expected the historical survey point outside the mesh");
+                }
+                else if (label == "Naimi")
+                {
+                    var ramp = new Vector3(20.9f, 8.6f, -244.6f);
+                    if (path == null || path.Count == 0 || complete || Vector3.Distance(path[^1], ramp) > 2)
+                        failures.Add($"{label}: expected a partial path ending near {ramp}");
+                }
+                else if (path == null || !complete)
                     failures.Add($"{label}: no complete route on the Indra Caverns navmesh");
                 if (AshenFixBTests.ClientFloorLine(geometry, new[] { stop, target }, target, null, AshenFormalComplaintsTests.PlayerHalfWidth) == null)
                     failures.Add($"{label}: the collision we read lets the straight way on from the stop through");
