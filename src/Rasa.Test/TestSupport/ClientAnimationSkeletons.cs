@@ -38,11 +38,12 @@ namespace Rasa.Test.TestSupport
             [37531] = 21,       // Bane_Kael_Armored, on the Kael's skeleton (also the Plateau's Maligo Elite Guardmaster, class 25414)
             [47378] = 13999,    // the Plateau's Maligo Elite Guard (class 29059)
             [35823] = 14036,    // Redshirt_Forean_Gunner_Infected, the Plateau's Infected Forean
+            [28518] = 13989,    // Boss_Enslaver (ConscriptionFacilityContent's Enslaver Xahn)
+            [23654] = 13890,    // Bane_Treeback (TreebackCampContent's Altered Treeback)
             [17734] = 13975,    // Creature_Magmonix(_Boss), on the Treeback's skeleton (Magma Caverns' Magmonix and Ember)
             [17409] = 13916,    // Creature_Atta_Queen_Boss (Queen Kardash)
             [16732] = 13892,    // the Treelurker (class 10347), Pools' Oakril (TargetsOfOpportunitySeed.Valverde)
             [39866] = 14024,    // Creature_Granitour_Adult_Boss (Ashen's Wendy, AshenFixWV1)
-            [28518] = 13989,    // Boss_Enslaver (Ashen's Enslaver Xahn, AshenFixWV1)
             [18386] = 13912,    // Creature_Lasher(_Boss) (7477, 10331): the Crucible's Lashers, Kalamit
             [17689] = 13963,    // Creature_Prison_Bot_Reconstructor(_Boss) (6960, 10314): the Crucible's Reconstructors
             [36477] = 14014,    // Redshirt_Brann_Incurable_Male(_Boss) (23191, 25547): the Incurables Ward's Brutes, Jaikev, Atali, Umank

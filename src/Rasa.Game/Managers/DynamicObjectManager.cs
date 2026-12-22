@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
 using System.Numerics;
@@ -366,6 +366,42 @@ namespace Rasa.Managers
                 ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, PlayerMessage.PmTargetOutOfRange);
                 return;
             }
+            // The Brann Water Refinery's bombs (BrannWaterRefinery).
+            if (BrannWaterRefinery.Refusal(client, obj) is { } brannRefusal)
+            {
+                ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, brannRefusal);
+                return;
+            }
+            // The Treeback Camp's computer, gate controller, panel and harvester (TreebackCamp).
+            if (TreebackCamp.Refusal(client, obj) is { } treebackRefusal)
+            {
+                ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, treebackRefusal);
+                return;
+            }
+            // The Lamna Armory's Level 1 terminal (LamnaArmory).
+            if (LamnaArmory.Refusal(client, obj) is { } lamnaRefusal)
+            {
+                ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, lamnaRefusal);
+                return;
+            }
+            // The Turpis Refinery's holding cell panel (TurpisRefinery).
+            if (TurpisRefinery.Refusal(client, obj) is { } turpisRefusal)
+            {
+                ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, turpisRefusal);
+                return;
+            }
+            // Tahrendra Base's crates, AFS teleporter and red light (TahrendraBase).
+            if (TahrendraBase.Refusal(client, obj) is { } tahrendraRefusal)
+            {
+                ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, tahrendraRefusal);
+                return;
+            }
+            // The Bane Conscription Facility's Bane teleporter, the queen's device and the cells' doors (ConscriptionFacility).
+            if (ConscriptionFacility.Refusal(client, obj) is { } conscriptionRefusal)
+            {
+                ActorManager.RefuseRequest(client, packet.ActionId, packet.ActionArgId, conscriptionRefusal);
+                return;
+            }
             if (obj.MissionUseAction != null &&
                 (!MissionUseAvailable(client, obj) ||
                  !(_missionManager ?? MissionApplication.Instance).Scenes.CanUseObject(client, obj, packet.ActionArgId)))
@@ -476,7 +512,10 @@ namespace Rasa.Managers
                             Battlegrounds.Instance.Claiming(client, teamPoint);
 
                         if (point != null)
+                        {
                             ControlPoints.Instance.Claiming(client.Player.MapChannel, point, client);
+                            ControlPoints.Instance.CaptureAlarm(client.Player.MapChannel, point, client.Player);
+                        }
                         client.Player.MapChannel.PerformRecovery.Add(controlAction);
 
                         if (!obj.TriggeredByPlayers.Contains(client))
@@ -522,7 +561,7 @@ namespace Rasa.Managers
                         actionData.SourceId = obj.EntityId;
 
                         client.CallMethod(client.Player.EntityId, new PerformWindupPacket(PerformType.ThreeArgs, packet.ActionId, packet.ActionArgId, obj.EntityId));
-                        client.CallMethod(packet.EntityId, new UsePacket(client.Player.EntityId, obj.StateId, (int)windupTime));
+                        client.CallMethod(packet.EntityId, new UsePacket(client.Player.EntityId, MissionObjects.StateFor(client, obj), (int)windupTime));
                         client.Player.MapChannel.PerformRecovery.Add(actionData);
 
                         if (!obj.TriggeredByPlayers.Contains(client))
@@ -624,8 +663,11 @@ namespace Rasa.Managers
                     if (teleporter.RespawnTime <= 0)
                     {
                         // Running before it is put in the world: AddToWorld shows it at once to
-                        // whoever is in range, in the state it has then (TeleporterRunningState).
-                        teleporter.StateId = TeleporterRunningState(teleporter.EntityClassId);
+                        // whoever is in range, in the state it has then (TeleporterRunningState) -
+                        // or dark, a battleground point's waypoint, which is closed (Battlegrounds).
+                        teleporter.StateId = Battlegrounds.Instance.IsClosedWaypoint(teleporter)
+                            ? UseObjectState.TsState0
+                            : TeleporterRunningState(teleporter.EntityClassId);
                         CellManager.Instance.AddToWorld(mapChannel, teleporter);
                         teleporter.IsInWorld = true;
                     }
@@ -1499,6 +1541,9 @@ namespace Rasa.Managers
                     }
 
                     SendUsableInfo(mapChannel, obj, obj.WindupTime == 0 ? DefaultScenarioUseWindupMs : obj.WindupTime);
+
+                    // A corpse, bin or crate a mission wants searched: open to the searcher.
+                    MissionObjects.OpenFor(client, obj);
 
                     (_missionManager ?? MissionApplication.Instance).RecordProgress(
                         client,

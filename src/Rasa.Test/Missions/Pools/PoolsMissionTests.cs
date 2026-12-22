@@ -664,6 +664,15 @@ namespace Rasa.Test.Missions.Pools
             foreach (var spot in PoolsMappingThePoolsV1.Spots)
                 At(PoolsMappingThePoolsV1.MissionId, PoolsMappingThePoolsV1.Tracker, spot.X, spot.Z);
 
+            // Retread_caves_v2 moved the caves' markers to the caves the guides name; each is expected where it put it.
+            foreach (var (mission, objective, _, from, to) in PoolsRetreadCavesV2.Indicators)
+            {
+                var index = expected.FindIndex(entry => entry.Mission == mission && entry.Objective == objective &&
+                    System.Math.Abs(entry.X - from.X) < 1 && System.Math.Abs(entry.Z - from.Z) < 1);
+                if (index >= 0)
+                    expected[index] = (mission, objective, to.X, to.Z, expected[index].Radius);
+            }
+
             foreach (var (mission, objective, x, z, radius) in expected)
                 Assert.IsTrue(rows.Any(row => row.MissionId == mission && row.ObjectiveId == objective &&
                         Vector2.Distance(new((float)row.PosX, (float)row.PosZ), new((float)x, (float)z)) < 1f && row.Radius == radius),
@@ -697,7 +706,10 @@ namespace Rasa.Test.Missions.Pools
             int Stays() => Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE map_context_id = 1429 AND id NOT BETWEEN 760239 AND 760245");
 
             Assert.IsTrue(missions.All(Has));
-            Assert.AreEqual((7, 6, 6, 1, 2, 6), All(), "1305's scene holds only its marker's map (Mission_marker_maps); only the Toxicologist has a stat row");
+            // 1305's scene is Instance_marker_maps': only its marker's map. Only the Toxicologist has a stat row.
+            Assert.AreEqual((7, 6, 6, 1, 2, 6), All(), "1305's scene holds only its marker's map; only the Toxicologist has a stat row");
+            // Back to this migration first: the later Turpis_refinery adds pools of its own to the map.
+            world.GetService<IMigrator>().Migrate(TurpisRefinery);
             var stays = Stays();
 
             world.GetService<IMigrator>().Migrate(RetreadCaves);
@@ -710,7 +722,7 @@ namespace Rasa.Test.Missions.Pools
 
             world.GetService<IMigrator>().Migrate(TurpisRefinery);
             Assert.IsTrue(missions.All(Has));
-            Assert.AreEqual((7, 6, 6, 1, 2, 5), All(), "1305 has no scene until Mission_marker_maps");
+            Assert.AreEqual((7, 6, 6, 1, 2, 5), All(), "the refinery's own migration gives 1305 no scene");
         }
 
         /// <summary>
@@ -736,7 +748,10 @@ namespace Rasa.Test.Missions.Pools
             int Stays() => Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE map_context_id = 1694 AND id NOT BETWEEN 760221 AND 760238");
 
             Assert.IsTrue(missions.All(Has));
-            Assert.AreEqual((10, 13, 4, 5, 1, 7), All(), "1329 and 1132 have no scene; the docile miasma has no stat row");
+            Assert.AreEqual((10, 13, 4, 9, 1, 7), All(),
+                "1329 and 1132 have no scene; the docile miasma has no stat row; Retread_caves_v2 gives the four contacts theirs");
+            // Back to this migration first: the later Retread_caves_v2 adds pools of its own to the caves.
+            world.GetService<IMigrator>().Migrate(RetreadCaves);
             var stays = Stays();
 
             world.GetService<IMigrator>().Migrate(LamnaArmory);
@@ -772,7 +787,9 @@ namespace Rasa.Test.Missions.Pools
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id BETWEEN 760213 AND 760220"),
                 Count("SELECT COUNT(*) AS Value FROM creature_action WHERE id IN (760038, 760039)"),
                 Count("SELECT COUNT(*) AS Value FROM mission_scene_binding WHERE mission_id IN (896, 898, 903)"));
-            int Stays() => Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE map_context_id = 1465 AND id NOT BETWEEN 760213 AND 760220");
+            // The garrison of Lamna_armory_garrison (789100-789199), which comes later, goes with that one.
+            int Stays() => Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE map_context_id = 1465 AND id NOT BETWEEN 760213 AND 760220 " +
+                "AND id NOT BETWEEN 789100 AND 789199");
 
             Assert.IsTrue(missions.All(Has));
             Assert.AreEqual((8, 6, 3, 2, 3), All());

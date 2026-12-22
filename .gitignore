@@ -278,3 +278,6 @@ docs/*
 
 # Local MySQL Compose credentials (never publish)
 mysql.env
+
+# JetBrains Rider project folder
+.idea/

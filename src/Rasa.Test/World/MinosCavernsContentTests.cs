@@ -223,7 +223,10 @@ namespace Rasa.Test.World
             var warnets = living.Where(c => c.SpawnPool?.DbId == MinosCavernsContent.FirstNestPool).ToList();
             Assert.IsTrue(warnets.Count is 3 or 4, $"{warnets.Count} warnets");
             Assert.IsTrue(warnets.All(w => w.Attributes[Attributes.Health].CurrentMax == 600 && w.Attributes[Attributes.Armor].CurrentMax == 50));
-            Assert.IsTrue(warnets.All(w => Vector2.Distance(new Vector2(w.Position.X, w.Position.Z), new Vector2(-8f, 7f)) < 12f), "about their nest: " + string.Join("; ", warnets.Select(w => w.Position)));
+            // The nest's point is over a navmesh pocket: the pool spreads from the open ground beside it (SpawnPool.AreaCentre).
+            var ground = warnets[0].SpawnPool.AreaCentre;
+            Assert.IsTrue(Vector2.Distance(new Vector2(ground.X, ground.Z), new Vector2(-8f, 7f)) <= SpawnPoolManager.SpreadReach, $"open ground beside the nest: {ground}");
+            Assert.IsTrue(warnets.All(w => Vector2.Distance(new Vector2(w.Position.X, w.Position.Z), new Vector2(ground.X, ground.Z)) < 12f), "about their nest: " + string.Join("; ", warnets.Select(w => w.Position)));
             var kael = living.Where(c => c.SpawnPool?.DbId == 568032).ToList();
             Assert.AreEqual(2, kael.Count);
             Assert.IsTrue(kael.All(k => k.Attributes[Attributes.Health].CurrentMax == 1051));

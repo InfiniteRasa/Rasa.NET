@@ -232,6 +232,10 @@ namespace Rasa.Managers
             else
                 CellManager.Instance.CellCallMethod(mapChannel, actor, attached);
 
+            // Quiet, for a player's recovery to announce: kept for their client, should it
+            // cancel the action before it does (QuietLandings).
+            QuietLandings.Note(actor, effect);
+
             // A stun calls off the ability or tool a player is winding up, after the stun itself
             // has gone out.
             if (effect.IsStun && actor is Manifestation stunned)
@@ -1272,16 +1276,6 @@ namespace Rasa.Managers
             return false;
         }
 
-        /// <summary>Whether an EMP crit is suppressing the actor's armour.</summary>
-        public static bool ArmorSuppressed(Actor actor)
-        {
-            foreach (var effect in actor.ActiveEffects.Values)
-                if (effect.SuppressesArmor && !effect.IsExpired)
-                    return true;
-
-            return false;
-        }
-
         /// <summary>The actor's ranged damage after the effects on it (Laser crit): amount x (100 + sum of RangedDamagePercent) / 100, never below 0.</summary>
         public static int ApplyRangedDamage(Actor actor, int amount)
         {
@@ -1398,7 +1392,10 @@ namespace Rasa.Managers
         /// creature's RESIST_ and VULNERABLE_ flags for it (CreatureResistances: +50, -50);
         /// resisted is what came off, negative when a vulnerability added to the hit. A creature's
         /// attack carries the type of the weapon it plays (Managers.CreatureAttacks), so a
-        /// player's own resistances meet it as well.
+        /// player's own resistances meet it as well. EMP's factor for a creature's kind is not
+        /// here: it is on what gets past the shields and armour to health (EmpDamage.ToHealth).
+        /// Virulent, which goes past the armour bar, is held off by the armour the target has
+        /// left (VirulentDamage.ArmorFactor), and that counts as resisted too.
         /// </summary>
         public static int ApplyResist(Actor target, int amount, out int resisted, DamageType damageType = 0)
         {
@@ -1416,10 +1413,13 @@ namespace Rasa.Managers
 
             resist += CreatureResistances.ResistOf(target, damageType);
 
-            if (resist == 0)
+            // Virulent by the armour left (VirulentDamage).
+            var armor = VirulentDamage.ArmorFactor(target, damageType);
+
+            if (resist == 0 && armor >= 1.0)
                 return amount;
 
-            var taken = (int)Math.Round(amount * ResistMultiplier(resist));
+            var taken = (int)Math.Round(amount * ResistMultiplier(resist) * armor);
             resisted = amount - taken;
 
             return taken;
@@ -1429,7 +1429,8 @@ namespace Rasa.Managers
         /// What an attribute regenerates per period with the effects on its owner: health and
         /// power take RegenPercent (Regeneration Wave) and their own HealthRegenPercent (Bio
         /// Armor) or PowerRegenPercent (Mech Armor), armour takes ArmorRegenPercent (Base Wave,
-        /// Graviton Armor); 400 is five times the base.
+        /// Graviton Armor); 400 is five times the base. An EMP crit's Armor Suppression stops
+        /// armour regenerating at all while it is on (CritEffects.SuppressArmor).
         /// </summary>
         public static int RegenAmount(Actor actor, ActorAttributes attribute)
         {
@@ -1437,6 +1438,9 @@ namespace Rasa.Managers
 
             foreach (var effect in actor.ActiveEffects.Values)
             {
+                if (attribute.AttributeId == Attributes.Armor && effect.StopsArmorRegen && !effect.IsExpired)
+                    return 0;
+
                 switch (attribute.AttributeId)
                 {
                     case Attributes.Health:

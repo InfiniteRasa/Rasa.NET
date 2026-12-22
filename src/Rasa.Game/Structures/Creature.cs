@@ -90,6 +90,12 @@ namespace Rasa.Structures
 
         /// <summary>Who it hates and how much; what it fights is read off this (Managers.Threat).</summary>
         public HateTable Hate { get; } = new HateTable();
+
+        /// <summary>Whether it has called its side round it into this fight (Threat.CallForHelp); cleared when its table is empty.</summary>
+        internal bool CalledForHelp { get; set; }
+
+        /// <summary>Milliseconds of fighting since its last hate pulse (Threat.Pulse).</summary>
+        internal long HatePulseMs { get; set; }
         public long AggressionTime = 5000; // ToDo
 
         public float WalkSpeed { get; set; }
@@ -171,7 +177,8 @@ namespace Rasa.Structures
         /// <summary>
         /// Players and their summons may fight it, but no other creature seeks it out or turns on
         /// it: a public encounter's negotiator left free between runs (Overseer Skeev beside
-        /// Burke), who would otherwise be shot down by the AFS standing round him.
+        /// Burke), who would otherwise be shot down by the AFS standing round him; a FRIENDLY
+        /// mission NPC among hostile creatures (NpcsKeptFromCreatures).
         /// </summary>
         internal bool KeptFromCreatures { get; set; }
 

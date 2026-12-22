@@ -482,6 +482,10 @@ namespace Rasa.Test.Missions.Plateau
                 LoadMap(harness, VelonHollow);
             var copy = ThroughTheDoor(harness, VelonHollow);
             Assert.IsTrue(copy.IsSquadInstance);
+            // The copy is the test before's too: an escort it left there is, to this one's, another of the player's escorts,
+            // and its place by the player taken (BehaviorManager.EscortPlace).
+            foreach (var left in Here(copy).Where(creature => creature.SpawnPool?.FollowOwnerCharacterId > 0).ToArray())
+                CellManager.Instance.RemoveCreatureFromWorld(copy, left);
             Spawn(copy, HathenPool);
             var hathen = Here(copy).First(creature => creature.SpawnPool?.DbId == HathenPool && creature.Npc != null);
             Assert.IsFalse(Offers(harness, hathen, TheseOldBones), "it waits for Village Of The Damned");
