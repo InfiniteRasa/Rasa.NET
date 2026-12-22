@@ -35,7 +35,7 @@ namespace Rasa.Test.Missions.Crucible
         [TestMethod]
         public void TheCrucibleTintsAreWrittenAsListed()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: Data);
             var rows = Rows(harness.World);
             var tints = CrucibleCreatureTintsV1.Rows;
 
@@ -156,7 +156,7 @@ namespace Rasa.Test.Missions.Crucible
         [TestMethod]
         public void TheMigrationFollowsSetElevenBAndItsRollbackTakesOnlyItsRows()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: Data);
             var world = harness.World;
             var migrator = world.GetService<IMigrator>();
             var all = Rows(world);
@@ -176,7 +176,7 @@ namespace Rasa.Test.Missions.Crucible
         [TestMethod]
         public void UpAndDownAreEachSafeTwiceAndDownLeavesAnEditedRow()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: Data);
             var world = harness.World;
             var migrator = world.GetService<IMigrator>();
             var before = Rows(world);
