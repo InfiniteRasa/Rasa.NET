@@ -1264,7 +1264,8 @@ namespace Rasa.Test.Missions.Crucible
             int Count(string sql) => world.Database.SqlQueryRaw<int>(sql).AsEnumerable().Single();
             return (
                 Count("SELECT COUNT(*) AS Value FROM creature WHERE id BETWEEN 770000 AND 770999"),
-                Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 770000 AND 770999"),
+                // Ustor Yard also uses this range (770301-770307). Its pools belong to another map.
+                Count($"SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 770000 AND 770999 AND map_context_id <> {Rasa.Services.Preloader.UstorYardBane.Ustor}"),
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id BETWEEN 770000 AND 770999"),
                 Count("SELECT COUNT(*) AS Value FROM creature_stat WHERE id BETWEEN 770000 AND 770999"),
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id = 510025"),
