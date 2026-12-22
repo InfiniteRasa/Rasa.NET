@@ -838,7 +838,11 @@ namespace Rasa.Test.World
                 {
                     foreach (var camp in Content.PocketCamps)
                     {
-                        var at = world.SpawnPoolEntries.AsNoTracking().Single(p => p.Id == camp.Id).Position;
+                        var row = world.SpawnPoolEntries.AsNoTracking().Single(p => p.Id == camp.Id);
+                        if (!moved)
+                            Assert.AreEqual(((double)camp.Was.X, (double)camp.Was.Y, (double)camp.Was.Z),
+                                (row.PosX, row.PosY, row.PosZ), $"camp {camp.Id} exact seed coordinates");
+                        var at = row.Position;
                         Assert.IsTrue(Vector3.Distance(at, moved ? camp.At : camp.Was) < 0.01f, $"camp {camp.Id} {when}: {at}");
                     }
                 }

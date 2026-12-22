@@ -279,9 +279,14 @@ namespace Rasa.Services.Preloader
         };
 
         /// <summary>A camp's move, guarded on the place it leaves (a camp moved since is left alone): Up, or Down with the places swapped.</summary>
-        public static string MoveCamp(uint id, Vector3 from, Vector3 to) =>
-            $"UPDATE spawnpool SET pos_x = {S(to.X)}, pos_y = {S(to.Y)}, pos_z = {S(to.Z)} WHERE id = {id} AND map_context_id = {MapId} " +
-            $"AND abs(pos_x - {S(from.X)}) < 0.01 AND abs(pos_y - {S(from.Y)}) < 0.01 AND abs(pos_z - {S(from.Z)}) < 0.01;";
+        public static string MoveCamp(uint id, Vector3 from, Vector3 to, bool restoreSeed = false)
+        {
+            // WorldSpawnpoolPreloader widens the original float coordinates to doubles.
+            // Rounding those values on rollback changes the stored positions.
+            string Coordinate(float value) => restoreSeed ? N(value) : S(value);
+            return $"UPDATE spawnpool SET pos_x = {Coordinate(to.X)}, pos_y = {Coordinate(to.Y)}, pos_z = {Coordinate(to.Z)} WHERE id = {id} AND map_context_id = {MapId} " +
+                   $"AND abs(pos_x - {S(from.X)}) < 0.01 AND abs(pos_y - {S(from.Y)}) < 0.01 AND abs(pos_z - {S(from.Z)}) < 0.01;";
+        }
 
         /// <summary>A coordinate for SQL, rounded to 2 decimals, a negative one in parentheses (never "- -", which some readers take for a comment).</summary>
         private static string S(double value)
@@ -329,7 +334,7 @@ namespace Rasa.Services.Preloader
         public static IEnumerable<string> Down()
         {
             foreach (var camp in PocketCamps)
-                yield return MoveCamp(camp.Id, camp.At, camp.Was);
+                yield return MoveCamp(camp.Id, camp.At, camp.Was, restoreSeed: true);
             yield return MoveTurret(BoxedTurretAt, BoxedTurretWas);
             yield return $"DELETE FROM control_point_link WHERE kind=2 AND object_id BETWEEN {IdMin} AND {IdMax};";
             yield return $"DELETE FROM spawnpool WHERE id BETWEEN {IdMin} AND {IdMax};";
