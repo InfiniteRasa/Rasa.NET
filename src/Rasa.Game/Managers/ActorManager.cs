@@ -130,6 +130,12 @@ namespace Rasa.Managers
         }
         #region Handlers
 
+        /// <summary>
+        /// The player's client cancelled the action - they moved, mostly - and asks for it to be
+        /// called off. One still winding up is, when it comes to land. One that has landed already
+        /// cannot be: what it put on quietly for its recovery to announce, which the client threw
+        /// away with the action, is shown to them announced (QuietLandings).
+        /// </summary>
         public void RequestActionInterrupt(Client client, RequestActionInterruptPacket packet)
         {
             foreach (var action in client.Player.MapChannel.PerformRecovery)
@@ -138,8 +144,10 @@ namespace Rasa.Managers
                         if (action.ActionArgId == packet.ActionArgId)
                         {
                             action.IsInrerrupted = true;
-                            break;
+                            return;
                         }
+
+            QuietLandings.Reannounce(client, packet.ActionId, packet.ActionArgId);
         }
 
         /// <summary>
@@ -350,10 +358,21 @@ namespace Rasa.Managers
             if (target == null || amount <= 0 || target.State == CharacterState.Dead || target.State == CharacterState.Dying)
                 return 0;
 
+            // A player's ability landing on it: its bars on their client wait for the hit to be
+            // played, which their client may yet cut short (QuietLandings).
+            QuietLandings.NoteHit(target, source);
+
             // No creature's hit lands on an ambient creature, a blast or a splash included, and an
             // ambient creature's lands on nothing (AmbientCreatures). A player's is all it takes.
             if (AmbientCreatures.Spares(source, target))
                 return 0;
+
+            // A Tahrendra Base Warden Bot shot by a member with the Bot Virus is theirs, and takes nothing (TahrendraBase).
+            if (!isPeriodic && TahrendraBase.Turns(mapChannel, source, target))
+            {
+                outcome = new DamageOutcome { Immune = true };
+                return 0;
+            }
 
             if (source is Creature companion &&
                 (companion.SpawnPool?.FollowOwnerCharacterId > 0 || Game.Missions.World.CreatureGameplayRules.IsDefender(companion)) &&
@@ -412,6 +431,9 @@ namespace Rasa.Managers
                 ManifestationManager.EnterCombatOf(source);
             }
 
+            // An attacker far below its target does less (LevelGap).
+            amount = LevelGap.Scale(amount, source, target);
+
             // A shield takes its share first; a hit it takes all of goes no further.
             amount = GameEffectManager.Instance.ApplyAbsorb(mapChannel, target, amount, out var absorbed);
             outcome = new DamageOutcome { Delivered = amount, Absorbed = absorbed };
@@ -421,8 +443,8 @@ namespace Rasa.Managers
 
             var armorTaken = 0;
 
-            // Armour first - unless an EMP crit is suppressing it, when it all goes to health.
-            if (target.Attributes.TryGetValue(Attributes.Armor, out var armor) && armor.Current > 0 && !GameEffectManager.ArmorSuppressed(target))
+            // Armour first - but Virulent goes past it to health (VirulentDamage).
+            if (target.Attributes.TryGetValue(Attributes.Armor, out var armor) && armor.Current > 0 && !VirulentDamage.BypassesArmor(damageType))
             {
                 // Target Painting: that share of the hit goes past the armour.
                 // And the attacker's own piercing, the two added and at most all of it.
@@ -435,7 +457,14 @@ namespace Rasa.Managers
                     : new UpdateArmorPacket(armor, 0));
             }
 
-            var healthTaken = Math.Min(amount - armorTaken, health.Current);
+            // EMP past the armour reaches a creature's health by its kind: none of a biological
+            // creature's, half a Machina's (EmpDamage). What it spares was not dealt.
+            var toHealth = EmpDamage.ToHealth(target, damageType, amount - armorTaken);
+
+            if (toHealth < amount - armorTaken)
+                outcome = new DamageOutcome { Delivered = armorTaken + toHealth, Absorbed = absorbed };
+
+            var healthTaken = Math.Min(toHealth, health.Current);
             if (target is Creature damagedCreature)
                 CreatureManager.RecordCombatDamage(mapChannel, damagedCreature, source, armorTaken + healthTaken);
             health.Current -= healthTaken;
