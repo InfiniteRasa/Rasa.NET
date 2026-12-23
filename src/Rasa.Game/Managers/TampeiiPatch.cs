@@ -72,6 +72,13 @@ namespace Rasa.Managers
                 if (present.Count == 0)
                     return;
                 arena = Fights.GetValue(map, _ => new Arena());
+                // A disconnect can leave the journal on a later window than a new
+                // copy. Start the shared clock on the furthest active attempt, so a
+                // spent window stays spent and the untimed fallback stays untimed.
+                foreach (var client in present)
+                    for (var attempt = 10U; attempt <= 14; attempt++)
+                        if (Wants(Journal(client), attempt))
+                            arena.Attempt = Math.Max(arena.Attempt, attempt);
             }
             missions ??= MissionApplication.Instance;
             if (arena.Won)

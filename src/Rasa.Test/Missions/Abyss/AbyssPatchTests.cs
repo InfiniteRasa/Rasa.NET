@@ -262,6 +262,57 @@ namespace Rasa.Test.Missions.Abyss
         }
 
         [TestMethod]
+        [DataRow(1)]
+        [DataRow(5)]
+        public void RebuildingTheFightKeepsTheJournalsRemainingWindow(int expired)
+        {
+            using var h = WildernessRuntimeTestHarness.Create();
+            var copy = TakePatch(h, out var schayes);
+            Waves(h, copy);
+            for (var window = 0; window < expired; window++)
+            {
+                _now += 120000;
+                TampeiiPatch.Worker(copy, h.Manager);
+            }
+            var current = 9U + (uint)expired;
+            Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(h, 1363, current));
+
+            // Disconnect: discard the empty fight and restore the saved character.
+            copy.ClientList.Remove(h.Client);
+            TampeiiPatch.Worker(copy, h.Manager);
+            copy.ClientList.Add(h.Client);
+            R.Reload(h);
+            TampeiiPatch.Worker(copy, h.Manager);
+            for (var wave = 0U; wave < 5; wave++)
+            {
+                var boss = Alive(copy).Single(c => c.DbId == 810074 + wave);
+                h.MoveTo(boss.Position);
+                AshenScavengerTests.KillForGood(h, copy, boss);
+                TampeiiPatch.Worker(copy, h.Manager);
+            }
+            Assert.AreEqual(MissionObjectiveState.Failed, Objective(h, 1363, 9));
+            if (expired < 5)
+            {
+                Assert.AreEqual(120U, Left(h, current));
+                Assert.AreEqual(120U, TampeiiPatch.Remaining(h.Client.Player, out var timed));
+                Assert.AreEqual(current, timed);
+            }
+            else
+            {
+                Assert.IsNull(TampeiiPatch.Remaining(h.Client.Player, out _));
+                var lastChance = PlacedDestructibles.On(copy).Single(o => o.Object.NameOverrideId == 315 && !o.IsDown);
+                _now += 240000;
+                TampeiiPatch.Worker(copy, h.Manager);
+                Assert.AreSame(lastChance, PlacedDestructibles.On(copy).Single(o => o.Object.NameOverrideId == 315 && !o.IsDown));
+            }
+            for (var i = 0; i < 4; i++)
+                ShootNext(h, copy, false);
+            ShootNext(h, copy, true);
+            Assert.AreEqual(MissionObjectiveState.Completed, Objective(h, 1363, current));
+            TurnIn(h, schayes, 1363, 110000, 8800);
+        }
+
+        [TestMethod]
         public void LeavingTheRoomEmptyEndsTheAttemptAndAllowsACleanRetry()
         {
             using var h = WildernessRuntimeTestHarness.Create();
