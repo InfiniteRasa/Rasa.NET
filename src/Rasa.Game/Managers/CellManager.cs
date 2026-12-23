@@ -152,16 +152,17 @@ namespace Rasa.Managers
                 return;
             dynamicObject.RuntimeMapChannel = mapChannel;
 
-            // register object entity
-            EntityManager.Instance.RegisterEntity(dynamicObject.EntityId, EntityType.Object);
-            EntityManager.Instance.RegisterDynamicObject(dynamicObject);
-
             // calculate initial cell(x, z)
             var cellPosX = (uint)(dynamicObject.CellPosition.X / CellSize + CellBias);
             var cellPosZ = (uint)(dynamicObject.CellPosition.Z / CellSize + CellBias);
 
-            // create matrix
+            // create matrix: before the object is registered, so a place off the grid throws
+            // with nothing registered, and not again as a duplicate key on the next try
             var cellMatrix = CreateCellMatrix(mapChannel, cellPosX, cellPosZ);
+
+            // register object entity
+            EntityManager.Instance.RegisterEntity(dynamicObject.EntityId, EntityType.Object);
+            EntityManager.Instance.RegisterDynamicObject(dynamicObject);
 
             // add Object to the cell
             mapChannel.MapCellInfo.Cells[Centre(cellMatrix)].DynamicObjectList.Add(dynamicObject);
