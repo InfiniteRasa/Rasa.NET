@@ -100,7 +100,7 @@ namespace Rasa.Context
         protected abstract DatabaseConnectionConfiguration GetDatabaseConnectionConfiguration();
 
         /// <summary>
-        /// Applies the pending migrations for this context, one at a time, naming each one as it
+        /// Applies pending migrations. For a new database or an in-order upgrade, names each one as it
         /// starts and again as it finishes.
         ///
         /// Database.Migrate() applies the whole backlog behind a single call, so a first run on an
@@ -110,8 +110,8 @@ namespace Rasa.Context
         /// one that is visibly working, and when a migration does fail, the last line printed is
         /// the one that failed.
         ///
-        /// IMigrator.Migrate(target) applies everything up to and including its target; walking
-        /// GetPendingMigrations() in order therefore applies exactly one per call.
+        /// A migration from another branch can sort before migrations already installed.
+        /// Apply that backlog in one forward pass so EF never targets an older schema.
         ///
         /// This is still Sqlite only, as it was: MySql schemas are managed outside the server, and
         /// a server that migrated them on boot would apply a schema change to a live database
@@ -140,14 +140,24 @@ namespace Rasa.Context
             var migrator = this.GetService<IMigrator>();
             var run = Stopwatch.StartNew();
 
-            for (var i = 0; i < pending.Count; i++)
+            // An explicit target below the current version runs Down on later migrations.
+            // A targetless migration fills gaps without removing the server's newer data.
+            if (Database.GetAppliedMigrations().Any(id => string.CompareOrdinal(id, pending[0]) > 0))
             {
-                var step = Stopwatch.StartNew();
+                Console.WriteLine($"{context}: applying out-of-order migrations together: {string.Join(", ", pending)}");
+                migrator.Migrate();
+            }
+            else
+            {
+                for (var i = 0; i < pending.Count; i++)
+                {
+                    var step = Stopwatch.StartNew();
 
-                Console.WriteLine($"{context}: [{i + 1}/{pending.Count}] {pending[i]} - starting");
-                migrator.Migrate(pending[i]);
-                step.Stop();
-                Console.WriteLine($"{context}: [{i + 1}/{pending.Count}] {pending[i]} - done in {step.ElapsedMilliseconds} ms");
+                    Console.WriteLine($"{context}: [{i + 1}/{pending.Count}] {pending[i]} - starting");
+                    migrator.Migrate(pending[i]);
+                    step.Stop();
+                    Console.WriteLine($"{context}: [{i + 1}/{pending.Count}] {pending[i]} - done in {step.ElapsedMilliseconds} ms");
+                }
             }
 
             run.Stop();
