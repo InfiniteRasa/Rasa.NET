@@ -437,7 +437,7 @@ namespace Rasa.Services.Preloader
                         $"AND creature_{slot}_Id = {from} AND EXISTS (SELECT 1 FROM creature c WHERE c.id = {to});";
         }
 
-        private static string SpawnPool(uint id, uint map, double x, double y, double z, double rotation, uint respawn, double radius,
+        internal static string SpawnPool(uint id, uint map, double x, double y, double z, double rotation, uint respawn, double radius,
             params (uint Creature, uint Min, uint Max)[] creatures)
         {
             var slots = creatures.Concat(Enumerable.Repeat((Creature: 0U, Min: 0U, Max: 0U), 6)).Take(6).ToArray();

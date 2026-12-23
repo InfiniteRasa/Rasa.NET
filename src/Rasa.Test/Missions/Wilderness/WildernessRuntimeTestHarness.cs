@@ -141,13 +141,17 @@ namespace Rasa.Test.Missions.Wilderness
                 NavMeshFile.PathFor(Path.Combine(RepositoryRoot(), "navmesh"), mapName));
 
             var manifestations = new ManifestationManager(this);
+            // Each world needs its own squad copies, even when two fixtures use the same character id.
             Maps = new MapChannelManager(this, refreshStats: (_, _) => { }, assignPlayer: _ => { },
-                enterMapChannels: _ => { });
+                enterMapChannels: _ => { }, privateInstances: new PrivateMapInstanceService());
             Maps.MapChannelArray.Add(_mapContextId, Map);
             Manager = new MissionApplication(this, new Dictionary<uint, Mission>(),
                 new Dictionary<uint, MissionRewardDefinition>(), manifestations, utcNow: () => UtcNow);
             Creatures = new CreatureManager(this, manifestations, Manager);
             Objects = new DynamicObjectManager(this, Maps, missionManager: Manager);
+            // Hospitals caches the hospitals it read from the DynamicObjectManager it found first; this
+            // harness's world has its own teleporters, so a cache from an earlier harness must not be kept.
+            Hospitals.Reset();
             Install(Maps);
             Install(Manager);
             Install(Creatures);
@@ -465,6 +469,7 @@ namespace Rasa.Test.Missions.Wilderness
                 CellManager.Instance.RemoveCreatureFromWorld(Map, creature);
             foreach (var restore in _restoreServices.AsEnumerable().Reverse())
                 restore();
+            Hospitals.Reset();
             World?.Dispose();
             Context?.Dispose();
             SqliteConnection.ClearAllPools();
