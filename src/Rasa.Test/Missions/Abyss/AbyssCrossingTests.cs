@@ -20,6 +20,7 @@ using Rasa.Test.Missions.Wilderness;
 namespace Rasa.Test.Missions.Abyss
 {
     using static AbyssIcarusTests;
+    using static AbyssRuntime;
     using static MarshesFalconHoldTests;
     using static MarshesPaludosTests;
     using static PlateauCampResistanceTests;
@@ -143,21 +144,6 @@ namespace Rasa.Test.Missions.Abyss
             TurnIn(harness, joss, Barbs, 110000, 6600);
             Assert.AreEqual(0U, R.Held(harness, BarbItem));
             Assert.AreEqual(1U, R.Held(harness, trade.SelectableReward[0].ItemTemplateId));
-        }
-
-        private static void CheckCompletion(IEnumerable<PythonPacket> packets, uint mission, uint objective)
-        {
-            Assert.AreEqual(1, packets.OfType<ObjectiveCompletedPacket>().Count(packet =>
-                packet.MissionId == mission && packet.ObjectiveId == objective), $"{mission}.{objective} completed once");
-            Assert.AreEqual(1, packets.OfType<MissionCompleteablePacket>().Count(packet =>
-                packet.MissionId == mission && packet.IsCompleteable), $"{mission} now ready");
-        }
-
-        private static void TurnIn(WildernessRuntimeTestHarness harness, Creature npc, uint mission, uint xp, uint credits)
-        {
-            R.CompleteAndCheckReward(harness, npc, mission, 0, xp, credits);
-            Assert.AreEqual(1, harness.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == mission));
-            Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, npc, mission));
         }
 
         // Feed the area service the accepted walk in steps of at most a metre. The test clock
@@ -286,31 +272,8 @@ namespace Rasa.Test.Missions.Abyss
             Assert.IsTrue(PlateauRetreadCampTests.Offers(harness, carr, Guard));
         }
 
-        private static List<PythonPacket> Place(WildernessRuntimeTestHarness harness, MapChannel map, int site, uint argument = 1)
-        {
-            var device = P.SceneObject(harness, map, Styx, $"gauge-{site}");
-            harness.MoveTo(device.Position + Vector3.UnitZ);
-            harness.Drain();
-            var before = map.PerformRecovery.Count;
-            harness.Objects.RequestUseObjectPacket(harness.Client, new RequestUseObjectPacket
-            {
-                EntityId = device.EntityId, ActionId = ActionId.UseObject, ActionArgId = argument
-            });
-            if (map.PerformRecovery.Count > before)
-            {
-                var perform = map.PerformRecovery.Last();
-                map.PerformRecovery.Remove(perform);
-                ActorActionManager.Instance.PerformRecovery(map, perform);
-            }
-            var log = harness.Drain().ToList();
-            for (var round = 0; round < 2; round++)
-            {
-                harness.Manager.Scenes.Tick(map);
-                harness.Manager.Credit.Deliver(harness.Client);
-                log.AddRange(harness.Drain());
-            }
-            return log;
-        }
+        private static List<PythonPacket> Place(WildernessRuntimeTestHarness harness, MapChannel map, int site, uint argument = 1) =>
+            Use(harness, map, Styx, $"gauge-{site}", argument);
 
         [TestMethod]
         public void SixDifferentGaugesInAnyOrderUseExactlySixItems()

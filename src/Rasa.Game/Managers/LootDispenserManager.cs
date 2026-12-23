@@ -398,7 +398,7 @@ namespace Rasa.Managers
         /// member whose turn it is - and open to all of them. partyId marks its items as the
         /// squad's (Free For All). Qualified drops are appended after squad allocation.
         /// </summary>
-        internal LootDispenser Create(Client killer, Creature creature, List<Client> looters, uint partyId, ActorGameplayPolicy policy = null)
+        internal LootDispenser Create(Client killer, Creature creature, List<Client> looters, uint partyId, ActorGameplayPolicy policy = null, bool missionOnly = false)
         {
             RetryPendingRetirements();
             var mapChannel = creature?.RuntimeMapChannel;
@@ -426,8 +426,9 @@ namespace Rasa.Managers
 
             try
             {
-                CreateLoot(killer, owner, loot, (policy ?? Game.Missions.World.CreatureGameplayRules.Policy(creature)).Loot,
-                    mapContextId, creatureId, partyId);
+                if (!missionOnly)
+                    CreateLoot(killer, owner, loot, (policy ?? Game.Missions.World.CreatureGameplayRules.Policy(creature)).Loot,
+                        mapContextId, creatureId, partyId);
 
                 // A Filcher's corpse has what it stole on it too.
                 TakeOverCarried(creature, loot, owner, partyId);
@@ -615,7 +616,7 @@ namespace Rasa.Managers
         /// loot is the killer's, and in a squad's instance also that of each squad member near
         /// the corpse who has the mission (MissionLootSharers): each finds their own item on it.
         /// </summary>
-        internal void Loot(Client client, Creature creature, ActorGameplayPolicy policy = null)
+        internal void Loot(Client client, Creature creature, ActorGameplayPolicy policy = null, bool missionOnly = false)
         {
             policy ??= Game.Missions.World.CreatureGameplayRules.Policy(creature);
 
@@ -623,7 +624,7 @@ namespace Rasa.Managers
             uint partyId;
             Party party;
 
-            if (policy.Loot != null)
+            if (missionOnly || policy.Loot != null)
             {
                 looters = new List<Client> { client };
                 eligible = looters;
@@ -633,7 +634,7 @@ namespace Rasa.Managers
             else
                 (looters, partyId, party, eligible) = PartyManager.Instance.LootersFor(client, creature.Position);
 
-            var loot = Create(client, creature, looters, partyId, policy);
+            var loot = Create(client, creature, looters, partyId, policy, missionOnly);
 
             // Everyone who shared in the kill shares in its credits, whatever the method does
             // with the items.

@@ -17,6 +17,7 @@ using Rasa.Test.Missions.Wilderness;
 namespace Rasa.Test.Missions.Abyss
 {
     using static AbyssIcarusTests;
+    using static AbyssRuntime;
     using static PlateauCampResistanceTests;
     using static MarshesFalconHoldTests;
     using static MarshesPaludosTests;
@@ -379,23 +380,6 @@ namespace Rasa.Test.Missions.Abyss
                 EntityId = npc.EntityId, MissionId = Looks.MissionId, ObjectiveId = objective, PlayerFlagId = flag, ChoiceIdx = (int)choice
             });
             harness.Drain();
-        }
-
-        /// <summary>A weapon hit of <paramref name="damage"/> on the object (MarshesRetreadCityTests.Shoot), the scene run on.</summary>
-        private static List<object> Shoot(WildernessRuntimeTestHarness harness, MapChannel abyss, DynamicObject obj, int damage)
-        {
-            MarshesPreoDasTests.Steady(harness);
-            harness.MoveTo(obj.Position + new Vector3(0, 0, 1));
-            harness.Drain();
-            var action = new ActionData(harness.Client.Player, ActionId.WeaponAttack, 133, 0) { TargetId = obj.EntityId };
-            MissileManager.Instance.MissileLaunch(abyss, action, damage);
-            MissileManager.Instance.DoWork(abyss, 1000);
-            var packets = harness.Drain().Cast<object>().ToList();
-            harness.UtcNow = harness.UtcNow.AddMilliseconds(250);
-            BehaviorManager.Instance.MapChannelThink(abyss, 250);
-            harness.Manager.Scenes.Tick(abyss);
-            packets.AddRange(harness.Drain());
-            return packets;
         }
 
         private static Creature AtAckroyd(WildernessRuntimeTestHarness harness, MapChannel abyss)

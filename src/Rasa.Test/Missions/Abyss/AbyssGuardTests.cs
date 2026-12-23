@@ -52,7 +52,9 @@ namespace Rasa.Test.Missions.Abyss
             (P.Director, P.DirectorAt), (P.Alexander, P.AlexanderAt), (P.Pearce, P.PearceAt), (T.Crawford, T.CrawfordAt), (T.Cottman, AbyssFixAV1.CottmanAt),
             (R.Hayes, R.HayesAt), (R.Earhardt, R.EarhardtAt), (R.Monlo, R.MonloAt),
             (AbyssDybukkarNpcsV1.Ackroyd, AbyssDybukkarNpcsV1.AckroydAt), (AbyssSectionFiveNpcsV1.Chambers, AbyssSectionFiveNpcsV1.ChambersAt),
-            (C.Joss, C.JossAt), (C.Maxwell, C.MaxwellAt), (C.Carr, C.CarrAt), (C.Bester, C.BesterAt), (C.Granger, C.GrangerAt)
+            (C.Joss, C.JossAt), (C.Maxwell, C.MaxwellAt), (C.Carr, C.CarrAt), (C.Bester, C.BesterAt), (C.Granger, C.GrangerAt),
+            (810030, (356, 528.28, -112)), (810031, (350, 529.03, -104)), (810032, (342, 527.72, -114)),
+            (510059, (346.3, 529.4, -110.1))
         };
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
@@ -96,7 +98,7 @@ namespace Rasa.Test.Missions.Abyss
             using var harness = WildernessRuntimeTestHarness.Create();
             var hostiles = HostilePools(harness);
             foreach (var (pool, at) in new[] { (N.ColonyKingPool, N.ColonyKingAt), (N.MustangSallyPool, N.MustangSallyAt),
-                         (AbyssSectionFiveNpcsV1.SuperSoldier, AbyssSectionFiveNpcsV1.SuperSoldierAt) })
+                         (AbyssSectionFiveNpcsV1.SuperSoldier, AbyssSectionFiveNpcsV1.SuperSoldierAt), (810036U, (X: 334d, Y: 536.64d, Z: -333d)) })
                 foreach (var hostile in hostiles.Where(row => row.Id != pool))
                 {
                     var gap = Vector2.Distance(new((float)at.X, (float)at.Z), new((float)hostile.PosX, (float)hostile.PosZ)) - (float)hostile.Radius;
@@ -303,6 +305,32 @@ namespace Rasa.Test.Missions.Abyss
             return routes;
         }
 
+        // The pad to Monlo is Walks[20]. The direct navmesh descent at x 381 hits a
+        // high step on the client. Resume from Monlo for the village and from the pad
+        // for the ruins, crossing the wall where the gate has fallen.
+        internal static IReadOnlyDictionary<string, Vector3[]> SettlementWalks()
+        {
+            static Vector3 Point(Rasa.Missions.Scenes.ScenePosition at) => V(at.X, at.Y, at.Z);
+            var bots = AbyssSettlementV1.Bots.Select(Point).ToArray();
+            var gate = V(464, 556, -10);
+            var village = V(350, 528.58, -110.1);
+            var flares = AbyssPerimeterV1.Flares.Select(Point).ToArray();
+            return new Dictionary<string, Vector3[]>
+            {
+                ["Tampeii"] = new[] { village, V(346.3, 529.4, -110.1), V(342, 527.72, -114), V(350, 529.03, -104), V(356, 528.28, -112) },
+                ["Lair"] = new[] { village, V(344, 529, -248), Point(AbyssSettlementV1.Lair) },
+                ["Gate"] = new[] { Walks[20].Corners[0], gate, flares[0] },
+                ["Flares"] = flares,
+                ["Stations"] = new[] { flares[0] }.Concat(AbyssPerimeterV1.Stations.Select(Point)).ToArray(),
+                ["Reconstructors"] = new[] { gate, bots[0], flares[3], bots[1] },
+                ["West Wardens"] = new[] { flares[1], bots[2], gate },
+                ["East Wardens"] = new[] { gate, bots[3] }
+            };
+        }
+
+        internal static IReadOnlyDictionary<string, Vector3[]> VillageApproach() =>
+            new Dictionary<string, Vector3[]> { ["Waypoint to Monlo"] = Walks[20].Corners };
+
         [TestMethod]
         public void BothDirectionsOfTheCrossingWalksHaveAClientFloor()
         {
@@ -312,7 +340,7 @@ namespace Rasa.Test.Missions.Abyss
             using var meshes = new MeshLibrary(data, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(data, "maps", MapName(harness)), meshes, 1);
             var failures = new List<string>();
-            foreach (var (label, route) in CrossingWalks())
+            foreach (var (label, route) in CrossingWalks().Concat(SettlementWalks()))
             {
                 var points = route.Select(at => nav.Nearest(at) ?? at).ToArray();
                 for (var index = 1; index < points.Length; index++)

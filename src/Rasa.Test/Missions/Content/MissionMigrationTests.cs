@@ -175,6 +175,7 @@ namespace Rasa.Test.Missions.Content
         [DataRow(typeof(Rasa.Migrations.SqliteWorld.WildernessDaghdasUrn), typeof(Rasa.Migrations.MySqlWorld.WildernessDaghdasUrn))]
         [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_section_five), typeof(Rasa.Migrations.MySqlWorld.Abyss_section_five))]
         [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_tantalus_and_styx), typeof(Rasa.Migrations.MySqlWorld.Abyss_tantalus_and_styx))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_tampeii_settlement), typeof(Rasa.Migrations.MySqlWorld.Abyss_tampeii_settlement))]
         public void PairedWorldDataUsesTheSameOperationsForSqliteAndMySql(Type sqliteType, Type mySqlType)
         {
             var sqlite = (Migration)Activator.CreateInstance(sqliteType);
