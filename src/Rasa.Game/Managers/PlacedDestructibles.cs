@@ -346,6 +346,7 @@ namespace Rasa.Managers
             internal Stage Stage { get; set; }
             internal long NextAt { get; set; }
             internal long SpawnedAt { get; set; }
+            internal long DestroyedAt { get; set; }
             internal ulong SetOffBy { get; set; }
 
             public uint HitPoints => Field != null ? (uint)Math.Max(0, Field.Health) : Object?.CurrentHitPoints ?? 0;
@@ -627,7 +628,7 @@ namespace Rasa.Managers
         /// look at one (.destructible). Null if the class cannot be placed.
         /// </summary>
         public static Live PutDown(MapChannel mapChannel, EntityClasses classId, Vector3 position, double rotation,
-            uint hitPoints = 0, uint creatureId = 0, uint creatureCount = 0, uint side = WorldDestructibleEntry.SideDefault, bool @sealed = false)
+            uint hitPoints = 0, uint creatureId = 0, uint creatureCount = 0, uint side = WorldDestructibleEntry.SideDefault, bool @sealed = false, uint nameOverrideId = 0)
         {
             if (mapChannel?.MapInfo == null || WhyNot(classId, out var kind) != null)
                 return null;
@@ -646,7 +647,7 @@ namespace Rasa.Managers
                 Sealed = @sealed && kind == Kind.ForceField,
                 Comment = "put down by a GM",
                 IsPutDown = true
-            });
+            }, nameOverrideId);
         }
 
         /// <summary>Takes away what GMs put down on a map channel; the rows' stay. Returns how many went.</summary>
@@ -660,7 +661,7 @@ namespace Rasa.Managers
             return putDown.Count;
         }
 
-        private static Live Build(MapChannel map, Placement placement)
+        private static Live Build(MapChannel map, Placement placement, uint nameOverrideId = 0)
         {
             var live = new Live(placement, map)
             {
@@ -688,6 +689,7 @@ namespace Rasa.Managers
                 live.Object = new DynamicObject
                 {
                     EntityClassId = placement.ClassId,
+                    NameOverrideId = nameOverrideId,
                     DynamicObjectType = placement.Kind == Kind.Scenery ? DynamicObjectType.Scenery : DynamicObjectType.Destructible,
                     Position = placement.Position,
                     Rotation = placement.Rotation,
@@ -712,7 +714,7 @@ namespace Rasa.Managers
             return live;
         }
 
-        private static void TakeAway(Live live)
+        internal static void TakeAway(Live live)
         {
             if (Channels.TryGetValue(live.Map, out var lives))
                 lock (lives)
@@ -900,7 +902,8 @@ namespace Rasa.Managers
 
             live.Stage = Stage.Idle;
             live.NextAt = 0;
-            live.RespawnAt = RespawnAtFor(map, Now());
+            live.DestroyedAt = Now();
+            live.RespawnAt = RespawnAtFor(map, live.DestroyedAt);
 
             if (live.Placement.Kind == Kind.DestroyedSpawner)
                 Release(live, by as Manifestation);
@@ -1203,6 +1206,7 @@ namespace Rasa.Managers
                 return;
 
             live.RespawnAt = 0;
+            live.DestroyedAt = 0;
             live.Stage = Stage.Idle;
             live.NextAt = 0;
 

@@ -153,6 +153,10 @@ namespace Rasa.Managers
                 }
             }
 
+            else if (definition?.MissionId == Services.Preloader.Missions.Abyss.AbyssPatchV1.Mission &&
+                runtimeMission?.State == MissionState.Active)
+                timeRemaining = TampeiiPatch.Remaining(player, out activeDeadlineObjectiveId);
+
             var info = IssuedItemProgress.Apply(player, definition, runtimeMission, HerbalRemedyProgress.Apply(player, definition, runtimeMission, WithRewardInfo(definition, definition.CreateInfo(
                 runtimeMission.State,
                 runtimeMission.Completeable,

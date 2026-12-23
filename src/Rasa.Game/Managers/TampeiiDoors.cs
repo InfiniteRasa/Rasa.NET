@@ -55,6 +55,9 @@ namespace Rasa.Managers
             return result;
         }
 
+        internal static bool SealOpen(MapChannel map) =>
+            Copies.TryGetValue(map, out var objects) && objects[^1].StateId == UseObjectState.DoorStateOpen;
+
         public static void Worker(MapChannel map)
         {
             if (map?.MapInfo?.MapContextId != T.Map || !map.IsSquadInstance)

@@ -63,7 +63,7 @@ namespace Rasa.Test.Missions.Plateau
             // Abyss 1506 uses a Monitoring Device. In 1.16.5.0 usabledata[24925][0] is None, so the client sends 1.
             [24925] = 1,
             // Dybukkar security, comms and airstrike. The 1.16.5.0 usabledata argument is 1 or None (default 1).
-            [7469] = 1, [9337] = 1, [9474] = 1, [12986] = 1, [12987] = 1, [25891] = 1, [24712] = 1
+            [7469] = 1, [9337] = 1, [9474] = 1, [12986] = 1, [12987] = 1, [25891] = 1, [24712] = 1, [10124] = 1
         };
 
         [TestMethod]

@@ -25,7 +25,7 @@ namespace Rasa.Test.Missions.Abyss
 
         [TestMethod]
         [DataRow(2190U, 72)]
-        [DataRow(2155U, 24)]
+        [DataRow(2155U, 51)]
         public void InstanceMarkersActorsAndPadsStandOnTheirOwnMap(uint map, int expectedMarkers)
         {
             using var h = WildernessRuntimeTestHarness.Create();
@@ -267,6 +267,19 @@ namespace Rasa.Test.Missions.Abyss
                 V(-63, 0.15, 150), V(-39, 3.18, 136), V(-63, 0.15, 150),
                 V(-111, 4.18, 136), V(-85, 3.18, 126), V(-75, 4.3, 112),
                 V(-71, 4.18, 86), V(-117, 4.55, 90), V(-151, 7.18, 114)
+            },
+            ["Nests and generator"] = new[]
+            {
+                V(-51, 3.8, 26), V(-49, 3.47, 30), V(-13, 3.8, 56),
+                V(-11, 4.68, 70), V(-149, 4.66, 58), V(-153, 4.18, 8),
+                V(-149, 1.3, -38), V(-153, 4.18, 8), V(-95, 4.18, 78),
+                V(-149, 4.66, 58), V(-49, 3.47, 30), V(-51, 3.8, 26)
+            },
+            ["Patch defences"] = new[]
+            {
+                V(-64, 1.24, 242), V(-64, 0, 268), V(-64, 0, 278),
+                V(-83, 0, 295), V(-83, 0.7, 326), V(-45, 0.7, 326),
+                V(-45, 0, 295), V(-64, 1.32, 314), V(-64, 0, 268)
             }
         };
 
@@ -302,7 +315,64 @@ namespace Rasa.Test.Missions.Abyss
         [TestMethod]
         public void TampeiiFromTheOfficersToTheLavaFieldsAndBack() => CheckRoutes(2155, TampeiiWalks(), TampeiiGround());
 
-        private static void CheckRoutes(uint id, Dictionary<string, Vector3[]> byMesh, Dictionary<string, Vector3[]> byFloor)
+        internal static Dictionary<string, Vector3[]> ArcheronApproach() => new()
+        {
+            ["Charon to Archeron on foot"] = new[]
+            {
+                V(-7.5, 534.26, -166.7), V(-17, 534.09, -148), V(-17, 534.09, -142),
+                V(-47, 531.47, -38), V(-41, 529.97, -32), V(-41, 529.56, 14),
+                V(-39, 526.63, 18), V(-41, 521.56, 38), V(-39, 518.63, 42),
+                V(-41, 516.04, 56), V(-39, 516.52, 64), V(-41, 516.74, 64),
+                V(-46, 514.76, 72), V(-46, 517.48, 90), V(-47.5, 517.42, 92.5),
+                V(-48, 516.59, 112.5), V(-50, 516.06, 115), V(-47, 515.3, 141),
+                V(-48, 516.67, 144), V(-48, 516.88, 145), V(-60, 514.88, 161),
+                V(-62, 518.99, 171), V(-61.75, 519.02, 171.05), V(-62, 520.34, 173),
+                V(-70, 524.27, 177), V(-72, 525.64, 179), V(-66, 530.18, 185),
+                V(-62, 537.39, 203), V(-66, 541.35, 221), V(-76, 540.06, 229),
+                V(-90, 537.7, 229), V(-98, 538.22, 235), V(-104, 550.4, 263),
+                V(-96, 556.22, 271), V(-95, 555.47, 281)
+            }
+        };
+
+        internal static Dictionary<string, Vector3[]> RuinsApproach() => new()
+        {
+            ["Settlement waypoint to the dome"] = new[]
+            {
+                V(409.04688, 542.28, -114.91), V(464, 556, -10), V(528, 566.72, 0), V(546, 576.62, 44)
+            }
+        };
+
+        // The Brann dome has the same ramp as Ashoka. Inside this one a flat terrain
+        // sheet at 576.38 runs through it. Use the actual corridor mesh here only.
+        // Origin and axis from the client's ramp 9771 and instance entrance 25230.
+        internal static bool InDome(Vector3 at)
+        {
+            var x = at.X - 552.9536f;
+            var z = at.Z - 60.4700f;
+            var along = 0.7529f * x + 0.6581f * z;
+            return along >= -2 && along <= 33 && Math.Abs(0.6581f * x - 0.7529f * z) <= 4;
+        }
+
+        internal static Dictionary<string, Vector3[]> DomeRamp() => new()
+        {
+            ["Brann ramp to Tampeii"] = new[]
+            {
+                V(546, 576.62, 44), V(544, 577.03, 50), V(544, 577.03, 52),
+                V(552.95, 577, 60.47), V(573.58, 569.5, 78.59)
+            }
+        };
+
+        [TestMethod]
+        public void CharonToArcheronBeforeLearningTheWaypointAndTheRampToTampeii()
+        {
+            var paths = ArcheronApproach();
+            foreach (var pair in DomeRamp())
+                paths.Add(pair.Key, pair.Value);
+            CheckRoutes(2028, RuinsApproach(), paths, InDome);
+        }
+
+        private static void CheckRoutes(uint id, Dictionary<string, Vector3[]> byMesh, Dictionary<string, Vector3[]> byFloor,
+            Func<Vector3, bool> meshFloorOnly = null)
         {
             using var h = WildernessRuntimeTestHarness.Create();
             var copy = id == 2028 ? AbyssIcarusTests.EnterAbyss(h) : AbyssInstance.Enter(h, id);
@@ -327,7 +397,7 @@ namespace Rasa.Test.Missions.Abyss
                 void Walk(Vector3[] route)
                 {
                     var track = new List<Vector3>();
-                    var error = AshenFixBTests.ClientFloorLine(geometry, route, route[^1], halfWidth: 0.5f, track: track);
+                    var error = AshenFixBTests.ClientFloorLine(geometry, route, route[^1], meshFloorOnly, halfWidth: 0.5f, track: track);
                     if (error != null || track.Any(p => LavaDamage.InLava(map, p)))
                         failures.Add($"{label} {route[0]} -> {route[^1]}: {error ?? "lava"}");
                 }
