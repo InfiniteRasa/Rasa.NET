@@ -363,6 +363,21 @@ namespace Rasa.Test.Missions.Abyss
                 ["Cave mouth"] = new[] { archeron, V(-240, 544, 240) },
                 ["West bank"] = new[] { falls, Point(AbyssArcheronV1.TickAt) },
                 ["East bank"] = new[] { falls, Point(AbyssArcheronV1.GnullAt) },
+                // Walks[21] links Trent's location to Stanzler across the navmesh
+                // break at the Icarus ramp. This way out works with both camps lost.
+                ["Monlo to Agent Trent"] = new[]
+                {
+                    V(350, 528.58, -110.1), V(280, 549, -360), V(275, 548, -357), V(255, 549, -355),
+                    V(232, 549, -352), V(225, 548, -350), V(209, 547, -351), V(201, 548, -345),
+                    V(185, 549, -344), V(169, 545, -344), V(46, 540.1, -448)
+                },
+                ["Stanzler to Icarus"] = new[] { V(-6, 535.9, -545), V(-16.4, 536.3, -545.1) },
+                ["Monlo to Dybukkar waypoint"] = new[] { V(350, 528.58, -110.1), V(240.8, 549.88, 463.8) },
+                ["Dybukkar waypoint approach"] = new[]
+                {
+                    V(257, 540.84, 361), V(218, 538.5, 381), V(200.4, 540.5, 390.4),
+                    V(186.4, 550.1, 412), V(240.8, 549.88, 463.8)
+                },
                 ["Tampeii to Bane tunnel"] = new[] { V(409, 542, -115), V(401, 538, -78), V(350, 550, 74), V(318, 542, 80), tunnel },
                 ["Underground"] = new[] { tunnel, cpu[0], cpu[1], cpu[2], cpu[3] },
                 ["Assembly hall"] = new[] { tunnel, cpu[0], cpu[1], cpu[2], cpu[4], cpu[5] },
