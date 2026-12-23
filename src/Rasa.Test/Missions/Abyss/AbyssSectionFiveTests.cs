@@ -183,6 +183,43 @@ namespace Rasa.Test.Missions.Abyss
             Assert.AreEqual(1U, WildernessRanjaGorgeTests.Held(harness, offer.SelectableReward[1].ItemTemplateId), "the weapon chosen");
         }
 
+        [TestMethod]
+        public void OnlyTheSpentTankDisappearsAndItStaysGoneAfterReconnect()
+        {
+            using var h = WildernessRuntimeTestHarness.Create();
+            AbyssIcarusTests.SeedCompleted(h, ToCrisis);
+            var abyss = EnterAbyss(h, TantalusWaypoint);
+            void Start()
+            {
+                Accept(h, AtChambers(h, abyss), Horror.MissionId);
+                h.Manager.Scenes.Resume(h.Client);
+                h.Drain();
+            }
+            DynamicObject[] Visible() => abyss.DynamicObjects.Where(o => o.SceneMissionId == Horror.MissionId &&
+                o.SceneOwnerCharacterId == h.Client.Player.Id && o.IsInWorld).ToArray();
+
+            Start();
+            var tank = Visible().Single(o => o.SceneActorRole == Horror.ChamberRole(17));
+            Shoot(h, abyss, tank, (int)Horror.ChamberHitPoints - 1);
+            Assert.AreEqual(1U, tank.CurrentHitPoints);
+            Assert.HasCount(24, Visible());
+            Shoot(h, abyss, tank, 1);
+            Assert.IsFalse(tank.IsInWorld);
+            Assert.IsFalse(PracticeTargetManager.TryGetTarget(abyss, tank.EntityId, out _));
+            Assert.HasCount(23, Visible());
+            AshenIndraFacilityTests.Restart(h, abyss, Horror.MissionId);
+            var left = Visible();
+            Assert.HasCount(23, left);
+            Assert.IsFalse(left.Any(o => o.SceneActorRole == tank.SceneActorRole));
+            Assert.IsTrue(left.All(o => o.CurrentHitPoints == Horror.ChamberHitPoints));
+            Assert.AreEqual(1U, h.Client.Player.Missions[Horror.MissionId].Objectives[Horror.Destroy].Counters[0]);
+
+            Assert.IsTrue(h.Manager.TryAbandon(h.Client, Horror.MissionId));
+            Start();
+            Assert.HasCount(24, Visible());
+            Assert.AreEqual(Horror.ChamberHitPoints, Visible().Single(o => o.SceneActorRole == tank.SceneActorRole).CurrentHitPoints);
+        }
+
         /// <summary>
         /// Chambers Of Horror: after Crisis In Section Five, Chambers'. Accepted, the player's own 24 chambers (26406, name 178)
         /// stand intact on the ground, each walked to from the pad; each one shot down counts once (a dead one shot again does
@@ -219,6 +256,7 @@ namespace Rasa.Test.Missions.Abyss
             for (var index = 0; index < Horror.Needed; index++)
             {
                 packets.AddRange(Shoot(harness, abyss, tanks[index], (int)Horror.ChamberHitPoints));
+                Assert.IsFalse(tanks[index].IsInWorld, $"spent tank {index + 1}");
                 if (index == 0)
                 {
                     packets.AddRange(Shoot(harness, abyss, tanks[0], 100));

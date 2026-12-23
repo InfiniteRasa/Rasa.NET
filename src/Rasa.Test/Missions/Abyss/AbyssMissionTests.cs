@@ -544,12 +544,12 @@ namespace Rasa.Test.Missions.Abyss
         {
             using var harness = WildernessRuntimeTestHarness.Create();
             var evidence = harness.World.MissionEvidenceEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).ToArray();
-            // Keep the later notes for Fix A, Fix B, the Garrison patrol and the Warhead launcher.
+            // Keep the later notes for Fix A, Fix B, the chambers, the Garrison patrol and the Warhead launcher.
             foreach (var mission in MissionIds)
                 CollectionAssert.AreEqual(new[]
                     {
                         (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5), (MissionEvidenceSourceKind.Reconstruction, 0.3)
-                    }.Concat(mission is 1334 or 1335 or 1364 or 1420 or 1514 or 1903 ? new[] { (MissionEvidenceSourceKind.Reconstruction, 0.3) } : []).ToArray(),
+                    }.Concat(mission is 1334 or 1335 or 1344 or 1364 or 1420 or 1514 or 1903 ? new[] { (MissionEvidenceSourceKind.Reconstruction, 0.3) } : []).ToArray(),
                     evidence.Where(entry => entry.MissionId == mission).OrderBy(entry => entry.EvidenceId)
                         .Select(entry => (entry.SourceKind, entry.Confidence)).ToArray(), $"{mission} evidence");
         }
