@@ -123,9 +123,9 @@ namespace Rasa.Test.Missions.Abyss
 
         // The speaking escort is removed by the reward. A new conversation is possible only
         // with the public contact, who must not offer this mission or pay for it again.
-        private static void PayEscort(WildernessRuntimeTestHarness h, Creature escort, Creature contact, uint mission)
+        private static void PayEscort(WildernessRuntimeTestHarness h, Creature escort, Creature contact, uint mission, int choice = 0)
         {
-            R.CompleteAndCheckReward(h, escort, mission, 0, 110000, 8800);
+            R.CompleteAndCheckReward(h, escort, mission, choice, 110000, 8800);
             Assert.AreEqual(1, h.Drain().OfType<MissionRewardedPacket>().Count(packet => packet.MissionId == mission));
             Tick(h, h.Client.Player.MapChannel);
             Assert.IsTrue(MissionNpcVisibility.IsShownTo(h.Client, contact, h.Manager));
@@ -234,7 +234,14 @@ namespace Rasa.Test.Missions.Abyss
             using var h = WildernessRuntimeTestHarness.Create();
             var copy = Enter(h, 2155);
             var contact = Npc(copy, 810063);
-            Take(h, copy, Npc(copy, 810061), 1364);
+            var giver = Npc(copy, 810061);
+            var third = R.Offer(h, giver, 1364).SelectableReward[2].ItemTemplateId;
+            Assert.AreEqual(1117U, third);
+            var itemClass = h.World.ItemTemplateItemClassEntries.Single(t => t.ItemTemplateId == third).ItemClass;
+            Assert.AreEqual(8451U, itemClass, "The client calls this class Sonic RPG Launcher.");
+            Assert.AreEqual("Weapon_Avatar_GrenadeLauncher_Sonic_CMN_45_to_49",
+                h.World.EntityClassEntries.Single(e => e.Id == itemClass).ClassName);
+            Take(h, copy, giver, 1364);
             Doors(copy, "entry");
             var rack = new Vector3(-151, 8.18f, 120);
             Step(h, rack, new(-135, 4.89f, 106), new(-151, 4.18f, 108), new(-153, 5.8f, 110));
@@ -267,7 +274,9 @@ namespace Rasa.Test.Missions.Abyss
             Talk(h, arizin, 1364, 8);
             FailedTurnInPaysNothing(h, arizin, 1364, 0);
             Assert.AreEqual(1U, R.Held(h, 97544));
-            PayEscort(h, arizin, contact, 1364);
+            PayEscort(h, arizin, contact, 1364, killFirst ? 2 : 0);
+            Assert.AreEqual(killFirst ? 1U : 0U, R.Held(h, third));
+            Assert.AreEqual(0U, R.Held(h, 115942));
             Assert.AreEqual(0U, R.Held(h, 97544));
             Tick(h, copy);
             Assert.IsTrue(MissionNpcVisibility.IsShownTo(h.Client, contact, h.Manager));

@@ -544,12 +544,12 @@ namespace Rasa.Test.Missions.Abyss
         {
             using var harness = WildernessRuntimeTestHarness.Create();
             var evidence = harness.World.MissionEvidenceEntries.AsNoTracking().Where(entry => entry.ContentRevision == Revision).ToArray();
-            // Keep the later placement notes for the three Fix A missions, Fix B and the Garrison patrol.
+            // Keep the later notes for Fix A, Fix B, the Garrison patrol and the Warhead launcher.
             foreach (var mission in MissionIds)
                 CollectionAssert.AreEqual(new[]
                     {
                         (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5), (MissionEvidenceSourceKind.Reconstruction, 0.3)
-                    }.Concat(mission is 1334 or 1335 or 1420 or 1514 or 1903 ? new[] { (MissionEvidenceSourceKind.Reconstruction, 0.3) } : []).ToArray(),
+                    }.Concat(mission is 1334 or 1335 or 1364 or 1420 or 1514 or 1903 ? new[] { (MissionEvidenceSourceKind.Reconstruction, 0.3) } : []).ToArray(),
                     evidence.Where(entry => entry.MissionId == mission).OrderBy(entry => entry.EvidenceId)
                         .Select(entry => (entry.SourceKind, entry.Confidence)).ToArray(), $"{mission} evidence");
         }
@@ -636,7 +636,7 @@ namespace Rasa.Test.Missions.Abyss
                 (1987, 140000, 12500, new (uint, uint)[] { (26809, 1), (26810, 1), (26864, 1), (26931, 1) }),
                 (1350, 110000, 8800, new (uint, uint)[] { (11690, 1), (31281, 1), (32846, 1), (46190, 1) }),
                 (1365, 110000, 8800, new (uint, uint)[] { (11932, 1), (15355, 1), (48689, 1), (49625, 1) }),
-                (1364, 110000, 8800, new (uint, uint)[] { (14635, 1), (15176, 1), (48117, 1), (115942, 1) }),
+                (1364, 110000, 8800, new (uint, uint)[] { (1117, 1), (14635, 1), (15176, 1), (48117, 1) }),
                 (1362, 110000, 8800, new (uint, uint)[] { (12090, 1), (14842, 1), (48309, 1), (48405, 1) }),
                 (1363, 110000, 8800, new (uint, uint)[] { (22167, 1), (25784, 1), (33104, 1), (36807, 1) }),
                 (1943, 130000, 10000, new (uint, uint)[] { (46378, 1), (46418, 1), (46458, 1), (46498, 1) }),
