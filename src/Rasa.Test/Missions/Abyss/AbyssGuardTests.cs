@@ -348,12 +348,15 @@ namespace Rasa.Test.Missions.Abyss
                 var tables = Tables(migration);
                 Assert.IsNotEmpty(tables, $"{id} writes rows");
 
+                // Include any upstream migrations between two Abyss sets in the rollback baseline.
+                var previous = ids[ids.IndexOf(id) - 1];
+                migrator.Migrate(previous);
                 var before = Dump(world, tables);
                 migrator.Migrate(id);
                 var after = Dump(world, tables);
                 Run(world, migration.UpOperations);
                 AssertSame(after, Dump(world, tables), $"{id}: Up twice");
-                migrator.Migrate(ids[ids.IndexOf(id) - 1]);
+                migrator.Migrate(previous);
                 AssertSame(before, Dump(world, tables), $"{id}: Down after Up");
                 Run(world, migration.DownOperations);
                 AssertSame(before, Dump(world, tables), $"{id}: Down twice");

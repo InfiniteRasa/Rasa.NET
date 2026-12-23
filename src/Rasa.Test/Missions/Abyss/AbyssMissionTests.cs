@@ -43,7 +43,7 @@ namespace Rasa.Test.Missions.Abyss
         private const string FixA = "20271206000300_Abyss_fix_a";
         private const string Dybukkar = "20271206000400_Abyss_dybukkar";
         private const string FixB = "20271206000500_Abyss_fix_b";
-        private const string SectionFive = "20271207000000_Abyss_section_five";
+        private const string SectionFive = "20271207000001_Abyss_section_five";
         private const uint Walters = 810001, ColonyKing = 810002, MustangSally = 810004;
         private const uint Alexander = 810006, Pearce = 810007, Robo = 810008;
         private const uint Cottman = 510051, Crawford = 510055, Monlo = 510054;
