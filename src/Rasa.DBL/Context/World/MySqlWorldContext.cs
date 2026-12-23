@@ -35,6 +35,10 @@ namespace Rasa.Context.World
             modelBuilder.Entity<CreatureEntry>()
                 .Property(creature => creature.Comment)
                 .HasColumnType("text");
+            // The Garrison demolition scene exceeds the 65,535-byte MySQL TEXT limit.
+            modelBuilder.Entity<MissionSceneBindingEntry>()
+                .Property(scene => scene.Bindings)
+                .HasColumnType("mediumtext");
         }
     }
 }
