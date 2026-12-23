@@ -14,7 +14,6 @@ using Rasa.ClientData;
 using Rasa.Data;
 using Rasa.Managers;
 using Rasa.Services.Preloader.Missions.Abyss;
-using Rasa.Services.Preloader.Missions.Marshes;
 using Rasa.Structures;
 using Rasa.Structures.World;
 using Rasa.Test.Missions.Marshes;
@@ -61,7 +60,7 @@ namespace Rasa.Test.Missions.Abyss
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
 
         /// <summary>
-        /// Every friendly NPC of the set stands ReachClearance (an 18 m AggroRange and 2 m) outside every hostile automatic pool's
+        /// Every friendly NPC of the set stands at least 34 m outside every hostile automatic pool's
         /// circle on Abyss, never moves, has no floor over its head, and the start-up check names none of them.
         /// </summary>
         [TestMethod]
@@ -79,7 +78,7 @@ namespace Rasa.Test.Missions.Abyss
                 foreach (var hostile in hostiles)
                 {
                     var gap = Vector2.Distance(new(npc.Position.X, npc.Position.Z), new((float)hostile.PosX, (float)hostile.PosZ)) - (float)hostile.Radius;
-                    Assert.IsGreaterThanOrEqualTo(MarshesNpcsStandStillV1.ReachClearance, gap, $"NPC pool {id} and hostile pool {hostile.Id}");
+                    Assert.IsGreaterThanOrEqualTo(34f, gap, $"NPC pool {id} and hostile pool {hostile.Id}");
                 }
                 foreach (var slot in npc.SpawnSlot)
                     Assert.IsTrue(BehaviorManager.NeverMoves(CreatureManager.Instance.LoadedCreatures[slot.CreatureId]), $"{slot.CreatureId} stands still");
@@ -92,7 +91,24 @@ namespace Rasa.Test.Missions.Abyss
                 Friends.Any(friend => message.Contains($"of pool {friend.Pool}"))), string.Join("\n", found));
         }
 
-        /// <summary>The Colony King and Mustang Sally: BossClearance outside every other hostile automatic pool's circle on Abyss.</summary>
+        [TestMethod]
+        public void NeobotsAndBarbTicksHaveRoomToRefillAwayFromOtherGroups()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var hostiles = HostilePools(harness);
+            foreach (var id in new uint[] { 810037, 810038, 810039, 810040, 810048 })
+            {
+                var spawn = hostiles.Single(row => row.Id == id);
+                foreach (var other in hostiles.Where(row => row.Id != id))
+                {
+                    var gap = Vector2.Distance(new((float)spawn.PosX, (float)spawn.PosZ), new((float)other.PosX, (float)other.PosZ))
+                        - (float)(spawn.Radius + other.Radius);
+                    Assert.IsGreaterThanOrEqualTo(60f, gap, $"pool {id} and hostiles {other.Id}");
+                }
+            }
+        }
+
+        /// <summary>Each named boss keeps BossClearance from the edge of the nearest hostile pool.</summary>
         [TestMethod]
         public void TheBossesStandApartFromOtherHostilePools()
         {

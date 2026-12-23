@@ -9,7 +9,6 @@ using Rasa.ClientData;
 using Rasa.Data;
 using Rasa.Managers;
 using Rasa.Services.Preloader.Missions.Abyss;
-using Rasa.Services.Preloader.Missions.Marshes;
 using Rasa.Test.Missions.Ashen;
 using Rasa.Test.Missions.Marshes;
 using Rasa.Test.Missions.Wilderness;
@@ -42,18 +41,21 @@ namespace Rasa.Test.Missions.Abyss
             foreach (var pad in h.World.TeleporterEntries.AsNoTracking().Where(r => r.MapContextId == map && r.Type == 1 && r.Id >= 1001))
                 points.Add(($"pad {pad.Id}", V(pad.PosX, pad.PosY, pad.PosZ), 0.3f));
             var pools = h.World.SpawnPoolEntries.AsNoTracking().Where(r => r.MapContextId == map && r.Mode == 0).ToArray();
+            var enemies = pools.Where(p => new[] { p.Creature1Id, p.Creature2Id, p.Creature3Id, p.Creature4Id, p.Creature5Id, p.Creature6Id }
+                .Any(id => id != 0 && CreatureManager.Instance.LoadedCreatures.TryGetValue(id, out var c) && c.TargetCategory == TargetCategory.Hostile))
+                .ToArray();
             foreach (var pool in pools.Where(p => p.Id is >= 810000 and < 811000 || p.Id == 531021))
             {
                 var point = V(pool.PosX, pool.PosY, pool.PosZ);
                 points.Add(($"pool {pool.Id}", point, 0.5f));
-                if (CreatureManager.Instance.LoadedCreatures[pool.Creature1Id].TargetCategory == TargetCategory.Hostile)
-                    continue;
-                Assert.IsTrue(BehaviorManager.NeverMoves(CreatureManager.Instance.LoadedCreatures[pool.Creature1Id]));
-                foreach (var enemy in pools.Where(p => new[] { p.Creature1Id, p.Creature2Id, p.Creature3Id, p.Creature4Id, p.Creature5Id, p.Creature6Id }
-                    .Any(id => id != 0 && CreatureManager.Instance.LoadedCreatures.TryGetValue(id, out var c) && c.TargetCategory == TargetCategory.Hostile)))
+                var hostile = enemies.Contains(pool);
+                if (!hostile)
+                    Assert.IsTrue(BehaviorManager.NeverMoves(CreatureManager.Instance.LoadedCreatures[pool.Creature1Id]));
+                foreach (var enemy in enemies.Where(p => p.Id != pool.Id))
                 {
-                    var gap = Vector3.Distance(point, V(enemy.PosX, enemy.PosY, enemy.PosZ)) - (float)enemy.Radius;
-                    Assert.IsGreaterThanOrEqualTo(MarshesNpcsStandStillV1.ReachClearance, gap, $"{pool.Id} and hostiles {enemy.Id}");
+                    var gap = Vector2.Distance(new(point.X, point.Z), new((float)enemy.PosX, (float)enemy.PosZ))
+                        - (float)(pool.Radius + enemy.Radius);
+                    Assert.IsGreaterThanOrEqualTo(hostile ? 60f : 34f, gap, $"pool {pool.Id} and hostiles {enemy.Id}");
                 }
             }
 
