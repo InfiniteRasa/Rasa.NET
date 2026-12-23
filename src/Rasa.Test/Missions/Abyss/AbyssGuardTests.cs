@@ -428,10 +428,11 @@ namespace Rasa.Test.Missions.Abyss
                 .Concat(AbyssChambersOfHorrorV1.ChambersAt.Select((at, i) => (AbyssChambersOfHorrorV1.ChamberRole(i), new Vector3(at.X, at.Y, at.Z), F.Walkable, MarkerHeight)))
                 .Concat(AbyssPenumbraStrainV1.Researchers.Select(one => (AbyssPenumbraStrainV1.Role(one.Name), new Vector3(one.At.X, one.At.Y, one.At.Z), F.Walkable, MarkerHeight)))
                 .Concat(harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == AbyssMissionDataV1.Revision).AsEnumerable()
+                    .Where(entry => AbyssMissionTests.ExpectedMap(entry.MissionId, entry.ObjectiveId) == Map)
                     .Select(entry => ($"marker {entry.MissionId}.{entry.ObjectiveId}/{entry.IndicatorId}", V(entry.PosX, entry.PosY, entry.PosZ), F.Walkable, MarkerHeight)))
                 .ToList();
             Assert.HasCount(Friends.Length + 4 + AbyssHumanFactorV1.Computers.Length + 1 + AbyssSectionFiveNpcsV1.MachinaPools.Length +
-                AbyssChambersOfHorrorV1.ChambersAt.Length + AbyssPenumbraStrainV1.Researchers.Length + AbyssMissionTests.Indicators, places);
+                AbyssChambersOfHorrorV1.ChambersAt.Length + AbyssPenumbraStrainV1.Researchers.Length + AbyssMissionTests.OpenMapIndicators, places);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
             var (floors, ceilings) = F.Surfaces(geometry, places.Select(place => (place.Item2, place.Item3)).ToList());
