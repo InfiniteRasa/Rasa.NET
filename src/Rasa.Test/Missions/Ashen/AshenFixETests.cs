@@ -15,6 +15,7 @@ using Rasa.Structures;
 using Rasa.Missions.Content;
 using Rasa.Missions.Scenes;
 using Rasa.Navigation;
+using Rasa.Services.Preloader.Missions.Abyss;
 using Rasa.Services.Preloader.Missions.Ashen;
 using Rasa.Structures.World;
 using Rasa.Test.Missions.Marshes;
@@ -186,7 +187,7 @@ namespace Rasa.Test.Missions.Ashen
         /// <summary>
         /// Row 13: the consoles keep their user within MaxUseHeight of their floor (3 m; the floors are 13.4 m apart), as the World
         /// DB's scene holds it; the field is opt-in: no other Ashen scene object has it, and a use action without it writes no
-        /// "maxUseHeight" (the JSON of every other scene stays as it was).
+        /// "maxUseHeight". The three Abyss instances also opt in for their multi-level objectives.
         /// </summary>
         [TestMethod]
         public void OnlyTheConsolesKeepTheirUserOnTheirFloor()
@@ -194,6 +195,10 @@ namespace Rasa.Test.Missions.Ashen
             using var harness = WildernessRuntimeTestHarness.Create();
             var scenes = harness.World.Set<MissionSceneBindingEntry>().AsNoTracking().ToList();
             var consoles = 0;
+            var instanceActions = new Dictionary<uint, int>
+            {
+                [1790] = 11, [1822] = 3, [1987] = 3, [1350] = 3, [1364] = 1, [1362] = 5, [1946] = 7
+            };
             foreach (var entry in scenes)
             {
                 var scene = JsonSerializer.Deserialize<MissionSceneDefinition>(entry.Bindings, MissionContentCodec.Options);
@@ -203,9 +208,16 @@ namespace Rasa.Test.Missions.Ashen
                         Assert.AreEqual(X.MaxUseHeight, actor.UseAction.MaxUseHeight, $"{actor.Role}: used only from its floor");
                         consoles++;
                     }
+                    else if (entry.ContentRevision == AbyssMissionDataV1.Revision && instanceActions.ContainsKey(entry.MissionId))
+                    {
+                        Assert.AreEqual(3f, actor.UseAction.MaxUseHeight, $"{entry.MissionId} {actor.Role} requires the right floor");
+                        instanceActions[entry.MissionId]--;
+                    }
                     else
                         Assert.AreEqual(0f, actor.UseAction.MaxUseHeight, $"{entry.MissionId} {actor.Role}: no floor limit (opt-in)");
             }
+            foreach (var (mission, missing) in instanceActions)
+                Assert.AreEqual(0, missing, $"{mission} has the expected number of height-limited actions");
             Assert.AreEqual(4, consoles, "1277's four consoles");
             Assert.IsTrue(X.MaxUseHeight is > 0 and < 13.4f / 2, $"a floor limit ({X.MaxUseHeight} m) under half the 13.4 m between the floors");
             Assert.IsFalse(JsonSerializer.Serialize(new SceneObjectAction(1, 1, 1), MissionContentCodec.Options).Contains("maxUseHeight", StringComparison.OrdinalIgnoreCase),

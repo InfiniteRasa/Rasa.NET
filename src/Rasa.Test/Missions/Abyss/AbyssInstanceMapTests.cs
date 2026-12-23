@@ -38,7 +38,7 @@ namespace Rasa.Test.Missions.Abyss
                 foreach (var actor in scene.Actors.Values)
                     if (actor.Position is { } p)
                         points.Add(($"{mission} {actor.Role}", V(p.X, p.Y, p.Z), 2f));
-            foreach (var pad in h.World.TeleporterEntries.AsNoTracking().Where(r => r.MapContextId == map && r.Type == 1 && r.Id >= 1001))
+            foreach (var pad in h.World.TeleporterEntries.AsNoTracking().Where(r => r.MapContextId == map && r.Type == 1))
                 points.Add(($"pad {pad.Id}", V(pad.PosX, pad.PosY, pad.PosZ), 0.3f));
             var pools = h.World.SpawnPoolEntries.AsNoTracking().Where(r => r.MapContextId == map && r.Mode == 0).ToArray();
             var enemies = pools.Where(p => new[] { p.Creature1Id, p.Creature2Id, p.Creature3Id, p.Creature4Id, p.Creature5Id, p.Creature6Id }

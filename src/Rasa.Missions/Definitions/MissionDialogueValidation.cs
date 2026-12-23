@@ -32,6 +32,7 @@ namespace Rasa.Missions.Definitions
                 if (!Enum.IsDefined(typeof(MissionDialogueKind), topic.Kind) ||
                     !ValidId(mission.MissionId) || !ValidId(dialogId) || !ValidId(topic.NpcPackageId) ||
                     topic.SourceCreatureId == 0 ||
+                    (topic.SingleAnswer && topic.Kind != MissionDialogueKind.Choice) ||
                     topic.PlayerFlagId > int.MaxValue ||
                     !mission.Objectives.TryGetValue(topic.ObjectiveId, out var objective))
                 {
@@ -64,12 +65,12 @@ namespace Rasa.Missions.Definitions
                 if (topic.Kind == MissionDialogueKind.Choice)
                 {
                     if (topic.TransitionId.HasValue || topic.Choices == null ||
-                        // Some native prompts have one explicit answer and two blank strings
-                        // (1950, package 2469). Never bind a blank answer as a second action.
-                        topic.Choices.Count < 1 || topic.Choices.Count > 3 ||
+                        (topic.SingleAnswer ? topic.Choices.Count != 1 : topic.Choices.Count is < 2 or > 3) ||
                         !Enumerable.Range(1, topic.Choices.Count).All(topic.Choices.ContainsKey))
                     {
-                        yield return $"{prefix}: choice dialogue must map one to three consecutive native indices starting at 1";
+                        yield return topic.SingleAnswer
+                            ? $"{prefix}: confirmation dialogue must map only native index 1"
+                            : $"{prefix}: choice dialogue must map native indices 1 and 2, optionally 3";
                         continue;
                     }
                 }

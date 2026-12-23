@@ -35,6 +35,26 @@ namespace Rasa.Test.Missions.Abyss
             Assert.IsFalse(PlateauRetreadCampTests.Offers(harness, npc, mission));
         }
 
+        internal static void TryOtherFloor(WildernessRuntimeTestHarness h, MapChannel map, uint mission, string role)
+        {
+            var device = P.SceneObject(h, map, mission, role);
+            var state = device.StateId;
+            foreach (var dy in new[] { -3.5f, 3.5f })
+            {
+                h.MoveTo(device.Position + new Vector3(0, dy, 1));
+                h.Drain();
+                var before = map.PerformRecovery.Count;
+                h.Objects.RequestUseObjectPacket(h.Client, new RequestUseObjectPacket
+                {
+                    EntityId = device.EntityId, ActionId = ActionId.UseObject, ActionArgId = 1
+                });
+                var refused = h.Drain().OfType<Rasa.Packets.MapChannel.Server.UserActionFailedPacket>().Single();
+                Assert.AreEqual(PlayerMessage.PmTargetOutOfRange, refused.MsgId, $"{mission} {role}, offset {dy}");
+                Assert.AreEqual(before, map.PerformRecovery.Count);
+                Assert.AreEqual(state, device.StateId);
+            }
+        }
+
         internal static List<PythonPacket> Use(WildernessRuntimeTestHarness harness, MapChannel map, uint mission, string role, uint argument = 1)
         {
             var device = P.SceneObject(harness, map, mission, role);

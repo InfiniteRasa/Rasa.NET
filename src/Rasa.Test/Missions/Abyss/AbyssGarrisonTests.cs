@@ -124,7 +124,7 @@ namespace Rasa.Test.Missions.Abyss
 
         [TestMethod]
         public void BothRepairYardPassagesStayOnTheSquadCopy() =>
-            CheckPassages(2190, (1001, 1002), (1003, 1004), (1004, 1003), (1002, 1001));
+            CheckPassages(2190, (891, 892), (893, 894), (894, 893), (892, 891));
 
         internal static void CheckPassages(uint map, params (uint From, uint To)[] links)
         {

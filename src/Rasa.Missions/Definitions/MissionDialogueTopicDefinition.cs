@@ -23,12 +23,15 @@ namespace Rasa.Missions.Definitions
         public MissionRequirement Requirement { get; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public uint? SourceCreatureId { get; }
+        /// <summary>Explicit confirmation prompt with only one non-empty native answer.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool SingleAnswer { get; }
 
         [JsonConstructor]
         public MissionDialogueTopicDefinition(uint objectiveId, uint npcPackageId, uint playerFlagId,
             MissionDialogueKind kind = MissionDialogueKind.Completion, uint? transitionId = null,
             IReadOnlyDictionary<int, uint> choices = null, uint? dialogObjectiveId = null,
-            MissionRequirement requirement = null, uint? sourceCreatureId = null)
+            MissionRequirement requirement = null, uint? sourceCreatureId = null, bool singleAnswer = false)
         {
             ObjectiveId = objectiveId;
             NpcPackageId = npcPackageId;
@@ -38,6 +41,7 @@ namespace Rasa.Missions.Definitions
             DialogObjectiveId = dialogObjectiveId;
             Requirement = requirement;
             SourceCreatureId = sourceCreatureId;
+            SingleAnswer = singleAnswer;
             Choices = choices == null ? null :
                 new ReadOnlyDictionary<int, uint>(new Dictionary<int, uint>(choices));
         }

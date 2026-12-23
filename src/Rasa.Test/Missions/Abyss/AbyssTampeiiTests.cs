@@ -74,6 +74,7 @@ namespace Rasa.Test.Missions.Abyss
             Doors(copy, "entry");
             Use(h, copy, 1350, "smoke");
             Assert.AreEqual(MissionObjectiveState.Inactive, Objective(h, 1350, 6));
+            TryOtherFloor(h, copy, 1350, "storage");
             Use(h, copy, 1350, "storage");
             Assert.AreEqual(1U, R.Held(h, 97515));
             Assert.IsTrue(h.Manager.TryAbandon(h.Client, 1350));

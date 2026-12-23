@@ -7,6 +7,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Rasa.Test.Missions.Plateau
 {
+    using Rasa.Services.Preloader.Missions.Abyss;
     using Rasa.Services.Preloader.Missions.Plateau;
     using Rasa.Structures;
     using Rasa.Structures.World;
@@ -1309,7 +1310,10 @@ namespace Rasa.Test.Missions.Plateau
 
             Assert.AreEqual(1.5, world.CreatureScaleEntries.AsNoTracking().Single(row => row.Id == PlateauGiantKillerV1.Goliath).Scale,
                 "Goliath is half again his model's size (PlateauGiantKillerScaleV1)");
-            Assert.AreEqual(1, world.CreatureScaleEntries.AsNoTracking().Count(), "no other creature has a size of its own");
+            Assert.AreEqual(2.0, world.CreatureScaleEntries.AsNoTracking().Single(row => row.Id == AbyssOmegaV1.Mutant).Scale,
+                "The transformed Dr. Sandorf in Omega Labs stands twice his ordinary size");
+            CollectionAssert.AreEquivalent(new uint[] { PlateauGiantKillerV1.Goliath, AbyssOmegaV1.Mutant },
+                world.CreatureScaleEntries.AsNoTracking().Select(row => row.Id).ToArray());
 
             world.GetService<IMigrator>().Migrate("20270921000100_Take_down_field_action");
             Assert.AreEqual(0, world.CreatureScaleEntries.AsNoTracking().Count(), "Goliath's size goes with Plateau_giant_killer");

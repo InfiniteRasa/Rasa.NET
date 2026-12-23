@@ -67,6 +67,7 @@ namespace Rasa.Test.Missions.Abyss
             void Open(uint n, string role)
             {
                 Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(h, 1790, n), role);
+                TryOtherFloor(h, copy, 1790, role);
                 Use(h, copy, 1790, role);
                 Assert.AreEqual(MissionObjectiveState.Completed, Objective(h, 1790, n), role);
             }

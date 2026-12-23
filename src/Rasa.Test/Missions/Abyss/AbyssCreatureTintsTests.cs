@@ -63,9 +63,12 @@ namespace Rasa.Test.Missions.Abyss
         [TestMethod]
         public void ReturningToOmegaLabsPreservesEarlierMapsAndBothKindsOfLocalRecolour()
         {
-            using var h = WildernessRuntimeTestHarness.Create(targetWorldMigration: After);
+            using var h = WildernessRuntimeTestHarness.Create();
             var world = h.World;
             var migrator = world.GetService<IMigrator>();
+            // Inspect the historical rows without starting the current mission loader
+            // against a revision that predates the Omega launch confirmation.
+            migrator.Migrate(After);
             var before = Read(world);
             var ours = Tints.Rows.Select(row => row.Id).ToHashSet();
             // The Crucible's 531021 shares an id range, and Ashen already owns 531008.
@@ -84,6 +87,9 @@ namespace Rasa.Test.Missions.Abyss
             Assert.AreEqual(before.Count, again.Count);
             foreach (var (id, pair) in before)
                 Assert.AreEqual(down.GetValueOrDefault(id, pair), again[id], $"{id}");
+
+            migrator.Migrate();
+            Assert.IsFalse(h.Manager.LoadMissions().BlocksReadiness);
         }
     }
 }

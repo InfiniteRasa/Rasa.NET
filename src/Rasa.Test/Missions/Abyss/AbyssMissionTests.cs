@@ -1198,7 +1198,7 @@ namespace Rasa.Test.Missions.Abyss
             Assert.AreEqual(Count("SELECT COUNT(*) AS Value FROM creature_appearance WHERE id = 810012"), up.Item6, "Chambers has Ackroyd's look");
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM creature WHERE id = 810016 AND name_id = 9243 AND faction = 1"));
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM creature WHERE id = 810017 AND name_id = 9735 AND class_id = 23125 AND level = 45 " +
-                                     "AND max_hp = 4000 AND faction = 0 AND action1 = 70004 AND action2 = 68055 AND action3 = 0"));
+                                     "AND max_hp = 4000 AND faction = 0 AND action1 = 70004 AND action2 = 810017 AND action3 = 0"));
             Assert.AreEqual(1, Count("SELECT COUNT(*) AS Value FROM creature WHERE id = 810018 AND name_id = 9734 AND class_id = 24085 AND level = 46 AND max_hp = 5100"));
             Assert.AreEqual(5, Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 810019 AND 810023 AND creature_1_Id = 810017 " +
                                      "AND creature_1_max_count = 3 AND radius = 0 AND map_context_id = 2028"), "the Machina pools");

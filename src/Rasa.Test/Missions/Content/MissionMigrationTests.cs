@@ -185,6 +185,9 @@ namespace Rasa.Test.Missions.Content
         [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_creature_tints), typeof(Rasa.Migrations.MySqlWorld.Abyss_creature_tints))]
         [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_garrison_patrol), typeof(Rasa.Migrations.MySqlWorld.Abyss_garrison_patrol))]
         [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_warhead_launcher), typeof(Rasa.Migrations.MySqlWorld.Abyss_warhead_launcher))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_instance_passages), typeof(Rasa.Migrations.MySqlWorld.Abyss_instance_passages))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_creature_attacks), typeof(Rasa.Migrations.MySqlWorld.Abyss_creature_attacks))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_launch_confirmation), typeof(Rasa.Migrations.MySqlWorld.Abyss_launch_confirmation))]
         public void PairedWorldDataUsesTheSameOperationsForSqliteAndMySql(Type sqliteType, Type mySqlType)
         {
             var sqlite = (Migration)Activator.CreateInstance(sqliteType);

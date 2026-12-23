@@ -45,7 +45,7 @@ namespace Rasa.Test.Missions.Abyss
 
         [TestMethod]
         public void SiloLiftStaysInTheSquadCopyBothWays() =>
-            AbyssGarrisonTests.CheckPassages(2203, (1005, 1006), (1006, 1005));
+            AbyssGarrisonTests.CheckPassages(2203, (895, 896), (896, 895));
 
         private static MapChannel ClearedLabs(WildernessRuntimeTestHarness h)
         {
@@ -143,6 +143,7 @@ namespace Rasa.Test.Missions.Abyss
                 var computer = P.SceneObject(h, copy, 1946, role);
                 Assert.AreEqual(332U, computer.NameOverrideId);
                 Assert.AreEqual(UseObjectState.TsState0, computer.StateId);
+                TryOtherFloor(h, copy, 1946, role);
                 Use(h, copy, 1946, role);
                 Assert.AreEqual(MissionObjectiveState.Completed, Objective(h, 1946, n));
                 Assert.AreEqual(UseObjectState.TsState1, P.SceneObject(h, copy, 1946, role).StateId);
