@@ -53,6 +53,21 @@ namespace Rasa.Test.Missions.Thunderhead
         [TestCleanup]
         public void Restore() => PlateauGiantKillerSquadTests.RestoreClock();
 
+        [TestMethod]
+        public void QuassoStationIsIsolatedBetweenTestWorlds()
+        {
+            using (var first = WildernessRuntimeTestHarness.Create())
+            {
+                ThunderheadSubstationTests.EnterThunderhead(first);
+                var station = IntoQuasso(first);
+                Assert.IsTrue(station.IsSquadInstance);
+            }
+
+            using var next = WildernessRuntimeTestHarness.Create();
+            Assert.IsEmpty(next.Maps.SquadInstancesOf(Q.Quasso),
+                "A new world must not tick the previous world's squad instance.");
+        }
+
         /// <summary>
         /// Jawan offers Bug Em, Andrews nothing; in the station Lacey offers Help Bug Em at once and Kill the Crustie only after Bug
         /// Em; the prisoner offers The Other Cell at once; each its giver's only.

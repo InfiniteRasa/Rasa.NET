@@ -141,8 +141,9 @@ namespace Rasa.Test.Missions.Wilderness
                 NavMeshFile.PathFor(Path.Combine(RepositoryRoot(), "navmesh"), mapName));
 
             var manifestations = new ManifestationManager(this);
+            // Each world needs its own squad copies, even when two fixtures use the same character id.
             Maps = new MapChannelManager(this, refreshStats: (_, _) => { }, assignPlayer: _ => { },
-                enterMapChannels: _ => { });
+                enterMapChannels: _ => { }, privateInstances: new PrivateMapInstanceService());
             Maps.MapChannelArray.Add(_mapContextId, Map);
             Manager = new MissionApplication(this, new Dictionary<uint, Mission>(),
                 new Dictionary<uint, MissionRewardDefinition>(), manifestations, utcNow: () => UtcNow);
