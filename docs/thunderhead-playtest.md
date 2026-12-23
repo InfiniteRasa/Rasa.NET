@@ -7,7 +7,7 @@ Format: `- [ ] <mission id> <name> (<zone>): <what to look at>`.
 
 ## Ligo Thunderhead
 
-Set 1, Substation E-104 (migration `20271115000000_Thunderhead_substation_e104`). Map 1911 (`adv_arieki_ligo_thunderhead`),
+Set 1, Substation E-104 (migration `20271115000001_Thunderhead_substation_e104`). Map 1911 (`adv_arieki_ligo_thunderhead`),
 log category 10000021 "Battlefield (Thunderhead)". New rows: Captain Jacobs 800000, Juroaz 800001 (pool 800002), Thrax pools
 800003-800005; next free id 800006. All five missions level 42 (ESTIMATE: the zone's band 42-44, Ellatha). The E-104 NPCs
 are upstream's rows: Captain Howry 510039, Corporal MacGruber 510041, Sergeant Dempster 510046 (about 953-955, 440.6,
@@ -96,7 +96,7 @@ Sigal Cisra 510047 (package 1390) on the Larai tower deck (-533.9, 380.45, -199.
   marker r20; squad credit within 200 m. Use the personal "Black Box" (class 22105, name 287) at (572, 345.11, -95) by the
   downed dropship (marker "Downed Dropship"): it gives the "Dropship Sensor Data" (119009) and opens 3. Talk to Irial and
   choose "Deliver Data" (variant 851): he takes the data. 1 and 2 in any order. Turn in at Swona: 90000 XP, 6150 credits
-  (ESTIMATE, no source), no items. Look: Grundran's look and fight (weapon of the Plateau Prototype Juggernaut), the black
+  (ESTIMATE, no source), no items. Look: Grundran's look and fight (the Plateau Prototype Juggernaut's gun, mortars and blackhole), the black
   box's look, Irial's choice text 19466.
 
 ### Play sheet, set 2

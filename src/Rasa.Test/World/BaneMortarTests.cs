@@ -106,8 +106,11 @@ namespace Rasa.Test.World
 
         /// <summary>
         /// The mortars on their pads. The Devil's Den's two are its level 20 Bane Light Howitzers
-        /// once Devils_den has run (DevilsDenContent), as the rest of its pools are its own rows; the
-        /// Sheitan Highway's four on Ashen Desert each hold their own copy of the Ashen mortar once
+        /// once Devils_den has run (DevilsDenContent), as the rest of its pools are its own rows.
+        /// Purgas Station's seven are the Thunderhead's level 43 mortar once Purgas_station_level_one
+        /// has run (PurgasStationContent), the station being for squads in their 40s; Tahrendra Base's
+        /// its own Bane Mortar once Tahrendra_base has (TahrendraBaseContent.Recast).
+        /// The Sheitan Highway's four on Ashen Desert each hold their own copy of the Ashen mortar once
         /// Ashen_sheitan_highway has run (AshenSheitanHighwayNpcsV1: Artillery Annihilation counts
         /// each mortar on its own objective), and so do the trench's four once Ashen_conscription_base has run
         /// (AshenConscriptionBaseNpcsV1: Death from Above's Mortar 1-4). All run after Bane_mortars: <paramref name="fullyMigrated"/>, the World DB
@@ -145,7 +148,8 @@ namespace Rasa.Test.World
                 var creature = fullyMigrated && pool.MapContextId == DevilsDenContent.Den ? DevilsDenContent.Howitzer
                     : fullyMigrated && highway >= 0 ? Rasa.Services.Preloader.Missions.Ashen.AshenSheitanHighwayNpcsV1.Mortars[highway].Creature
                     : fullyMigrated && trench >= 0 ? Rasa.Services.Preloader.Missions.Ashen.AshenConscriptionBaseNpcsV1.Mortars[trench].Creature
-                    : zone.Creature;
+                    : fullyMigrated && pool.MapContextId == PurgasStationContent.Map ? PurgasStationContent.StationMortar
+                    : fullyMigrated && pool.MapContextId == TahrendraBaseContent.Tahrendra ? TahrendraBaseContent.Mortar : zone.Creature;
                 Assert.AreEqual((creature, (byte)1, (byte)1, 0u), (pool.Creature1Id, pool.Creature1MinCount, pool.Creature1MaxCount, pool.Creature2Id), $"pool {pool.Id}: one mortar");
                 Assert.AreEqual(0.0, pool.Radius, $"pool {pool.Id}: where its pad is");
                 Assert.AreEqual(BaneMortars.Respawn, pool.RespawnTime);

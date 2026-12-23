@@ -13,8 +13,6 @@ namespace Rasa.Test.World
     using Rasa.Packets.MapChannel.Server;
     using Rasa.Packets.Protocol;
     using Rasa.Services.Preloader;
-    using Rasa.Services.Preloader.Missions.Ashen;
-    using Rasa.Services.Preloader.Missions.Crucible;
     using Rasa.Structures;
     using Rasa.Structures.World;
     using Rasa.Test.Missions.Wilderness;
@@ -162,10 +160,7 @@ namespace Rasa.Test.World
             Assert.AreEqual(0xFF1E003Cu, rows[520036].Hue, "Seymour, (60, 0, 30)");
             Assert.IsNull(rows[520053].Hue, "Mox Alpha Male, stock");
 
-            // With them the Crucible rows (Crucible_creature_tints, CrucibleCreatureTintsTests) and the Ashen rows
-            // (Ashen_creature_tints, AshenCreatureTintsTests), no other: 103 + 52 + 50.
-            Assert.AreEqual(ValverdeCreatureTints.Rows.Count + CrucibleCreatureTintsV1.Rows.Count + AshenCreatureTintsV1.Rows.Count, rows.Count);
-            Assert.AreEqual(205, rows.Count);
+            Assert.AreEqual(ValverdeCreatureTints.Rows.Count, rows.Count);
             foreach (var (id, hue) in ValverdeCreatureTints.Rows)
             {
                 Assert.AreEqual(hue, rows[id].Hue, $"creature {id} hue");
@@ -199,8 +194,6 @@ namespace Rasa.Test.World
             // Up again keeps the GM's rows as they are and puts back the rest.
             migrator.Migrate(Data);
             Run(world, ValverdeCreatureTints.Up());
-            // And the later migrations again (the Crucible rows, which the rollback took too).
-            migrator.Migrate();
 
             var after = Rows(world);
             Assert.AreEqual(before.Count, after.Count);
@@ -243,8 +236,13 @@ namespace Rasa.Test.World
                 $"SELECT COUNT(*) AS Value FROM sqlite_master WHERE type = 'table' AND name = '{CreatureTintEntry.TableName}'")
             .AsEnumerable().Single();
 
-        private static Dictionary<uint, (uint? Hue, uint? Hue2)> Rows(DbContext world) =>
-            world.Set<CreatureTintEntry>().AsNoTracking().ToList().ToDictionary(row => row.Id, row => (row.Hue, row.Hue2));
+        /// <summary>The Valverde creatures' rows. Later content writes tints of its own (Colonel Herring, Lamna Armory).</summary>
+        private static Dictionary<uint, (uint? Hue, uint? Hue2)> Rows(DbContext world)
+        {
+            var valverde = ValverdeCreatureTints.Rows.Select(row => row.CreatureId).ToHashSet();
+            return world.Set<CreatureTintEntry>().AsNoTracking().ToList().Where(row => valverde.Contains(row.Id))
+                .ToDictionary(row => row.Id, row => (row.Hue, row.Hue2));
+        }
 
         private static void Run(DbContext world, IEnumerable<string> statements)
         {

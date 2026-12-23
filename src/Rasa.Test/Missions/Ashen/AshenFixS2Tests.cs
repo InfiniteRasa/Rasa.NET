@@ -65,7 +65,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheHallsPlacesStandInCentralOperations()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             Assert.AreEqual(Now, Mine(harness.World));
             Assert.AreEqual(S2.BlastNow(), Scene(harness.World), "1498's scene: fix M's, the teleporter and Slocombe moved");
             Assert.AreNotEqual(S2.BlastBefore(), S2.BlastNow());
@@ -76,8 +76,7 @@ namespace Rasa.Test.Missions.Ashen
         /// <summary>
         /// The client floor: set 19's and set 20's hall places stand on the terrain heightmap alone (no placed mesh within 0.7 m of
         /// it). Fix S2's places stand on Central Operations' mesh floor (the pads' and Slocombe's on it, the teleporter's too), on one
-        /// navmesh region with the ramp's foot, which is not joined to the charge's (the navmesh has the terrain plate, not the ramp:
-        /// no NPC route crosses, none of 1498, 1551, 1499, 1501 moves one). The walk down the spiral from the deck and the walks in
+        /// navmesh region with the ramp foot and the charge since the December update. The walk down the spiral from the deck and the walks in
         /// Central Operations pass the client-floor rules there and back at every start shift, also with the 2 m edge margin
         /// (terrain off over the ramp). Slocombe and the teleporter are within use range of the walk's end, the pad walks end inside
         /// their pad's 2 m trigger and keep 2.5 m (2D) off the other pads.
@@ -86,7 +85,7 @@ namespace Rasa.Test.Missions.Ashen
         public void TheNewPlacesAreOnTheClientsFloorAndTheOldOnesWereNot()
         {
             var dataDir = F.ClientData();
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", AshenIndraFacilityTests.MapName(harness, Raid.Facility)), meshes, 1);
             bool OnTerrain((Vector3 A, Vector3 B, Vector3 C) t) =>
@@ -110,7 +109,7 @@ namespace Rasa.Test.Missions.Ashen
                 Assert.AreEqual(at.Y, nav.GroundHeight(at + new Vector3(0, 1, 0)) ?? 0, 0.5, $"{at}: navmesh ground");
                 Assert.IsTrue(nav.Connected(foot, at) ?? false, $"{at}: one navmesh region with the ramp's foot");
             }
-            Assert.IsFalse(nav.Connected(new Vector3(Raid.ChargeAt.X, Raid.ChargeAt.Y, Raid.ChargeAt.Z), foot) ?? false, "the navmesh does not join Central Operations to the charge (the terrain plate)");
+            Assert.IsTrue(nav.Connected(new Vector3(Raid.ChargeAt.X, Raid.ChargeAt.Y, Raid.ChargeAt.Z), foot) ?? false, "the December navmesh joins Central Operations to the charge");
 
             foreach (var (classId, at, yaw) in new[]
                      {

@@ -35,7 +35,7 @@ namespace Rasa.Test.Missions.Thunderhead
         private const uint Map = 1911;
         private const uint Ashen = 1734;
         private const string Revision = "thunderhead_1_16_5";
-        private const string Substation = "20271115000000_Thunderhead_substation_e104";
+        private const string Substation = "20271115000001_Thunderhead_substation_e104";
         private const string FixA = "20271115000100_Thunderhead_fix_a";
         private const string ViddiaCamp = "20271115000200_Thunderhead_viddia_camp";
         private const string ViddiaChain = "20271115000300_Thunderhead_viddia_chain";
@@ -52,7 +52,8 @@ namespace Rasa.Test.Missions.Thunderhead
         private const string PlayFollowUp = "20271115000950_Thunderhead_play_follow_up";
         private const string DannersStays = "20271115000960_Thunderhead_1766_danners_stays";
         private const string GroundFixes = "20271115000970_Thunderhead_ground_fixes";
-        private const string Latest = GroundFixes;
+        private const string GrundranAttacks = "20271115000980_Thunderhead_grundran_attacks";
+        internal const string Latest = GrundranAttacks;
 
         private const uint Jacobs = 800000, Juroaz = 800001, Howry = 510039, MacGruber = 510041, Dempster = 510046, Karter = 790042;
         private const uint Yrun = 800006, Grundran = 800007, Irial = 510045, Swona = 510048, Cisra = 510047;
@@ -187,6 +188,7 @@ namespace Rasa.Test.Missions.Thunderhead
             var grundran = world.CreatureEntries.AsNoTracking().Single(row => row.Id == Grundran);
             Assert.AreEqual((10308U, 44U, 24555U, 16700U), (grundran.NameId, grundran.Level, grundran.ClassId, grundran.MaxHitPoints), "Grundran");
             Assert.AreNotEqual(1U, grundran.Faction, "Grundran is not friendly");
+            Assert.AreEqual((750027U, 790001U, 790002U), (grundran.Action1, grundran.Action2, grundran.Action3), "Grundran's gun, mortars and blackhole");
             var grundranStat = world.CreatureStatEntries.AsNoTracking().Single(row => row.Id == Grundran);
             Assert.AreEqual((16700, 300), (grundranStat.Health, grundranStat.Armor), "Grundran's stats");
             Assert.IsFalse(world.NpcPackageEntries.AsNoTracking().Any(row => row.Id == Grundran), "Grundran: no package");
@@ -1006,6 +1008,31 @@ namespace Rasa.Test.Missions.Thunderhead
             var topic = salvage.Dialogue.Single();
             Assert.AreEqual((3U, 1379U, 851U, Rasa.Missions.Definitions.MissionDialogueKind.Choice), (topic.ObjectiveId, topic.NpcPackageId, topic.PlayerFlagId, topic.Kind), "Irial's choice");
             CollectionAssert.AreEquivalent(new[] { new KeyValuePair<int, uint>(1, 1), new KeyValuePair<int, uint>(2, 1) }, topic.Choices.ToArray(), "both choices deliver");
+        }
+
+        [TestMethod]
+        public void GrundranGainsThePrototypeAttacksOnlyInTheOriginalEmptySlots()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: GroundFixes);
+            var world = harness.World;
+            var migrator = world.GetService<IMigrator>();
+            (uint, uint) Slots()
+            {
+                var row = world.CreatureEntries.AsNoTracking().Single(c => c.Id == Grundran);
+                return (row.Action2, row.Action3);
+            }
+
+            Assert.AreEqual((0U, 0U), Slots());
+            migrator.Migrate(GrundranAttacks);
+            Assert.AreEqual((790001U, 790002U), Slots());
+            migrator.Migrate(GroundFixes);
+            Assert.AreEqual((0U, 0U), Slots());
+
+            world.Database.ExecuteSqlRaw("UPDATE creature SET action2 = 750027 WHERE id = 800007");
+            migrator.Migrate(GrundranAttacks);
+            Assert.AreEqual((750027U, 0U), Slots());
+            migrator.Migrate(GroundFixes);
+            Assert.AreEqual((750027U, 0U), Slots());
         }
 
         /// <summary>

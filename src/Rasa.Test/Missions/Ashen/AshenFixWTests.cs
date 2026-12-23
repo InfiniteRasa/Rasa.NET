@@ -58,7 +58,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheBossesAttackWithRowsTheirModelsAnimate()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var world = harness.World;
             Assert.AreEqual(Now, Bosses(world));
             Assert.AreEqual("790376: 55048 790243 0 0 0 0 0 0; 790664: 790244 54016 0 0 0 0 0 0; 790666: 790245 0 0 0 0 0 0 0 | rows 3", Bosses(world),

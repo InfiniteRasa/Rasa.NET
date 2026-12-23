@@ -1264,7 +1264,8 @@ namespace Rasa.Test.Missions.Crucible
             int Count(string sql) => world.Database.SqlQueryRaw<int>(sql).AsEnumerable().Single();
             return (
                 Count("SELECT COUNT(*) AS Value FROM creature WHERE id BETWEEN 770000 AND 770999"),
-                Count("SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 770000 AND 770999"),
+                // Ustor Yard also uses this range (770301-770307). Its pools belong to another map.
+                Count($"SELECT COUNT(*) AS Value FROM spawnpool WHERE id BETWEEN 770000 AND 770999 AND map_context_id <> {Rasa.Services.Preloader.UstorYardBane.Ustor}"),
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id BETWEEN 770000 AND 770999"),
                 Count("SELECT COUNT(*) AS Value FROM creature_stat WHERE id BETWEEN 770000 AND 770999"),
                 Count("SELECT COUNT(*) AS Value FROM npc_package WHERE id = 510025"),
@@ -2402,7 +2403,7 @@ namespace Rasa.Test.Missions.Crucible
         [TestMethod]
         public void ChaukasFactoryRollsBackWithItsMigration()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: FixL);
             var world = harness.World;
             bool Has(uint mission) => world.MissionContentDefinitionEntries.AsNoTracking()
                 .Any(entry => entry.MissionId == mission && entry.ContentRevision == CrucibleMissionDataV1.Revision);
@@ -2420,8 +2421,7 @@ namespace Rasa.Test.Missions.Crucible
                 Assert.AreEqual(now, SetTwelveB.Any(Has));
                 Assert.AreEqual(full, SetFifteen.Any(Has), "set 15 is a later migration's: it goes with the rollback and is not put back");
                 Assert.AreEqual(full ? AllRows : now ? SetTwelveBRows : SetElevenBRows, Rows(world));
-                // The Ashen tints (Ashen set 21, a later migration) go with the rollback and are not put back.
-                Assert.AreEqual(full ? tints : tints - AshenCreatureTintsV1.Rows.Count, Tints(), "set 14's tints stay");
+                Assert.AreEqual(tints, Tints(), "set 14's tints stay");
                 Assert.AreEqual(3, world.MissionEvidenceEntries.AsNoTracking().Count(entry => entry.ContentRevision == CrucibleMissionDataV1.Revision &&
                     CrucibleFixIV1.Missions.Contains(entry.MissionId) && entry.EvidenceId == CrucibleFixIV1.Evidence), "fix job I stays");
             }
@@ -2512,7 +2512,7 @@ namespace Rasa.Test.Missions.Crucible
         [TestMethod]
         public void FixKRollsBackWithItsMigration()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: FixL);
             var world = harness.World;
             var migrator = world.GetService<IMigrator>();
             Assert.AreEqual((770024U, 770025U, 770026U), (CrucibleFixKV1.Pools[0], CrucibleFixKV1.Pools[1], CrucibleFixKV1.Pools[2]), "1208's drone pools");

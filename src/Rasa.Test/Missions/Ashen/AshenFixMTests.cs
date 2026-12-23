@@ -61,7 +61,6 @@ namespace Rasa.Test.Missions.Ashen
         /// <item>1360's own Watch Post pool 790565 on the way into the Watch Post (1395 requires 1360).</item>
         /// <item>1452's own Kretas 790603 in Central Administration (the area round him).</item>
         /// <item>Valve 1 in the processing room of upstream 531088 (set 16's valve rule break; its walk passes 531088).</item>
-        /// <item>Kretas' teleporter 18.0 m from 531095's draws (Central Administration's west end; its walk passes at 12.4 m).</item>
         /// <item>Tananda, her area and the men's stop 16.6-17.1 m from upstream 531051's draws: the Cave In's floor is all within
         /// 20 m of them (the best spot 19.8 m, a 2-sample corner), and the walk there passes through them.</item>
         /// <item>The Bane's pool, 1537's own target.</item>
@@ -74,7 +73,6 @@ namespace Rasa.Test.Missions.Ashen
             ["leg: Diren to the Watch Post"] = new() { [790565] = 0 },
             ["area: 1452/2"] = new() { [790603] = 0 },
             ["place: valve 1"] = new() { [531088] = 0 },
-            ["place: Kretas' teleporter"] = new() { [531095] = 17 },
             ["place: Tananda"] = new() { [531051] = 16 },
             ["area: 1536/1"] = new() { [531051] = 16 },
             ["place: the men's stop"] = new() { [531051] = 15.5f },
@@ -160,7 +158,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void ThePlacesAndWalksKeepOutOfThePoolsReach()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: "20271110002210_Ashen_indra_command_center");
             Assert.AreEqual(AshenSpawnReach.AggroRange, new Creature().AggroRange, "Creature.AggroRange");
             var failures = new List<string>();
             var report = new List<string>();
@@ -371,7 +369,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheRowsAreFixMs()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var world = harness.World;
             const string revision = AshenMissionDataV1.Revision;
             static Vector3 At(double x, double y, double z) => new((float)x, (float)y, (float)z);

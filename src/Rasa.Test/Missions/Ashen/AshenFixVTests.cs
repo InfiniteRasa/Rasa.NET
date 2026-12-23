@@ -37,7 +37,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheLifeSupportSystemFollowsTheClientsChain()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             Assert.AreEqual(AshenFixV2V1.QueenNow(), Scene(harness.World), "1501's scene: fix V2's, on fix V's");
             Assert.AreEqual(V.QueenNow(), AshenFixV2V1.QueenBefore(), "fix V2 guards on fix V's scene");
             Assert.AreEqual(1, Evidence(harness.World), "fix V's evidence row");

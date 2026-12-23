@@ -52,7 +52,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheLabPoolsAndTheirMarkersAreSmaller()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             Assert.AreEqual(Now, Mine(harness.World));
             foreach (var (pool, at, marker, objective, _, now) in T.Pools)
             {
@@ -72,7 +72,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void EveryDrawStandsOnTheLabFloor()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var copy = AshenConscriptionEntryTests.IntoFacility(harness);
             var charge = new Vector3((float)AshenFixMV1.LabChargeAt.X, (float)AshenFixMV1.LabChargeAt.Y, (float)AshenFixMV1.LabChargeAt.Z);
             foreach (var (id, _, _, _, before, now) in T.Pools)

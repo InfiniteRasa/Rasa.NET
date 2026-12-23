@@ -45,7 +45,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheAshenTintsAreWrittenAsListed()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var rows = Rows(harness.World);
             var tints = AshenCreatureTintsV1.Rows;
 
@@ -81,7 +81,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void EachTintIsOnTheCreatureRowOfItsClassAndLevelAndKeepsItsSources()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var ids = AshenCreatureTintsV1.Rows.Select(row => row.CreatureId).ToList();
             var creatures = harness.World.CreatureEntries.AsNoTracking().Where(row => ids.Contains(row.Id)).ToDictionary(row => row.Id);
             var earlier = ValverdeCreatureTints.Rows.Select(row => row.CreatureId)
@@ -111,7 +111,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void EachNewAshenCreatureHasATintRowOrIsLeftOutWithItsReason()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var tinted = AshenCreatureTintsV1.Rows.Select(row => row.CreatureId).ToHashSet();
             var leftOut = AshenCreatureTintsV1.LeftOut;
             var creatures = harness.World.CreatureEntries.AsNoTracking().Where(row => row.Id >= 790000 && row.Id < 800000).ToList();
@@ -137,7 +137,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheAshenCreaturesSpawnWithTheirTints()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var templates = CreatureManager.Instance.LoadedCreatures;
 
             Assert.AreEqual(((uint?)ThraxRed, (uint?)ThraxRed), templates[531008].RowTint);
@@ -164,7 +164,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheMigrationFollowsSetTwentyAndItsRollbackTakesOnlyItsRows()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var world = harness.World;
             var migrator = world.GetService<IMigrator>();
             var all = Rows(world);
@@ -184,7 +184,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void UpAndDownAreEachSafeTwiceAndDownLeavesAnEditedRow()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var world = harness.World;
             var migrator = world.GetService<IMigrator>();
             var before = Rows(world);

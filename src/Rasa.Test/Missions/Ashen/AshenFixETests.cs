@@ -376,7 +376,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void FixERollsBackWithItsMigration()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             var world = harness.World;
             string Scene() => world.Set<MissionSceneBindingEntry>().AsNoTracking()
                 .Single(entry => entry.MissionId == X.MissionId && entry.ContentRevision == AshenMissionDataV1.Revision).Bindings;
@@ -425,7 +425,7 @@ namespace Rasa.Test.Missions.Ashen
             using (var atFixE = WildernessRuntimeTestHarness.Create(targetWorldMigration: FixE))
                 others = Others(atFixE.World);
             Assert.AreNotEqual(X.SceneBefore(), X.SceneNow(), "fix E changes the scene");
-            Fixed("all migrations");
+            Fixed("all original Ashen migrations");
 
             world.GetService<IMigrator>().Migrate(AshenMissionTests.Previous(world, FixE));
             world.ChangeTracker.Clear();

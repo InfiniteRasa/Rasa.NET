@@ -385,7 +385,7 @@ namespace Rasa.Test.Missions.Ashen
                     if (!Inside(talk.MissionId, talk.ObjectiveId, new((float)pool.PosX, (float)pool.PosY, (float)pool.PosZ)))
                         outside.Add($"{talk.MissionId}.{talk.ObjectiveId} NPC pool {pool.Id}");
                 }
-            Assert.AreEqual(4 + 4 + 3 + 4 + 1 + 5 + 1 + 1, checkedTargets, "Mason Linier, Emmons, Yamamoto and Daris Linier; set 6's Latan (1254's four talks), Yamamoto (1258, 1259), Mason Linier (1261); set 11's Hale (1298's four talks); set 13's Endala (1282.2); set 14's five captains (1358), Botha (1736.2; the obelisk is a scene object) and set 20's Yamamoto (1501.6; Humphries, Lukaz and the queen are scene actors, Jawan is on Thunderhead)");
+            Assert.AreEqual(4 + 4 + 3 + 4 + 1 + 5 + 1, checkedTargets, "Mason Linier, Emmons, Yamamoto and Daris Linier; set 6's Latan (1254's four talks), Yamamoto (1258, 1259), Mason Linier (1261); set 11's Hale (1298's four talks); set 13's Endala (1282.2); set 14's five captains (1358), Botha (1736.2; the obelisk is a scene object)");
             Assert.IsEmpty(outside, string.Join(", ", outside));
         }
 
@@ -447,7 +447,7 @@ namespace Rasa.Test.Missions.Ashen
             var markers = harness.World.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == AshenMissionDataV1.Revision ||
                 entry.MissionId == AshenEchoesInTheSandV1.MissionId && entry.ContentRevision == Rasa.Services.Preloader.Missions.Crucible.CrucibleMissionDataV1.Revision).ToList();
             Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators + AshenMissionTests.CavernsIndicators + AshenMissionTests.OutpostIndicators +
-                AshenMissionTests.HiveIndicators + AshenMissionTests.EntryIndicators + AshenMissionTests.QueenIndicators, markers, "the Ashen markers");
+                AshenMissionTests.HiveIndicators, markers, "the Ashen markers");
             var near = new List<string>();
             foreach (var marker in markers)
             {
@@ -483,8 +483,7 @@ namespace Rasa.Test.Missions.Ashen
                 .Where(marker => MissionMarkerProjection.ResolveMap(catalog, marker.MissionId, marker.ObjectiveId, new MissionIndicator { IndicatorId = marker.IndicatorId }) == Map)
                 .Select(marker => (Label: $"{marker.MissionId}.{marker.ObjectiveId}/{marker.IndicatorId}", At: new Vector3((float)marker.PosX, (float)marker.PosY, (float)marker.PosZ)))
                 .ToList();
-            Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators + AshenMissionTests.EntryDesertIndicators +
-                AshenMissionTests.QueenDesertIndicators, markers, "the Ashen markers on Ashen Desert");
+            Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators, markers, "the Ashen markers on Ashen Desert");
             using var meshes = new MeshLibrary(dataDir, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(dataDir, "maps", MapName(harness)), meshes, 1);
             var (floors, _) = F.Surfaces(geometry, markers.Select(marker => (marker.At + new Vector3(0, MarkerHeight - F.MaxUnder, 0), F.Walkable)).ToList());
@@ -620,8 +619,7 @@ namespace Rasa.Test.Missions.Ashen
                 entry.MissionId == AshenEchoesInTheSandV1.MissionId && entry.ContentRevision == Rasa.Services.Preloader.Missions.Crucible.CrucibleMissionDataV1.Revision).ToList()
                 .Where(marker => MissionMarkerProjection.ResolveMap(catalog, marker.MissionId, marker.ObjectiveId, new MissionIndicator { IndicatorId = marker.IndicatorId }) == Map)
                 .ToList();
-            Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators + AshenMissionTests.EntryDesertIndicators +
-                AshenMissionTests.QueenDesertIndicators, markers, "the Ashen markers on Ashen Desert");
+            Assert.HasCount(AshenMissionTests.Indicators + AshenMissionTests.EchoesIndicators, markers, "the Ashen markers on Ashen Desert");
             var failures = new List<string>();
             foreach (var marker in markers)
             {
@@ -663,7 +661,8 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void EachAshenMigrationRunsUpTwiceAndDownTwice()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            // Compare just the Ashen batch. Later upstream migrations also reposition instance markers.
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: "20271110002210_Ashen_indra_command_center");
             var world = harness.World;
             var assembly = world.GetService<IMigrationsAssembly>();
             var migrator = world.GetService<IMigrator>();
@@ -688,12 +687,16 @@ namespace Rasa.Test.Missions.Ashen
                 var tables = Tables(migration);
                 Assert.IsNotEmpty(tables, $"{id} writes rows");
 
+                // Other zones can have migrations between the quests and dropships.
+                // Compare each rollback with the database directly before this migration.
+                var previous = ids[ids.IndexOf(id) - 1];
+                migrator.Migrate(previous);
                 var before = Dump(world, tables);
                 migrator.Migrate(id);
                 var after = Dump(world, tables);
                 Run(world, migration.UpOperations);
                 AssertSame(after, Dump(world, tables), $"{id}: Up twice");
-                migrator.Migrate(ids[ids.IndexOf(id) - 1]);
+                migrator.Migrate(previous);
                 AssertSame(before, Dump(world, tables), $"{id}: Down after Up");
                 Run(world, migration.DownOperations);
                 AssertSame(before, Dump(world, tables), $"{id}: Down twice");

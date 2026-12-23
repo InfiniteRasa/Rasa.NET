@@ -57,7 +57,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheConsoleTakesTheDevicesUse()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: AshenMissionTests.BeforeHandoff);
             Assert.AreEqual(V2.QueenNow(), Scene(harness.World), "1501's scene: fix V2's");
             Assert.AreEqual(Now, Mine(harness.World), "marker 4 on the console, fix V2's evidence");
             Assert.AreEqual((7468u, 55u, 56u), (V2.ConsoleClass, V2.ConsoleReady, V2.ConsoleSet), "UsableTwoStateBaneConsoleSwitchV01, as 1499's and 1979's");

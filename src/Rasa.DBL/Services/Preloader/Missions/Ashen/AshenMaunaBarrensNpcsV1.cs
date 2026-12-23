@@ -100,7 +100,7 @@ namespace Rasa.Services.Preloader.Missions.Ashen
 
         /// <summary>Thrax Overseer Exing's pool (World DB), the place before and the place now.</summary>
         public const uint Exing = 520007;
-        public static readonly (double X, double Y, double Z) ExingBefore = (-281.0, 340.3999938964844, -252.0);
+        public static readonly (double X, double Y, double Z) ExingBefore = (-285.53, 337.19, -257.21);  // Pools_off_pockets, 20271024000000
         public static readonly (double X, double Y, double Z) ExingAt = (-289, 332.98, -264);
 
         /// <summary>The new NPCs: id, comment, the row they copy, name, level, package, place.</summary>

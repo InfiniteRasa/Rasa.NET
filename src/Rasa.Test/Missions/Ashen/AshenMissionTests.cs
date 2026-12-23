@@ -59,6 +59,11 @@ namespace Rasa.Test.Missions.Ashen
     public class AshenMissionTests
     {
         /// <summary>The Ashen Desert missions the World migrations enable on the Ashen revision, for the tests that pin the enabled set.</summary>
+        // The last migration containing the original facility. Its replay tests cover upgrades
+        // from existing Ligo worlds. The current facility has a separate revision and test suite.
+        internal const string BeforeHandoff = "20271110002200_Ashen_fix_w";
+        internal static uint[] ActiveMissionIds => MissionIds.Except(Rasa.Services.Preloader.ConscriptionFacilityContent.Missions).ToArray();
+
         internal static readonly uint[] MissionIds =
         {
             AshenDustiestPlaceV1.MissionId, AshenReportToStonewallV1.MissionId, AshenFithikInfestationV1.MissionId,
@@ -242,7 +247,7 @@ namespace Rasa.Test.Missions.Ashen
             using var harness = WildernessRuntimeTestHarness.Create();
             var enabled = harness.World.MissionContentDefinitionEntries.AsNoTracking()
                 .Where(entry => entry.Enabled && entry.ContentRevision == AshenMissionDataV1.Revision).ToArray();
-            CollectionAssert.AreEquivalent(MissionIds, enabled.Select(entry => entry.MissionId).ToArray());
+            CollectionAssert.AreEquivalent(ActiveMissionIds, enabled.Select(entry => entry.MissionId).ToArray());
             foreach (var (mission, giver, receiver, level) in expected)
             {
                 var entry = enabled.Single(row => row.MissionId == mission);
@@ -254,7 +259,7 @@ namespace Rasa.Test.Missions.Ashen
                 Assert.AreEqual(mission == 1355, entry.Shareable, $"{mission} shareable");
             }
             Assert.IsFalse(harness.Manager.LoadMissions().BlocksReadiness);
-            foreach (var id in MissionIds)
+            foreach (var id in ActiveMissionIds)
                 Assert.IsTrue(harness.Manager.LoadedMissions[id].IsOperational,
                     $"{id}: {harness.Manager.LoadedMissions[id].OperationalDiagnostic}");
         }
@@ -450,7 +455,7 @@ namespace Rasa.Test.Missions.Ashen
                 (1501, 13399, new (uint, uint, uint, uint?)[] { (1, 14284, 14285, null), (2, 14287, 14288, null), (3, 17309, 17310, null),
                     (4, 17312, 17313, null), (5, 17323, 17324, null), (6, 17326, 17327, null), (7, 17337, 17338, null) })
             };
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: BeforeHandoff);
             foreach (var (mission, title, objectives) in expected)
             {
                 Assert.AreEqual(title, harness.World.MissionContentDefinitionEntries.AsNoTracking()
@@ -889,7 +894,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void OnlyTheFollowUpsRequireAMission()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: BeforeHandoff);
             // Set 3's three need none (TaRapedia: no requirement; triage chain 13); set 4's three neither (TaRapedia).
             // Set 5's three need both Fallen Soldiers and Xanxless Job (TaRapedia).
             var prerequisites = harness.World.MissionPrerequisiteEntries.AsNoTracking().Where(entry => entry.ContentRevision == AshenMissionDataV1.Revision)
@@ -959,7 +964,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheSourcesAreTrustedAsFarAsTheyGo()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: BeforeHandoff);
             var evidence = harness.World.MissionEvidenceEntries.AsNoTracking()
                 .Where(entry => entry.ContentRevision == AshenMissionDataV1.Revision).ToArray();
             foreach (var mission in MissionIds)
@@ -1098,7 +1103,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void IndicatorsAreOnAshenDesertAndAboveUnnamedButTheClientsNamedOnes()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: BeforeHandoff);
             var indicators = harness.World.MissionIndicatorEntries.AsNoTracking()
                 .Where(entry => entry.ContentRevision == AshenMissionDataV1.Revision).ToArray();
             Assert.HasCount(Indicators + CavernsIndicators + OutpostIndicators + HiveIndicators + EntryIndicators + QueenIndicators, indicators);
@@ -1152,7 +1157,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void EveryVisibleObjectiveHasAMarker()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: BeforeHandoff);
             var world = harness.World;
             var revision = AshenMissionDataV1.Revision;
             var marked = world.MissionIndicatorEntries.AsNoTracking().Where(entry => entry.ContentRevision == revision)
@@ -1179,7 +1184,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void TheMarkersStandAtTheirObjectivesTargets()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: BeforeHandoff);
             var rows = harness.World.MissionIndicatorEntries.AsNoTracking()
                 .Where(entry => entry.ContentRevision == AshenMissionDataV1.Revision).ToList();
             var expected = new List<(uint Mission, uint Objective, double X, double Z, double Radius)>
@@ -1615,8 +1620,8 @@ namespace Rasa.Test.Missions.Ashen
             Assert.IsFalse(world.MissionObjectiveDefinitionEntries.Any(entry => entry.ContentRevision == AshenMissionDataV1.Revision && missions.Contains(entry.MissionId)));
             Assert.IsFalse(world.MissionPrerequisiteEntries.Any(entry => entry.ContentRevision == AshenMissionDataV1.Revision && missions.Contains(entry.MissionId)));
             var back = ExingAt();
-            Assert.IsLessThan(0.01, System.Math.Abs(back.X + 281) + System.Math.Abs(back.Y - 340.4) + System.Math.Abs(back.Z + 252),
-                $"Exing back at upstream's (-281, 340.4, -252), is {back}");
+            Assert.IsLessThan(0.01, System.Math.Abs(back.X + 285.53) + System.Math.Abs(back.Y - 337.19) + System.Math.Abs(back.Z + 257.21),
+                $"Exing back at upstream's (-285.53, 337.19, -257.21), is {back}");
             Assert.IsTrue(MissionIds.Take(5).All(Has), "set 1 stays");
 
             world.GetService<IMigrator>().Migrate(MaunaBarrens);
@@ -2025,7 +2030,7 @@ namespace Rasa.Test.Missions.Ashen
         [TestMethod]
         public void FixDRollsBackWithItsMigration()
         {
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: FixD);
             var world = harness.World;
             (uint, uint)[] Items() => world.MissionRewardItemEntries.AsNoTracking()
                 .Where(entry => entry.MissionId == 1264 && entry.ContentRevision == AshenMissionDataV1.Revision)
@@ -2866,7 +2871,7 @@ namespace Rasa.Test.Missions.Ashen
                 [8044] = 0,
                 [26423] = 153
             };
-            using var harness = WildernessRuntimeTestHarness.Create();
+            using var harness = WildernessRuntimeTestHarness.Create(targetWorldMigration: BeforeHandoff);
             var used = 0;
             foreach (var scene in Scenes(harness))
                 foreach (var actor in scene.Scene.Actors.Values.Where(actor => actor.UseAction != null))

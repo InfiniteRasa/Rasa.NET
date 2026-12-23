@@ -165,10 +165,10 @@ namespace Rasa.Services.Preloader.Missions.Ashen
             yield return $"DELETE FROM teleporter WHERE id IN ({string.Join(", ", Pads.Select(pad => pad.Id))}) AND map_context_id = {Facility} AND type = {LocalTeleporter};";
         }
 
-        public static IEnumerable<string> Down()
+        public static IEnumerable<string> Down(bool keepJawan = false)
         {
-            var all = string.Join(", ", Creatures.Select(id => id.ToString(CultureInfo.InvariantCulture)));
-            yield return $"DELETE FROM spawnpool WHERE id IN ({string.Join(", ", PoolIds)});";
+            var all = string.Join(", ", Creatures.Where(id => !keepJawan || id != Jawan).Select(id => id.ToString(CultureInfo.InvariantCulture)));
+            yield return $"DELETE FROM spawnpool WHERE id IN ({string.Join(", ", PoolIds.Where(id => !keepJawan || id != Jawan))});";
             yield return $"DELETE FROM npc_package WHERE id IN ({all});";
             yield return $"DELETE FROM creature_stat WHERE id IN ({all});";
             yield return $"DELETE FROM creature_appearance WHERE id IN ({all});";

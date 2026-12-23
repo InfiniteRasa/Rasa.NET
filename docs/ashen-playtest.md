@@ -1,5 +1,10 @@
 # Ligo Ashen Desert missions: playtest list, assumptions and deviations
 
+**Facility update.** Ashen adds 62 missions. The upstream Bane Conscription Facility now supplies
+1497, 1498, 1499, 1500, 1501 and 1551. Sets 19 and 20 below document the earlier version for
+migration history. Use the upstream facility objectives when testing current worlds. Captain
+Yamamoto and Commander Jawan share their outdoor posts with the Ligo mission chains.
+
 Missions that are implemented (data, migrations and tests pass) but not yet played through in the
 game client. A checked box (`- [x]`) means the playtest is done and the mission works.
 
@@ -603,7 +608,7 @@ The pad route (fix J, row 44, the tester's way) climbs to the landing at (-232, 
 its side (the check's rampFoot rule refuses a step of more than 0.6 m off the terrain onto a mesh). Fix K (row 44, deaths 7
 and 8): fix J's loop south round the trench at (-340, -304) ran 2-7 m outside upstream pool 531092's circle, through its
 spawn ground (a spawn draw lands up to 36.7 m from its middle, Detour's whole polygons); the way now goes north round the
-landing pad's dish, 25 m and more outside 531092's circle (51.2 m from its middle; 27.67 m from its nearest seeded spawn draw at
+landing pad's dish, 25 m and more outside 531092's circle (51.2 m from its middle; 24.1 m from its nearest seeded spawn draw at
 (-329, -287), over its 18 m aggro, 3D, Creature.AggroRange; fix N). Walk points (x, y, z) from the ramp's landing: (-231.9, 173.6, -319.2),
 (-241.9, 177.5, -307.2), (-247.1, 177.61, -301.2), (-250.2, 177.61, -298.9), (-257.3, 177.61, -291.9), (-260, 177.61, -291),
 (-264.8, 177.61, -289.9), (-289.1, 177.61, -286.7), (-329, 175.43, -287), (-341, 175.93, -265), (-351, 176.37, -260),
@@ -937,8 +942,9 @@ New walk points (fix M), for the tester:
 
 Rule breaks measured by fix M (not moved; AshenFixMTests.Breaks):
 - 1395's walk into the Watch Post passes 1360's own pool 790565 (1395 requires 1360).
-- Set 16: valve 1 stands in 531088's room (its walk passes it); Kretas' teleporter 18.0 m and the Teleportation Console 19.8 m
-  from 531095's draws (their walk passes 12.4 m); 1452's Central Administration area round Kretas (its own target).
+- Set 16 includes valve 1 in the room guarded by pool 531088 and the Central Administration area around Kretas.
+  On the December Indra Caverns mesh, pool 531095 spawns around its center. Check that the Command Center guards
+  stay outside attack range at the Teleportation Console and Kretas' teleporter.
 - Tananda, her area and the men's stop 16.6-17.1 m from 531051's draws: the Cave In's floor has no spot 20 m off them (the best,
   19.8 m, a corner), and the walk there passes through them.
 - Set 19: Peacock -> the field's charge
