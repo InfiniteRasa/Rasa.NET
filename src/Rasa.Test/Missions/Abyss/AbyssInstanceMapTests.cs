@@ -26,6 +26,7 @@ namespace Rasa.Test.Missions.Abyss
         [TestMethod]
         [DataRow(2190U, 72)]
         [DataRow(2155U, 51)]
+        [DataRow(2203U, 16)]
         public void InstanceMarkersActorsAndPadsStandOnTheirOwnMap(uint map, int expectedMarkers)
         {
             using var h = WildernessRuntimeTestHarness.Create();
@@ -369,6 +370,58 @@ namespace Rasa.Test.Missions.Abyss
             foreach (var pair in DomeRamp())
                 paths.Add(pair.Key, pair.Value);
             CheckRoutes(2028, RuinsApproach(), paths, InDome);
+        }
+
+        internal static Dictionary<string, Vector3[]> SectionFiveEntrance() => new()
+        {
+            ["From the Section Five pad to Omega Labs"] = new[]
+            {
+                V(-714.57, 544.5, -151.96), V(-748, 544.5, -115), V(-868, 544.5, -81.75)
+            }
+        };
+
+        internal static Dictionary<string, Vector3[]> LabWalks() => new()
+        {
+            ["Agents and damaged corridor"] = new[]
+            {
+                V(0.08, 268.5, -490.3), V(-12, 268.5, -446), V(7, 268.5, -445),
+                V(-12, 268.5, -446), V(-5, 268.5, -430), V(-33, 268.5, -391),
+                V(-46, 268.81, -369), V(-32.22, 268.63, -341.22), V(-46, 260.1, -272)
+            },
+            ["Five departments"] = new[]
+            {
+                V(-50.5, 260, -272), V(-70, 256, -269), V(-63, 256, -280),
+                V(-9, 244, -214), V(-8, 244, -212), V(-8, 244, -191),
+                V(136, 240, -132), V(146, 240, -149), V(109, 226, -223),
+                V(98, 226, -230), V(60, 220.5, -302), V(23, 220, -287),
+                V(20, 220, -302)
+            },
+            ["Holding and missile control"] = new[]
+            {
+                V(20, 220, -302), V(-18, 244.5, -121), V(18, 188, -34),
+                V(0, 188, -31), V(-12, 180.03, 38)
+            },
+            ["Silo scaffolding and Sandorf's quarters"] = new[]
+            {
+                V(-28, 188, 82), V(-30, 188, 60), V(-34, 188, 38),
+                V(-45, 195.52, 46), V(-47, 195.51, 42), V(-46, 195.51, 48),
+                V(-43, 195.53, 42), V(-43, 195.51, 49), V(-45, 195.52, 46)
+            }
+        };
+
+        internal static Dictionary<string, Vector3[]> LabGround() => new()
+        {
+            ["Ward entrance"] = new[]
+            {
+                V(-46, 260.1, -272), V(-50, 260, -273), V(-50.5, 260, -272)
+            }
+        };
+
+        [TestMethod]
+        public void SectionFiveAndOmegaLabsFromTheAgentsToTheLaunchPlatform()
+        {
+            CheckRoutes(2028, SectionFiveEntrance(), new());
+            CheckRoutes(2203, LabWalks(), LabGround());
         }
 
         private static void CheckRoutes(uint id, Dictionary<string, Vector3[]> byMesh, Dictionary<string, Vector3[]> byFloor,

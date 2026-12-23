@@ -81,6 +81,17 @@ namespace Rasa.Game.Missions.Content
             }
         }
 
+        internal static void ValidateCreditBonuses(Mission mission, MissionSceneDefinition scene, MissionRewardDefinition reward)
+        {
+            if (scene.ObjectiveCreditBonuses is not { Count: > 0 } bonuses)
+                return;
+            if (reward == null || bonuses.Any(entry => entry.Value == 0 ||
+                    !mission.Objectives.TryGetValue(entry.Key, out var objective) || objective.IsRequired != false ||
+                    scene.HiddenObjectiveIds?.Contains(entry.Key) == true) ||
+                reward.Currencies.GetValueOrDefault(Data.CurencyType.Credits) + bonuses.Values.Sum(amount => (long)amount) > int.MaxValue)
+                throw new MissionRuleException($"Mission {mission.MissionId}: credit bonuses require a reward, visible optional objectives, positive amounts and a total within the credit limit.");
+        }
+
         internal static void ValidateProgressMetadata(uint missionId, MissionSceneDefinition scene, IEnumerable<uint> objectives)
         {
             var ids = objectives.ToHashSet();

@@ -164,7 +164,7 @@ namespace Rasa.Managers
                 objectiveId =>
                     objectiveId == activeDeadlineObjectiveId
                         ? timeRemaining
-                        : null))));
+                        : null), runtimeMission)));
             return MissionMarkerProjection.Apply(player, definition.MissionId, info, _catalog);
         }
 
@@ -198,11 +198,11 @@ namespace Rasa.Managers
                 () => CommunicatorManager.Instance.PlayTutorialAudio(client, audioSetId),
                 $"mission {missionId} voice {audioSetId}");
 
-        private MissionInfo WithRewardInfo(Mission definition, MissionInfo info)
+        private MissionInfo WithRewardInfo(Mission definition, MissionInfo info, MissionLog log = null)
         {
             info.MissionConstantData.Shareable = _canShare(definition);
-            if (_catalog.Rewards.TryGetValue(definition.MissionId, out var reward))
-                info.MissionConstantData.RewardInfo = reward.CreateInfo();
+            if (_catalog.RewardPreview(definition.MissionId, log) is { } reward)
+                info.MissionConstantData.RewardInfo = reward;
             return info;
         }
 

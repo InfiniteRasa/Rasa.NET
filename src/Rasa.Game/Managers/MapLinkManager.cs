@@ -242,6 +242,9 @@ namespace Rasa.Managers
             if (!PhaninResearch.MayEnter(client, link.DestMapContextId))
                 return;
 
+            if (!OmegaLabs.MayEnter(client, link.DestMapContextId))
+                return;
+
             if (!MapChannelManager.Instance.MapChannelArray.ContainsKey(link.DestMapContextId))
             {
                 MapErrorManager.Instance.Record(link.MapContextId, $"map_link {link.Id} ({link.Comment}) leads to map {link.DestMapContextId}, which is not loaded");

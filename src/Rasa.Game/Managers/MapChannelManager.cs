@@ -503,6 +503,7 @@ namespace Rasa.Managers
                     Guard("ConscriptionFacility.Worker", mapChannel, () => ConscriptionFacility.Worker(mapChannel));
                     Guard("TampeiiDoors.Worker", mapChannel, () => TampeiiDoors.Worker(mapChannel));
                     Guard("TampeiiPatch.Worker", mapChannel, () => TampeiiPatch.Worker(mapChannel));
+                    Guard("OmegaLabs.Worker", mapChannel, () => OmegaLabs.Worker(mapChannel));
 
                     // Guardian Prominence's jamming towers, the Chamber of Eternity's door, the Juggernauts and the reinforcements, in each copy of it.
                     Guard("GuardianProminence.Worker", mapChannel, () => GuardianProminence.Worker(mapChannel));

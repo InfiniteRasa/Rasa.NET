@@ -72,6 +72,16 @@ namespace Rasa.Managers
             SelectableItems = (selectableItems ?? Array.Empty<MissionRewardItem>()).ToArray();
         }
 
+        internal MissionRewardDefinition WithCreditBonuses(IReadOnlyDictionary<uint, uint> bonuses, Func<uint, bool> completed)
+        {
+            var extra = bonuses.Where(entry => completed(entry.Key)).Sum(entry => checked((int)entry.Value));
+            if (extra == 0)
+                return this;
+            var amounts = new Dictionary<CurencyType, int>(Currencies);
+            amounts[CurencyType.Credits] = checked(amounts.GetValueOrDefault(CurencyType.Credits) + extra);
+            return new MissionRewardDefinition(Experience, amounts, FixedItems, SelectableItems);
+        }
+
         internal MissionRewardGrant CreateGrant(
             int? selectionIndex,
             Action<Item> beforeItemPublication = null)

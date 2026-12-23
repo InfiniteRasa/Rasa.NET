@@ -64,10 +64,12 @@ namespace Rasa.Missions.Definitions
                 if (topic.Kind == MissionDialogueKind.Choice)
                 {
                     if (topic.TransitionId.HasValue || topic.Choices == null ||
-                        topic.Choices.Count < 2 || topic.Choices.Count > 3 ||
+                        // Some native prompts have one explicit answer and two blank strings
+                        // (1950, package 2469). Never bind a blank answer as a second action.
+                        topic.Choices.Count < 1 || topic.Choices.Count > 3 ||
                         !Enumerable.Range(1, topic.Choices.Count).All(topic.Choices.ContainsKey))
                     {
-                        yield return $"{prefix}: choice dialogue must map native indices 1 and 2, optionally 3";
+                        yield return $"{prefix}: choice dialogue must map one to three consecutive native indices starting at 1";
                         continue;
                     }
                 }

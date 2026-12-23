@@ -123,11 +123,14 @@ namespace Rasa.Test.Missions.Abyss
         }
 
         [TestMethod]
-        public void BothRepairYardPassagesStayOnTheSquadCopy()
+        public void BothRepairYardPassagesStayOnTheSquadCopy() =>
+            CheckPassages(2190, (1001, 1002), (1003, 1004), (1004, 1003), (1002, 1001));
+
+        internal static void CheckPassages(uint map, params (uint From, uint To)[] links)
         {
             using var h = WildernessRuntimeTestHarness.Create();
-            var copy = Enter(h, 2190);
-            foreach (var row in h.World.TeleporterEntries.AsNoTracking().Where(r => r.MapContextId == 2190 && r.Type == 1))
+            var copy = Enter(h, map);
+            foreach (var row in h.World.TeleporterEntries.AsNoTracking().Where(r => r.MapContextId == map && r.Type == 1))
             {
                 Assert.AreEqual(29648U, row.ClassId);
                 var pad = new DynamicObject
@@ -143,7 +146,7 @@ namespace Rasa.Test.Missions.Abyss
             }
             h.Objects.InitLocalTeleporters();
             h.Objects.DynamicObjectWorker(copy, 0);
-            foreach (var (from, to) in new[] { (1001U, 1002U), (1003U, 1004U), (1004U, 1003U), (1002U, 1001U) })
+            foreach (var (from, to) in links)
             {
                 var pad = copy.Teleporters[from];
                 var destination = copy.Teleporters[to];

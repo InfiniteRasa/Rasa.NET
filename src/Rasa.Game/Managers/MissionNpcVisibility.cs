@@ -4,6 +4,7 @@ using Rasa.Game;
 using Rasa.Missions;
 using Rasa.Packets.MapChannel.Server;
 using Rasa.Structures;
+using O = Rasa.Services.Preloader.Missions.Abyss.AbyssOmegaV1;
 
 namespace Rasa.Managers
 {
@@ -15,7 +16,7 @@ namespace Rasa.Managers
                 ? (missions ?? MissionApplication.Instance)?.Scenes.NpcReplacement(pool.DbId) ?? default : default;
 
         internal static bool IsScoped(Creature creature) =>
-            creature?.SpawnPool?.SceneOwnerOnly == true || Replacement(creature).Mission != 0;
+            creature?.DbId == O.Sandorf || creature?.SpawnPool?.SceneOwnerOnly == true || Replacement(creature).Mission != 0;
 
         internal static bool IsProtectedPublicActor(Creature creature) => Replacement(creature).Protected;
 
@@ -23,6 +24,8 @@ namespace Rasa.Managers
         {
             if (creature?.SpawnPool?.SceneOwnerOnly == true &&
                 creature.SpawnPool.ScenarioOwnerCharacterId != client?.Player?.Id)
+                return false;
+            if (creature?.DbId == O.Sandorf && client?.Player != null && OmegaLabs.HasSpoken(client.Player))
                 return false;
             var replacement = Replacement(creature, missions);
             var mission = replacement.Mission;

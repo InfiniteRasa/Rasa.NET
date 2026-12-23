@@ -108,7 +108,7 @@ namespace Rasa.Managers
                 if (arena.Defeated < 5 && arena.Boss == null)
                 {
                     var at = arena.Defeated < 4 ? P.Pillars[arena.Defeated] : P.Centre;
-                    arena.Boss = Spawn(map, P.First + (uint)arena.Defeated, at, target);
+                    arena.Boss = AbyssInstanceCombat.Spawn(map, P.First + (uint)arena.Defeated, at, target);
                 }
                 if (arena.Defeated == 5)
                     StartWindow(arena, map, now);
@@ -182,7 +182,7 @@ namespace Rasa.Managers
 
             void Reinforce(ScenePosition at)
             {
-                if (Spawn(map, P.Defender, at, target) is { } bot)
+                if (AbyssInstanceCombat.Spawn(map, P.Defender, at, target) is { } bot)
                     arena.Guards.Add(bot);
             }
         }
@@ -213,28 +213,13 @@ namespace Rasa.Managers
                 Send(1);
         }
 
-        private static Creature Spawn(MapChannel map, uint id, ScenePosition at, Client target)
-        {
-            var bot = CreatureManager.Instance.CreateCreature(id, null);
-            if (bot == null)
-                return null;
-            var ground = NavMeshManager.SnapToGround(map, new Vector3(at.X, at.Y, at.Z));
-            CreatureManager.Instance.SetLocation(bot, ground, Math.PI, T.Map);
-            CellManager.Instance.AddToWorld(map, bot);
-            if (target != null)
-                BehaviorManager.Instance.SetActionFighting(bot, target.Player.EntityId);
-            return bot;
-        }
-
         private static void Clear(Arena arena, MapChannel map)
         {
             foreach (var live in arena.Targets)
                 PlacedDestructibles.TakeAway(live);
             arena.Targets.Clear();
             foreach (var bot in arena.Guards.Append(arena.Boss))
-                if (bot != null && bot.State is not (CharacterState.Dead or CharacterState.Dying) &&
-                    EntityManager.Instance.Creatures.TryGetValue(bot.EntityId, out var current) && ReferenceEquals(bot, current))
-                    CellManager.Instance.RemoveCreatureFromWorld(map, bot);
+                AbyssInstanceCombat.Remove(map, bot);
             arena.Guards.Clear();
             arena.Boss = null;
         }
