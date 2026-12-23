@@ -1,12 +1,27 @@
 # Torden Abyss mission playtests
 
-This sheet covers 31 missions on map 2028. The 26 checked missions went through the game client by
-7 December 2026 on earlier local builds. Combat sometimes used immunity. The alternate answers in
-1341 and 1517 have additional coverage in the server tests. A check records the main path, without
-claiming every dialogue branch or visual detail.
+This sheet covers 58 missions on Torden Abyss (2028), Dybukkar Garrison (2190), Ruins of Tampeii
+(2155) and Omega Labs (2203). The 26 checked missions went through the game client by 7 December
+2026 on earlier local builds. Combat sometimes used immunity. The alternate answers in 1341 and
+1517 have additional coverage in the server tests. A check records the main path, without claiming
+every dialogue branch or visual detail.
 
-Set 7 still needs a game-client pass. The [mission cross-reference](abyss-mission-crossref.md) lists
-client text IDs, prerequisites, rewards and the evidence for each reconstruction.
+Sets 7 through 14 still need a game-client pass. The [mission cross-reference](abyss-mission-crossref.md)
+lists the client text IDs, prerequisites, rewards and sources for the reconstructions. The first
+visit to Archeron has a walking route in set 7. Check it on a character who has never used
+its waypoint. A local server bot walked the 528 m from Charon and the 309 m through Grimor’s
+cave in both directions. The server accepted all four walks without correcting its position.
+The bot had combat immunity and started at Charon. Check combat and visibility in the client.
+
+On 23 December all 32 missions in sets 7 through 14 paid out in local bot runs. Those runs used
+disposable characters, assisted travel and combat immunity. Some enemies were killed by command.
+The 27 new missions in sets 8 through 14 paid 227,500 base credits plus 100,000 for the two
+optional reboots in 1946. The economy log shows one payment for each mission. Test character
+movement, targeting, dialogue and appearance in the game client before checking these boxes.
+
+The local geometry checks for sets 8 through 14 covered 204 walks and 83 legs. Three approaches
+can draw an existing patrol or the wire-maze guard, as described in set 11. Coordinates below are
+X, Y, Z in metres unless the entry specifies X/Z.
 
 ## Abyss
 
@@ -302,8 +317,8 @@ Keep clear of the Omega Labs door near x −872 to −864 and z −96 to −76.
 - [x] 1508 Prototype — After 1338, kill the Super Soldier (810018) in the large north room.
   Ackroyd takes the report. An ordinary Machina kill leaves this objective open.
 - [x] 1344 Chambers Of Horror — After 1342, Chambers asks for twenty of the twenty-four tanks.
-  Count each tank once. The model can still look intact after destruction. Check the objective
-  count and whether the same tank can take damage again.
+  The earlier client pass counted each tank once, but a destroyed tank still looked intact.
+  Recheck the new cleanup below after upgrading.
 - [x] 1507 The Penumbra Strain — After 1344, take samples from Davies in the north room, Foley
   in the first south room and Markham in the second. Return all three to Chambers.
 - [x] 1345 The Abyss Looks Into You — Finish 1507 and 1508. Take the report from The Director
@@ -356,10 +371,18 @@ From waypoint 276 walk to Science Officer Bester (−14, 534.12, −157) and Ser
 
 ### Archeron Outpost, the River Styx and Brimstone Falls
 
-**First access remains unresolved.** The client scouting run found rock walls between Archeron
-and the other hubs. An existing character can use waypoint 376 or Styx Waypoint 1 (84) after
-discovery. The scouting command `.teleport -95 556 281 2028` reaches the terminal for test setup.
-Record any travel assistance separately. An assisted visit does not prove a first-time route.
+**First trip from Charon.** Start at the Charon waypoint (−7.5, 534.26, −166.7). Head north past
+(−17, 534, −142) to (−47, 531.47, −38). Expect a Thrax encounter at pool 531009. Enter the
+low tunnel near (−41, 529.56, 14) and descend to (−39, 516.52, 64). Keep to the west wall
+through (−46, 514.76, 72) and (−48, 516.59, 112.5). Pass the boulder on its left at
+(−50, 516.06, 115). From (−48, 516.88, 145) climb through (−60, 514.88, 161),
+(−62, 518.99, 171) and (−72, 525.64, 179). Turn up the slope at (−62, 537.39, 203).
+Go west from (−76, 540, 229) to (−90, 537.7, 229). Take the cut through (−98, 538.22, 235),
+(−104, 550.4, 263) and (−96, 556.22, 271) to waypoint 376. The floor check passes in both
+directions with a half-metre margin on each side. Verify the walk and the waypoint unlock on
+a fresh character. After discovery, use 376 or Styx Waypoint 1 (84) for return trips.
+
+The earlier scout used `.teleport -95 556 281 2028`. Record any such assistance separately.
 
 Leave the terminal (−95.1, 555.41, 281.2) to the north. Jump the sandbags near (−125, 347) and
 go via (−125.6, 554.5, 352) to the bank. Follow the dry side of the river.
@@ -397,3 +420,293 @@ go via (−125.6, 554.5, 352) to the bank. Follow the dry side of the river.
 - **ESTIMATE** — The timing of the 1340 offer and the three private attackers. The February 2008
   patch notes support radio completion. Granger moved from a ledge at (−156.7, 574.73, 614.2)
   to the accessible approach from the Styx. His existing conversation uses package 1749.
+
+## Set 8 · Tampeii Settlement
+
+Migration `20271223000100_Abyss_tampeii_settlement`. The contacts are together at the settlement
+near (350, 529, −110). The path past waypoint 375 at (409, 542, −115) leads to the prison
+gate at (464, 556, −10). The settlement, the outer ruins and Nyogthu’s cave are on map 2028.
+
+**Travel warning** — The client registered 375 on the earlier playtest, but stepping on the
+pad did not open a departure window. Use it as a landmark. For a first visit from Icarus,
+follow the set 4 route from Stanzler to Agent Trent at (46, 540, −448). Go east along the
+ridge through (169, 545, −344), (185, 549, −344), (201, 548, −345), (209, 547, −351),
+(225, 548, −350), (232, 549, −352), (255, 549, −355), (275, 548, −357) and
+(280, 549, −360), then head north to Monlo. Reverse this walk to leave if both camps
+are hostile. These turns avoid three ledges on the direct route. Check the return climb
+in the real client.
+
+- [ ] 1441 Twisted Metal — Take the job from Labbna Zupa Tooflas (356, 528, −112). Kill 20
+  Neobots and return to Tooflas. Look for Wardens at (519, 567, −90) and (546, 577, 44),
+  and Reconstructors at (471, 569, 42) and (573, 566, −39). Verify the counter on both
+  types, then check a refill. A full circuit has ten bots.
+- [ ] 1932 Obscene Clone Fall — Researcher Dalton (346, 529, −110) needs five DNA samples.
+  Let a Reconstructor scan a visible player. Interrupt one scan and let the next one finish.
+  Check the clone’s name, body, equipment and hostility. Kill the clone and loot sample
+  121897. A Warden or Reconstructor corpse should give no sample. Return five to Dalton.
+- [ ] 1343 The Lurking Fear — Start at Larai Enforcer Marzo (342, 528, −114). Head southwest
+  via (344, 529, −248) to the lair at (334, 537, −333). Kill Nyogthu, collect the Larai Token
+  and return it to Marzo. Check that the token survives abandoning and retaking the assignment.
+- [ ] 1435 Lava Lamps — Top Khana Enforcer Parmo (350, 529, −104) issues six Pyrophoric Flares.
+  Use the six sites around the broken wall. Start at (480, 558, −27), follow the inside wall
+  to (537, 563, −27) and return through (528, 567, 0) and (510, 561, 9). Verify that a used
+  site stays lit after a relog and a repeat use costs nothing. Return to Parmo.
+- [ ] 1933 Serious Charges — Larai Zupa Monlo (350, 529, −110) wants five different rechargers
+  destroyed. They stand inside the same perimeter at X/Z 495/−27, 501/−6, 513/−9, 531/−18
+  and 519/−27. Shoot each pylon and check its destroyed state. Return to Monlo.
+
+**ESTIMATE** — Exact positions, combat values, appearance, levels and reward packages are
+reconstructed. Bot groups refill after 45 seconds. Each Reconstructor can sustain one clone.
+Its three-second windup, one-minute lifetime and one-minute reuse need a timing check. The
+pylons have 800 HP. Each eligible squadmate within 200 m spends one flare per placement.
+
+## Set 9 · Archeron and Dybukkar Cavern
+
+Migration `20271223000200_Abyss_archeron`. Use the first-trip route in set 7 to reach Archeron.
+Bueller, Erowid and Melbourne stand north of waypoint 376. The Brimstone Falls route in set 7
+ends between the two hunts. The Dybukkar cavern and lower complex are on the public map.
+
+- [ ] 1917 The Man With The Plan — Take Bueller’s assignment at (−100, 555, 288). Walk west to
+  (−240, 544, 240). Follow the pass through (−312, 549, 246) and (−366, 532, 240).
+  Turn south from (−402, 532, 243) to (−408, 533, 237) to skirt the ledge. Turn west to
+  (−420, 531, 240), then north at (−429, 532, 246). Pass (−405, 533, 258) to reach Grimor
+  (−403, 528, 315). The log says Overseer and his nameplate says Overfiend. Loot the
+  schematics and return to Bueller.
+- [ ] 1931 Demons Of Dybukkar — After 1917, find Hoktul (138, 542, 271) and Lagrotz
+  (237, 540, 364) at the forward camp. From waypoint 375 take the Bane tunnel via
+  (401, 538, −78), (350, 550, 74) and (318, 542, 80) to (285, 545, 156).
+  Approach Lagrotz through (265, 538, 345) and (257, 541, 361). Kill both in either order
+  and check that Bueller waits for both.
+- [ ] 1935 Tick-Tick-Ticking In My Head — Visit Trader Erowid (−97, 555, 291). Hunt the four
+  Platinum Barb Ticks west of Granger near (−218, 553, 575). Check at least two refills,
+  collect twelve glands (121933) and deliver them to Erowid.
+- [ ] 1938 The Tormenter — Erowid’s other job sends you east of Granger to Tormenter Gnull
+  (−98, 555, 563). Recover the backpack (121937) and turn it in while keeping the glands.
+- [ ] 1934 Shock To The System — Captain Melbourne (−112, 554, 300) sends you down the Bane
+  tunnel. Destroy six CPU clusters. From (306, 514, 218) descend via (318, 510, 236)
+  to (340, 506, 218). Visit (362, 505, 202), return past the third CPU and continue through
+  (350, 506, 246) to (358, 506, 282). Return to Melbourne to unlock 1511.
+
+**ESTIMATE** — The officers guard fixed locations. Hoktul stands clear of the existing pillbox
+patrol. The named enemies return after 90 seconds. The ticks refill after 45 seconds with a
+75% gland roll. The schematics and backpack are guaranteed personal drops. The six CPU bases
+have 900 HP each. Check the positions, names, pacing and equipment choices.
+
+Hoktul and Lagrotz share the defended camp with its existing soldiers. Expect possible adds.
+Hoktul is 44–50 m from three patrols and Lagrotz is 46 m from one. Both clear the 35 m margin for
+named encounters. The regular groups have a 60 m margin.
+
+## Set 10 · Dybukkar Garrison
+
+Migration `20271223000300_Abyss_dybukkar_garrison`. The captain is at Archeron. The Garrison is
+a squad instance on map 2190. From the sixth public CPU in set 9, pass the occupied rooms at
+(394, 504, 282) and (508, 504, 282). Follow the tunnel to the door at (631, 538, 283), link
+102. Enter from outside its six-metre radius. Stand clear of the return link at (−66, 322, −568).
+Use link 130 to leave. Reverse the CPU route to the Bane tunnel at (285, 545, 156).
+If Dybukkar Forward Camp is friendly, follow the route towards Lagrotz through (265, 538, 345)
+and (257, 541, 361). Climb via (218, 539, 381), (200, 541, 390) and (186, 550, 412)
+to waypoint 278 at (241, 550, 464). Avoid the one-way drop west of this climb.
+Use 278 to return to 376 for Melbourne. If the camp is hostile, take the set 8 walk back to
+Icarus. The waypoint at Tampeii has no verified departure window.
+
+- [ ] 1903 Dybukkar Stops Here! — Take the briefing from Captain Melbourne. Check that the arrival
+  objective fires as you enter the Garrison. Talk to General D’Amato (−57, 322, −569), then
+  Colonel Braden (−54, 322, −567). Report by radio. Check that all three set 11 offers appear.
+- [ ] 1511 Pipe Down — After 1934, take the job from Melbourne. Reach the lower yard via the
+  North Concourse at (132, 298, 72). Local pads 891 and 892 cross the tunnel break to
+  (91, 294, 67). Pads 893 and 894 lead from (82, 295, 84) to the generator ring at
+  (66, 306, 118). Shoot three couplings for each of the four generators. Start the groups
+  near X/Z 74/118, −36/200, −116/16 and −124/−36. Confirm that each objective waits for its
+  third coupling and that all four remain complete on return to Melbourne.
+- [ ] 1512 Eyes In The Darkness — After 1511, Melbourne offers eight cameras. Look above the
+  floor at X/Z −40/−535, −104/−502, −80/−462, −34/−436, 62/−314, 128/−240, −22/−176
+  and 4/−90. Check visibility and aim from the floor. Return to Melbourne.
+- [ ] 1513 The Twelve Chairs — Also after 1511, find the four relays near X/Z 0/−426, 0/−326,
+  128/−268 and 32/−24. Destroy three chairs per relay in mixed order. Check that each relay
+  completes once and the progress survives leaving the instance. Return to Melbourne.
+
+**ESTIMATE** — The 1.16.5.0 Garrison layout guides these placements. The earlier account places
+the sabotage outside. The new pads join disconnected floors and must leave the squad in the
+same copy. The twelve shootable chairs use the floor model, including two stations with suspended
+scenery. Couplings have 400 HP, cameras 2,500 and chairs 900. Cameras sit 1.6 m above the surveyed
+floor. Verify the levels, XP and equipment against any new source material.
+
+## Set 11 · Inside the Garrison
+
+Migration `20271223000400_Abyss_dybukkar_investigation`. Complete 1903 first. Take 1823 before
+the other assignments to check overlapping destruction credit.
+
+- [ ] 1790 The Dybukkar Investigation — Start with Braden. Open the first crate at (−65, 322, −513),
+  use the security override, shut down the deep scan and unlock the first door. Defeat Lethazee,
+  take the second key and defeat Illthar. The log calls him Ilthar. Open the second door and meet
+  Thorp (88, 329, −336). Disable the teleporter, use monitor 01, hack the computer and collect the
+  intel in a separate conversation. Use monitor 02 and contact HQ at (32, 330, −63). Check all
+  fifteen steps, both key removals and the radio turn-in.
+- [ ] 1822 Weak Side Blitz — D’Amato gives a beacon and flare. Destroy three alert processors
+  around (32, 330, −67). Enter the Repair Yard and clear all four existing turrets. Check that
+  each marker sits on the floor beneath its battery. Cross both bridges at X/Z 69/196 and
+  69/228. Place the beacon at (67, 302, 250) and flare at (55, 302, 274). Watch both launchers
+  fall. Meet Jedron (61, 303, 290), reach the tower, defeat Bravak, go to the dock and operate
+  the locks at (−5, 303, 358). Return to Jedron.
+- [ ] 1823 Destroy, Destruct, Demoralize — Take D’Amato’s quota of 100 distinct targets.
+  Try the security rooms and equipment stores, then the upper corridors. Check that shooting
+  a destroyed object again gives no credit. Try a relog partway through and turn in to D’Amato.
+  There are 112 targets dedicated to this mission and 46 possible credits from other jobs.
+- [ ] 1987 The Drug War — Accept the call after 1790. Try the wire maze without alerting the
+  guard at (152, 321, −208). At the crate (128, 322, −194), take card 118808 and open the
+  production chamber at (124, 322, −168). Overload the tank, kill the three Enhanced Thrax
+  and shoot both cultivation controls. Approach (192, 321, −168), kill Darkthresh and report
+  by radio. On another character, trigger detection and check that only the optional task fails.
+
+**ESTIMATE** — The investigator’s two keys use templates 118802 and 118818. Combat stats, object
+placements, 550 HP per quota piece and the exact detection boundary need a client check. No
+separate payout was documented for avoiding the guard.
+
+### Garrison patrols and route exceptions
+
+The Garrison includes defended rooms. The routes through them assume combat. The two public
+rooms on the approach have the patrols from set 5 (810013 and 810014). Inside the Garrison,
+expect the existing upper-floor patrols and incubation enemies (520001, 531016–531019, 531025,
+531028 and 540192). The lower batteries and generator approaches include 531015, 531020,
+531022–531024, 531026, 531027, 531029 and 592334–592336. The turret objectives require
+fighting there. Verify the return routes with an escorting squadmate.
+
+Three route checks deliberately enter guarded territory. The direct walk between cameras can
+approach the east-wing patrol (531030) and the wire-maze guard (810057). Take Braden’s route
+from (−2, 330, −424) through incubation and approach the fifth camera from the west to avoid
+the patrol. Use the western hall to bypass the maze. A quota run can encounter the same guard
+at the optional east stores. Enough targets are available elsewhere.
+
+Migration `20271223000900_Abyss_garrison_patrol` takes the old patrol 531021 around the east
+turn to (−13, 321.61, −511) with a 2 m radius. The first placement left it on top of a camera
+and close to the briefing. Check the first conversation and the hospital while the patrol is
+alive. A world with a different patrol location or radius keeps its own placement.
+
+## Set 12 · Ruins of Tampeii
+
+Migration `20271223000500_Abyss_ruins_of_tampeii`. From waypoint 375 cross the outer wall at
+(464, 556, −10). Pass (528, 567, 0) on the way to the Warden at (546, 577, 44). Approach the
+ramp at (544, 577, 52) and walk down its middle to link 101 at (574, 570, 79). This ramp
+uses the Brann corridor mesh. Check for any point where the flat terrain catches the player.
+The squad arrives in map 2155. Take the jobs at the entrance together. Finish 1362 before
+asking Danaher for the keycard task and 1364 before giving him the cards.
+
+- [ ] 1350 Keys To The City — Start with Colonel Mikan (139, 56, 136). Get the flares at
+  (172, 49, 133), trigger the alarm at (172, 49, 86) and destroy the machines at X/Z
+  188/−5, 183/−26 and 164/−23. Disable the monitors at (147, 40, −24). Speak with Danaher
+  (116, 49, −87), kill the Sweeper (114, 49, −123) and return to Danaher. Check that the
+  store, smoke and monitor doors each open once and stay open for the squad.
+- [ ] 1365 Open Says Me — After 1350, lead Danaher to (75, 33, −24) and speak with him.
+  Take him down past (−3, 32, −24) to the seal at (−63, 1, 176). Talk again and collect
+  three magnetic keycards (97533) from the elite guards at X/Z −39/136 and −111/136.
+  Check a refill. Try the hand-in with the other jobs unfinished, then after both. Confirm
+  all three cards leave the inventory and the door opens. Check where Danaher appears for
+  the escort owner and an observer on a relog.
+- [ ] 1364 The Warhead — Take Major Gervin’s assignment at (139, 56, 133). Find Sundeen at
+  the missile rack (−151, 8, 120) and kill him. Bring Arizin (−51, 4, 26) to the rack.
+  Speak to him, fetch the flat-head screwdriver from (−117, 5, 90), give it to him and
+  hear the next instructions. Kill Cla’yjo at (−133, 4, 44), loot the safety chip and
+  return to Arizin by the rack. Try the third reward and check for the Sonic RPG Launcher
+  (1117). On another visit, try asking for the escort before the kill.
+
+**ESTIMATE** — The client supplies the officers, briefing, key items and alternate conversations.
+The escort paths, exact door triggers, positions, combat values and guaranteed quest drops need
+checking. Elite guards refill after 35 seconds. The five Tampeii jobs use the archived awards
+of 110,000 XP and 8,800 credits. The selected versions of the equipment are estimates. Migration
+`20271223001000_Abyss_warhead_launcher` corrects the third choice for 1364. The client’s class
+8451 matches the archived launcher and belongs to the level 45–49 band.
+
+## Set 13 · Lava Fields and Patch’s lair
+
+Migration `20271223000600_Abyss_patch_and_flaregashers`. Take Arizin’s assignment while he is
+in the Lava Fields. Schayes offers his mission at the entrance. The squad needs the seal opened
+in 1365 before it can fight Patch.
+
+- [ ] 1362 Flaregasher Genocide — Take three **Modified Flares** (97520) from Arizin. Place
+  one each at (−13, 4, 56), (−95, 4, 78) and (−153, 4, 8). Take the charge (97517) from
+  crate 314 near (−49, 3, 30) and arm it at (−149, 5, 58). Watch the generator explode
+  and check that its feeding Flaregashers disappear. Cla’yjo can join the fight here.
+  Kill six Flaregashers at the two groups around (−11, 5, 70) and (−149, 1, −38).
+  Confirm both the kill and flare counts and return to Arizin.
+- [ ] 1363 Patches to Ashes — Start with Colonel Schayes (142, 56, 136). Walk through the seal
+  to (−64, 0, 268). Keep one squadmate in the room. Defeat Glytch, Amp, Switch, Current
+  and Interface in order. Watch the clock. Break the four firewalls around X/Z −83/295,
+  −83/326, −45/326 and −45/295, then destroy the mainframe at (−64, 1, 314). Check which
+  player gets progress. Leave the room empty and confirm that the assignment fails. Retake
+  it from Schayes. Separately, disconnect on the second attempt, then reconnect and check
+  which timer appears when Interface falls. Verify that a fifth timeout leaves a final
+  untimed attempt even after reconnecting. Return to Schayes.
+
+**ESTIMATE** — The charge uses a 1.5-second fuse. The six hunting targets refill after 35 seconds.
+Each firewall has 7,500 HP and the mainframe has 24,000 HP. The first five attempts allow 120
+seconds for the firewalls followed by 60 seconds for the mainframe. A final untimed attempt
+remains after five failures. The client calls the timed attempts a bonus. The sources give no
+extra amount, so all successful attempts earn the same reward.
+
+## Set 14 · Section Five and Omega Labs
+
+Migration `20271223000700_Abyss_omega_labs`. Test with and without clearance from 1342.
+From local pad 556 on map 2028 at (−715, 545, −152) approach (−748, 544, −115) and walk through
+link 103 at (−868, 545, −82). The squad arrives near (0, 269, −490) in map 2203. Confirm
+that link 131 still lets players leave. To avoid the Granitour patrol on the approach, pass
+through (−5, 269, −430), (−33, 269, −391), (−46, 269, −369) and (−32, 269, −341) on the way
+to (−46, 260, −272).
+
+- [ ] 1943 The Omega Files — Take Rudoy’s mission at (−12, 269, −446). Read all five database
+  monitors. Check the different messages at (−63, 256, −280), (−8, 244, −191),
+  (146, 240, −149), (98, 226, −230) and (20, 220, −302). Try them out of order. Return to Rudoy.
+- [ ] 1946 Ways And Means — Garrett (7, 269, −445) needs five network reboots. The controls
+  stand at (−70, 256, −269), (−8, 244, −212), (136, 240, −132), (109, 226, −223) and
+  (23, 220, −287). Before the fifth, try the optional Holding Area (−18, 245, −121) and
+  Missile Silo (18, 188, −34). Check the normal travel system after rebooting. Verify the
+  preview and wallet on returning to Garrett. With zero, one or two bonuses the receipts
+  should pay 10,000, 60,000 or 110,000 credits. Compare squadmates with different histories.
+- [ ] 1948 The Doctor Is In — Take Garrett’s other assignment. From (−12, 180, 38), use pad 895
+  to reach (−28, 188, 82). Pass (−30, 188, 60) and (−34, 188, 38). Meet Dr. Mathias Sandorf
+  at the desk on the office floor (−45, 196, 46). Have each squadmate talk to him. Check for
+  one transformed doctor, his sword and four guards. Kill Sandorf and report to Garrett.
+- [ ] 1950 The Final Countdown — After 1948, accept the call and take the lift back up to the
+  override at (−30, 188, 60). Use the first answer. Watch the missile when the change commits.
+  Return by pad 896. Report to the Director in Missile Control at (0, 188, −31). Confirm
+  that the animation and payment happen only once.
+
+**ESTIMATE** — The 1342 access check, radio offer after 1948, department positions, lift across
+the gap in the ramps, combat values, level 50, base awards and tier 3 equipment are reconstructions.
+The client gives both optional awards of 50,000 credits. The doctor’s face and sword come from
+the client. His scale and escort count come from player recollections. The launch uses states
+55 and 56 of missile 10501. Verify the model and animation from the catwalk.
+
+## Travel, combat, launch and chamber checks after upgrading
+
+- `20271223001100_Abyss_instance_passages` moves the six local pads below the range for
+  personal waypoints. Check pads 891–894 in the Garrison and 895–896 in the Labs in both
+  directions. Confirm the squad stays together and that personal waypoints still work.
+- `20271223001200_Abyss_creature_attacks` updates six creatures to use animations
+  available on their models. Check the Colony King’s adult spit (470/1), both Berserk
+  Machina groups’ melee attack (174/50) and lightning from Sundeen, Cla’yjo and the
+  elite Brann guards (452/1). Damage, cooldowns and ranges are **ESTIMATES**.
+- `20271223001300_Abyss_launch_confirmation` identifies the one non-empty response
+  in package 2469. Open the console and close it without answering. The missile should
+  stay idle. Reopen it and confirm the launch. The two empty response slots must do nothing.
+- `20271223001400_Abyss_spent_chambers` changes the way 1344 clears destroyed tanks.
+  **ESTIMATE** — Class 26406 lost its health bar but kept the intact model in the old playtest.
+  With two players on fresh assignments, shoot a tank until it disappears. Check the counter
+  for one kill and have the other player check that their tank is still there. Reconnect and
+  check that the destroyed tank stays gone. Abandon and retake to get all 24 tanks back.
+  Verify that any 20 still complete the objective.
+
+## Creature colours
+
+Migration `20271223000800_Abyss_creature_tints` covers 40 templates. Compare the nearest
+representative of each family in daylight and in the instance lighting.
+
+| Expected appearance | Templates to check |
+| --- | --- |
+| Dark red (110, 8, 0) | Soldier Mark IX, Grenadier, Technician Major, Dybukkar Guard and Enhanced Thrax |
+| White | Commander, Grimor, Hoktul and Lagrotz |
+| Client material and equipment | 31 others, including the Neobots, Machina, Brann, Flaregashers and Sandorf |
+
+**ESTIMATE** — The Thrax ranks follow the colours of related ranks. Check the clone against
+the scanned character. Eight bosses retain their existing colour selection pending individual
+evidence. These are the Granitour Colony King, Mustang Sally, Nyogthu, Tormenter Gnull, Lethazee,
+Illthar, Bravak and Darkthresh.
