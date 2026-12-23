@@ -25,6 +25,7 @@ namespace Rasa.Test.Missions.Abyss
 
         [TestMethod]
         [DataRow(2190U, 72)]
+        [DataRow(2155U, 24)]
         public void InstanceMarkersActorsAndPadsStandOnTheirOwnMap(uint map, int expectedMarkers)
         {
             using var h = WildernessRuntimeTestHarness.Create();
@@ -227,6 +228,79 @@ namespace Rasa.Test.Missions.Abyss
         [TestMethod]
         public void BackToMelbourneByTheTwoKnownWaypoints() =>
             CheckRoutes(2028, GarrisonExit(), new());
+
+        internal static Dictionary<string, Vector3[]> TampeiiWalks() => new()
+        {
+            ["Officers and storage"] = new[]
+            {
+                V(140.55, 56, 143.25), V(139, 56, 136), V(142, 56, 136),
+                V(139, 56, 133), V(140.6, 56, 128), V(173, 48.5, 108),
+                V(172, 48.5, 133), V(173, 48.5, 108), V(172, 48.5, 86),
+                V(188, 48.5, 50)
+            },
+            ["Machinery and controls"] = new[]
+            {
+                V(188, 48.5, 50), V(188, 43, 24), V(188, 40.53, -5),
+                V(183, 40.5, -26), V(164, 40.5, -23), V(147, 40.04, -24),
+                V(128, 40.04, -26), V(116, 48.5, -87), V(114, 48.5, -123),
+                V(116, 48.5, -87), V(128, 40.04, -26), V(110, 39.85, -23),
+                V(75, 32.53, -24), V(40, 32.53, -24), V(19, 32.53, -24)
+            },
+            ["Scanner"] = new[]
+            {
+                V(128, 40.04, -26), V(122, 48.5, 63), V(74, 48.5, 29),
+                V(118, 48.5, 45), V(116, 48.5, -87)
+            },
+            ["Patch's lair"] = new[]
+            {
+                V(-63, 1.28, 176), V(-64, 1.28, 184), V(-64, 1.24, 216),
+                V(-64, 1.28, 248), V(-64, 1.03, 264), V(-64, 1.32, 314)
+            },
+            ["Warhead and tools"] = new[]
+            {
+                V(-151, 8.18, 120), V(-161, 8.3, 112), V(-151, 7.18, 114),
+                V(-133, 3.93, 44), V(-149, 4.66, 58), V(-63, 0.15, 150),
+                V(-63, 1.28, 176)
+            },
+            ["Guards"] = new[]
+            {
+                V(-63, 0.15, 150), V(-39, 3.18, 136), V(-63, 0.15, 150),
+                V(-111, 4.18, 136), V(-85, 3.18, 126), V(-75, 4.3, 112),
+                V(-71, 4.18, 86), V(-117, 4.55, 90), V(-151, 7.18, 114)
+            }
+        };
+
+        internal static Dictionary<string, Vector3[]> TampeiiGround() => new()
+        {
+            ["Hall threshold"] = new[]
+            {
+                V(19, 32.53, -24), V(10, 32.02, -24), V(8.5, 32.34, -23.5),
+                V(8, 32.33, -23), V(7, 32.33, -24), V(-3, 31.81, -24)
+            },
+            ["Down to the lava fields"] = new[]
+            {
+                V(-3, 31.81, -24), V(-1, 19.3, -60), V(-19, 7.68, -156),
+                V(-29, 10.05, -166), V(-41, 12.55, -166), V(-55, 6.93, -160),
+                V(-77, 2.97, -114), V(-81, 4.93, -96), V(-66.75, 6.19, -72),
+                V(-63, 7.56, -70), V(-45, 2.68, -42), V(-47, 4.55, -30),
+                V(-51, 3.8, 26), V(-53, 3.65, 28), V(-57, 3.37, 40),
+                V(-55, 2.68, 46), V(-55, 3.05, 48), V(-75, 4.3, 112)
+            },
+            ["Under the gantry"] = new[]
+            {
+                V(-75, 4.3, 112), V(-63, 1.28, 176)
+            },
+            ["Missile rack"] = new[]
+            {
+                V(-75, 4.3, 112), V(-93, 6.3, 108), V(-103, 4.18, 102),
+                V(-107, 4.18, 102), V(-115, 6.43, 106), V(-117, 5.93, 104),
+                V(-119, 4.93, 104), V(-133.95, 4.86, 106.15), V(-135, 4.89, 106),
+                V(-151, 4.18, 108), V(-153, 5.8, 110), V(-151, 8.18, 120)
+            }
+        };
+
+        [TestMethod]
+        public void TampeiiFromTheOfficersToTheLavaFieldsAndBack() => CheckRoutes(2155, TampeiiWalks(), TampeiiGround());
 
         private static void CheckRoutes(uint id, Dictionary<string, Vector3[]> byMesh, Dictionary<string, Vector3[]> byFloor)
         {

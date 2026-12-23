@@ -10,7 +10,7 @@ namespace Rasa.Managers
     /// <summary>Assignment-owned NPCs and the public NPCs they replace, phased per character.</summary>
     internal static class MissionNpcVisibility
     {
-        private static (uint Mission, bool Protected, bool WhilePresent, string Role) Replacement(Creature creature, MissionApplication missions = null) =>
+        private static Game.Missions.SceneApplication.NpcSubstitution Replacement(Creature creature, MissionApplication missions = null) =>
             creature?.SpawnPool is { SceneRunId: null } pool
                 ? (missions ?? MissionApplication.Instance)?.Scenes.NpcReplacement(pool.DbId) ?? default : default;
 
@@ -32,7 +32,7 @@ namespace Rasa.Managers
             if (replacement.WhilePresent)
                 return player.MapChannel?.SpawnPools.Any(pool => pool.SceneOwnerOnly &&
                     pool.ScenarioOwnerCharacterId == player.Id && pool.ScenarioMissionId == mission &&
-                    pool.SceneActorRole == replacement.Role && pool.AliveCreatures > 0) != true;
+                    replacement.Roles.Contains(pool.SceneActorRole) && pool.AliveCreatures > 0) != true;
             if (player.MissionSuccessHistory.Contains(mission))
                 return false;
             return !player.Missions.TryGetValue(mission, out var active) ||

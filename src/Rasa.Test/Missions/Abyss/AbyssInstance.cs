@@ -44,10 +44,25 @@ namespace Rasa.Test.Missions.Abyss
             return h.Client.Player.MapChannel;
         }
 
-        internal static void Step(WildernessRuntimeTestHarness h, Vector3 at)
+        internal static void Step(WildernessRuntimeTestHarness h, Vector3 at, Vector3 from, params Vector3[] via)
         {
-            h.MoveTo(at);
-            Assert.IsTrue(h.Client.MissionAreaService.RecordAcceptedMovement(h.Client, at + Vector3.UnitX * 25, at), $"arrival at {at}");
+            // An arrival or a teleport inside the volume does not fire AreaEntered. Approach it
+            // along the surveyed last leg using movement endpoints less than a metre apart.
+            h.MoveTo(from);
+            var entered = false;
+            foreach (var end in via.Append(at))
+            {
+                var start = from;
+                var steps = (int)Math.Ceiling(Vector3.Distance(start, end) / 0.9f);
+                for (var n = 1; n <= steps; n++)
+                {
+                    var current = Vector3.Lerp(start, end, (float)n / steps);
+                    h.MoveTo(current);
+                    entered |= h.Client.MissionAreaService.RecordAcceptedMovement(h.Client, from, current);
+                    from = current;
+                }
+            }
+            Assert.IsTrue(entered, $"arrival at {at}");
             MarshesEscortsTests.Tick(h, h.Client.Player.MapChannel, 250);
             MarshesEscortsTests.Tick(h, h.Client.Player.MapChannel, 250);
         }

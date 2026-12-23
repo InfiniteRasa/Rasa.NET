@@ -178,7 +178,7 @@ namespace Rasa.Test.Missions.Abyss
             try
             {
                 SpawnPoolClearedProgress.Missions = () => h.Manager;
-                Step(h, new(91, 293.81f, 67));
+                Step(h, new(91, 293.81f, 67), new(82, 294.81f, 84));
                 Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(h, 1822, 4));
                 Spawn(copy, 592334, 592335, 592336, 592337);
                 var count = 0U;
@@ -202,8 +202,8 @@ namespace Rasa.Test.Missions.Abyss
                 SpawnPoolClearedProgress.Missions = original;
             }
             Assert.AreEqual(7U, Pieces(h));
-            Step(h, new(69, 298.93f, 196));
-            Step(h, new(69, 301.68f, 228));
+            Step(h, new(69, 298.93f, 196), new(70, 297.43f, 182));
+            Step(h, new(69, 301.68f, 228), new(69, 300.25f, 200.5f));
             Use(h, copy, 1822, "beacon-site");
             Assert.AreEqual((0U, 1U), (R.Held(h, 122712), R.Held(h, 122713)));
             AshenIndraFacilityTests.Restart(h, copy, 1822);
@@ -215,9 +215,9 @@ namespace Rasa.Test.Missions.Abyss
             var jedron = Npc(copy, 810052);
             Talk(h, jedron, 1822, 13);
             Assert.IsNull(E.SceneCreature(h, copy, 1822, "bravak"));
-            Step(h, new(19, 303.06f, 334));
+            Step(h, new(19, 303.06f, 334), new(61, 302.68f, 290));
             Fight(h, copy, 1822, "bravak", 810055);
-            Step(h, new(9, 305.81f, 358));
+            Step(h, new(9, 305.81f, 358), new(17, 305.31f, 344));
             Assert.AreEqual(55U, (uint)Device("dock").StateId);
             CheckCompletion(Use(h, copy, 1822, "locks"), 1822, 17);
             Assert.IsFalse(h.Manager.CompleteOfferedMission(h.Client, Npc(copy, 810049).EntityId, 1822, 0));
@@ -274,7 +274,7 @@ namespace Rasa.Test.Missions.Abyss
             Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(h, 1987, 5));
             Shoot(h, copy, P.SceneObject(h, copy, 1987, "cultivation-1"), 1200);
             Assert.AreEqual(3U, Pieces(h));
-            Step(h, new(192, 321, -168));
+            Step(h, new(192, 321, -168), new(190, 321.56f, -134));
             Fight(h, copy, 1987, "darkthresh", 810056);
             Assert.IsTrue(h.Client.Player.Missions[1987].Completeable);
             RadioReward(h, 1987, 140000, 12500);
