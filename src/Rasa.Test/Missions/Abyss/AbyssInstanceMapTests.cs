@@ -24,7 +24,7 @@ namespace Rasa.Test.Missions.Abyss
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
 
         [TestMethod]
-        [DataRow(2190U, 20)]
+        [DataRow(2190U, 72)]
         public void InstanceMarkersActorsAndPadsStandOnTheirOwnMap(uint map, int expectedMarkers)
         {
             using var h = WildernessRuntimeTestHarness.Create();
@@ -74,6 +74,37 @@ namespace Rasa.Test.Missions.Abyss
 
         internal static Dictionary<string, Vector3[]> GarrisonWalks() => new()
         {
+            ["Braden's investigation"] = new[]
+            {
+                V(-54, 321.61, -567), V(-65, 321.61, -513), V(-90, 319.62, -512),
+                V(-103, 320.8, -510), V(-99, 319.99, -493), V(-80, 329, -470),
+                V(-79, 329, -455), V(-52, 321.61, -441), V(-44, 321.61, -439),
+                V(-2, 329.59, -424), V(88, 329, -336), V(98, 320.73, -308),
+                V(106, 320.13, -304), V(106, 320.61, -292), V(94, 320.61, -292),
+                V(82, 329, -256), V(126, 329.59, -268), V(128, 329.6, -240),
+                V(-22, 320.68, -176), V(4, 329.59, -90), V(32, 329.59, -63),
+                V(24, 329.59, -65), V(40, 329.59, -67), V(32, 329.59, -69),
+                V(132, 297.61, 72)
+            },
+            ["Harvesting chamber"] = new[]
+            {
+                V(126, 329.59, -268), V(152, 329, -233), V(152, 321, -214),
+                V(152, 321, -202), V(150, 321.29, -194), V(128, 321.61, -201),
+                V(128, 321.61, -194), V(124, 321.61, -168), V(142, 321.61, -156), V(156, 321.61, -154),
+                V(168, 321, -136), V(172, 321.18, -132), V(170, 321.61, -148),
+                V(190, 321.56, -134), V(192, 321, -168), V(190, 321.43, -171)
+            },
+            ["Lower batteries"] = new[]
+            {
+                V(91, 293.81, 67), V(-61, 279.55, -18), V(13, 293.84, 96),
+                V(82, 294.81, 84)
+            },
+            ["Landing zone"] = new[]
+            {
+                V(69, 301.68, 228), V(67, 301.68, 250), V(55, 302.43, 274),
+                V(61, 302.68, 290), V(19, 303.06, 334), V(17, 305.31, 344),
+                V(9, 305.81, 358), V(-5, 303.06, 358)
+            },
             ["Into Dybukkar"] = new[]
             {
                 V(-65.75, 321.75, -568), V(-57, 321.64, -569), V(-54, 321.61, -567),
@@ -100,16 +131,28 @@ namespace Rasa.Test.Missions.Abyss
             }
         };
 
-        // Individual client-floor segments avoid unwalkable corners of the baked path
-        // around the generator rims. Check the corridor on both sides of each segment.
+        // Winding approaches around the generator rims and across the bridges.
         internal static Dictionary<string, Vector3[]> GeneratorWalks() => new()
         {
+            ["West battery"] = new[]
+            {
+                V(66, 305.68, 118), V(2, 305.06, 146), V(-64, 306.11, 150),
+                V(-74, 305.68, 154), V(-78, 306.37, 158), V(-78, 306.06, 168)
+            },
+            ["East battery"] = new[]
+            {
+                V(66, 305.68, 118), V(78, 304.68, 132), V(100, 305.74, 152),
+                V(112, 305.81, 158)
+            },
+            ["Crossing both bridges"] = new[]
+            {
+                V(66, 305.68, 118), V(70, 297.43, 182), V(69, 298.93, 196),
+                V(69, 300.25, 200.5), V(69, 301.68, 228)
+            },
             ["Across the generator ring"] = new[]
             {
-                V(74, 305.43, 118), V(-19, 302.6, 154), V(-19, 302.19, 160),
-                V(-25, 302.22, 163), V(-25, 302.19, 175), V(-22, 302.19, 178),
-                V(-25, 301.59, 178), V(-25, 301.59, 181), V(-22, 302.19, 181),
-                V(-26, 305.81, 196)
+                V(74, 305.43, 118), V(-18, 302.93, 154), V(-18.25, 302.19, 160),
+                V(-24, 302.19, 162), V(-24, 302.19, 188), V(-26, 305.81, 196)
             },
             ["Generator 1 east"] = new[]
             {
@@ -126,20 +169,20 @@ namespace Rasa.Test.Missions.Abyss
             },
             ["Generator 2 north"] = new[]
             {
-                V(-26, 305.81, 196), V(-24.5, 304.5, 194.5), V(-21.5, 306.37, 197.5),
-                V(-21.5, 307.37, 199), V(-21.5, 307.56, 203.5), V(-20, 308.56, 205),
-                V(-26, 306.1, 214), V(-26, 305.78, 216)
+                V(-26, 305.81, 196), V(-16, 303.93, 178.5), V(-16, 303.81, 176),
+                V(-13.5, 307, 173.5), V(-8.5, 310.56, 176), V(-23.5, 305.68, 216),
+                V(-26, 305.78, 216)
             },
             ["Western slope"] = new[]
             {
-                V(-36, 305.81, 200), V(-54, 302.19, 182), V(-56, 302.19, 176),
-                V(-58, 302.75, 174), V(-58, 302.79, 172), V(-62, 303.43, 170),
-                V(-62, 305.93, 160), V(-86, 310.18, 128), V(-94, 306.18, 120),
-                V(-102, 305.06, 56), V(-116, 305.93, 16)
+                V(-36, 305.81, 200), V(-54, 302.19, 182), V(-56, 302.19, 177),
+                V(-58.75, 302.76, 174), V(-69, 305.56, 149), V(-88, 309.06, 126),
+                V(-94, 306.18, 120), V(-100, 306.31, 69), V(-116, 305.93, 16)
             },
             ["Generator 3 east"] = new[]
             {
-                V(-116, 305.93, 16), V(-107, 305.56, 11), V(-100, 305.93, 12)
+                V(-116, 305.93, 16), V(-107, 305.56, 11), V(-104.55, 306.76, 11.14),
+                V(-100, 305.93, 12)
             },
             ["Generator 3 north"] = new[]
             {
@@ -147,7 +190,7 @@ namespace Rasa.Test.Missions.Abyss
             },
             ["Southern slope"] = new[]
             {
-                V(-116, 305.93, 16), V(-118, 307.06, 14), V(-118, 309.81, 8),
+                V(-116, 305.93, 16), V(-118, 306.84, 14.25), V(-118, 309.81, 8),
                 V(-130, 309.06, -24)
             },
             ["Generator 4 east"] = new[]
@@ -160,33 +203,68 @@ namespace Rasa.Test.Missions.Abyss
             }
         };
 
+        internal static Dictionary<string, Vector3[]> GarrisonExit() => new()
+        {
+            ["Garrison to Tampeii waypoint"] = new[]
+            {
+                V(630.7, 537.61, 283.4), V(517, 504, 282), V(508, 503.6, 281.7),
+                V(394.4, 503.62, 282), V(358, 505.61, 282), V(350, 505.76, 246),
+                V(340, 505.61, 218), V(318, 509.62, 236), V(306, 513.61, 218),
+                V(285, 545, 156), V(318, 542, 80), V(350, 550, 74),
+                V(401, 538, -78), V(409, 542, -115)
+            },
+            ["Archeron waypoint to Melbourne"] = new[]
+            {
+                V(-95, 555.47, 281), V(-100, 555.47, 288), V(-97, 555.47, 291),
+                V(-112, 554.34, 300)
+            }
+        };
+
         [TestMethod]
-        public void TheRouteToAllFourGeneratorsCanBeWalkedBack()
+        public void TheRouteToAllFourGeneratorsCanBeWalkedBack() =>
+            CheckRoutes(2190, GarrisonWalks(), GeneratorWalks());
+
+        [TestMethod]
+        public void BackToMelbourneByTheTwoKnownWaypoints() =>
+            CheckRoutes(2028, GarrisonExit(), new());
+
+        private static void CheckRoutes(uint id, Dictionary<string, Vector3[]> byMesh, Dictionary<string, Vector3[]> byFloor)
         {
             using var h = WildernessRuntimeTestHarness.Create();
-            var copy = AbyssInstance.Enter(h, 2190);
+            var copy = id == 2028 ? AbyssIcarusTests.EnterAbyss(h) : AbyssInstance.Enter(h, id);
             var nav = copy.NavMesh;
             var data = F.ClientData();
-            var map = h.World.MapInfoEntries.AsNoTracking().Single(r => r.Id == 2190).MapName;
+            var map = h.World.MapInfoEntries.AsNoTracking().Single(r => r.Id == id).MapName;
             using var meshes = new MeshLibrary(data, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(data, "maps", map), meshes, 1);
             var failures = new List<string>();
-            void Check(Dictionary<string, Vector3[]> paths, bool followNav)
+            foreach (var (label, path) in byMesh)
+                foreach (var (a, b) in path.Zip(path.Skip(1)))
+                    foreach (var (from, to) in new[] { (a, b), (b, a) })
+                    {
+                        var error = AshenFixBTests.ClientFloorWalk(nav, geometry, nav.NearestInColumn(from, 2) ?? from, nav.NearestInColumn(to, 2) ?? to);
+                        if (error != null)
+                            failures.Add($"{label} {from} -> {to}: {error}");
+                    }
+            foreach (var (label, path) in byFloor)
             {
-                foreach (var (label, path) in paths)
-                    foreach (var (a, b) in path.Zip(path.Skip(1)))
-                        foreach (var (from, to) in new[] { (a, b), (b, a) })
-                        {
-                            var track = new List<Vector3>();
-                            var error = followNav
-                                ? AshenFixBTests.ClientFloorWalk(nav, geometry, nav.NearestInColumn(from, 2) ?? from, nav.NearestInColumn(to, 2) ?? to)
-                                : AshenFixBTests.ClientFloorLine(geometry, new[] { from, to }, to, halfWidth: 0.5f, track: track);
-                            if (error != null || track.Any(p => LavaDamage.InLava(map, p)))
-                                failures.Add($"{label} {from} -> {to}: {error ?? "lava"}");
-                        }
+                // In addition to single segments, keep the same stride through every corner.
+                // Restarting at each point can miss a ledge when the player walks continuously.
+                void Walk(Vector3[] route)
+                {
+                    var track = new List<Vector3>();
+                    var error = AshenFixBTests.ClientFloorLine(geometry, route, route[^1], halfWidth: 0.5f, track: track);
+                    if (error != null || track.Any(p => LavaDamage.InLava(map, p)))
+                        failures.Add($"{label} {route[0]} -> {route[^1]}: {error ?? "lava"}");
+                }
+                Walk(path);
+                Walk(path.Reverse().ToArray());
+                foreach (var (a, b) in path.Zip(path.Skip(1)))
+                {
+                    Walk(new[] { a, b });
+                    Walk(new[] { b, a });
+                }
             }
-            Check(GarrisonWalks(), true);
-            Check(GeneratorWalks(), false);
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
     }

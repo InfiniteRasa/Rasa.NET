@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Microsoft.EntityFrameworkCore;
@@ -6,8 +7,12 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Rasa.Data;
 using Rasa.Game;
 using Rasa.Managers;
+using Rasa.Packets.MapChannel.Client;
+using Rasa.Packets.MapChannel.Server;
 using Rasa.Packets.Mission.Server;
 using Rasa.Structures;
+using Rasa.Structures.World;
+using Rasa.Test.Missions.Ashen;
 using Rasa.Test.Missions.Marshes;
 using Rasa.Test.Missions.Plateau;
 using Rasa.Test.Missions.Wilderness;
@@ -37,6 +42,57 @@ namespace Rasa.Test.Missions.Abyss
             Assert.AreEqual(2028U, h.Client.Player.MapContextId);
             h.Drain();
             return h.Client.Player.MapChannel;
+        }
+
+        internal static void Step(WildernessRuntimeTestHarness h, Vector3 at)
+        {
+            h.MoveTo(at);
+            Assert.IsTrue(h.Client.MissionAreaService.RecordAcceptedMovement(h.Client, at + Vector3.UnitX * 25, at), $"arrival at {at}");
+            MarshesEscortsTests.Tick(h, h.Client.Player.MapChannel, 250);
+            MarshesEscortsTests.Tick(h, h.Client.Player.MapChannel, 250);
+        }
+
+        internal static void Fight(WildernessRuntimeTestHarness h, MapChannel copy, uint id, string role, uint creature)
+        {
+            var actor = MarshesEscortsTests.SceneCreature(h, copy, id, role);
+            Assert.IsNotNull(actor, role);
+            Assert.AreEqual((creature, TargetCategory.Hostile), (actor.DbId, actor.TargetCategory), role);
+            h.MoveTo(actor.Position + Vector3.UnitZ);
+            AshenScavengerTests.KillForGood(h, copy, actor);
+            MarshesEscortsTests.Tick(h, copy, 250);
+            MarshesEscortsTests.Tick(h, copy, 250);
+        }
+
+        internal static void UseTerminal(WildernessRuntimeTestHarness h, MapChannel map, uint mission, string role,
+            uint objective, uint flag = 1)
+        {
+            var terminal = MarshesPreoDasTests.SceneObject(h, map, mission, role);
+            h.MoveTo(terminal.Position + Vector3.UnitZ);
+            h.Drain();
+            var npc = new NpcManager(h, h.Manager);
+            npc.RequestNpcConverse(h.Client, new RequestNPCConversePacket
+            {
+                EntityId = terminal.EntityId, ActionId = ActionId.Converse, ActionArgId = 1
+            });
+            var talk = h.Drain().OfType<ConversePacket>().LastOrDefault();
+            Assert.IsNotNull(talk, role);
+            Assert.IsTrue(talk.ConvoDataDict.TryGetValue(ConversationType.ObjectiveComplete, out var topics), role);
+            Assert.AreEqual(((int)mission, (int)objective, (int)flag),
+                ((List<CompleteableObjectives>)topics).Select(t => (t.MissionId, t.ObjectiveId, t.PlayerFlagId)).Single());
+            npc.CompleteNPCObjective(h.Client, new CompleteNPCObjectivePacket
+            {
+                EntityId = terminal.EntityId, MissionId = mission, ObjectiveId = objective, PlayerFlagId = flag
+            });
+            Assert.AreEqual(1, h.Drain().OfType<ObjectiveCompletedPacket>().Count(p => p.MissionId == mission && p.ObjectiveId == objective));
+        }
+
+        internal static void TakeCall(WildernessRuntimeTestHarness h, uint id)
+        {
+            h.Manager.OfferArrivalMissions(h.Client);
+            Assert.AreEqual(1, h.Drain().OfType<DispenseRadioMissionPacket>().Count(p => p.MissionId == id));
+            Assert.IsTrue(h.Manager.TryAcceptRadioMission(h.Client, id));
+            Assert.AreEqual(1, h.Drain().OfType<MissionGainedPacket>().Count(p => p.MissionId == id));
+            h.Manager.Scenes.Resume(h.Client);
         }
 
         internal static void RadioReward(WildernessRuntimeTestHarness h, uint mission, uint xp, uint credits)

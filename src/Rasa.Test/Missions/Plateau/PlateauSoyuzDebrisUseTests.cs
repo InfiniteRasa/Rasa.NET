@@ -61,7 +61,9 @@ namespace Rasa.Test.Missions.Plateau
             // None), so 1 (1.16.5.0, read 2026-11-27 with pyo24).
             [10308] = 1,
             // Abyss 1506 uses a Monitoring Device. In 1.16.5.0 usabledata[24925][0] is None, so the client sends 1.
-            [24925] = 1
+            [24925] = 1,
+            // Dybukkar security, comms and airstrike. The 1.16.5.0 usabledata argument is 1 or None (default 1).
+            [7469] = 1, [9337] = 1, [9474] = 1, [12986] = 1, [12987] = 1, [25891] = 1
         };
 
         [TestMethod]
