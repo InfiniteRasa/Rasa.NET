@@ -381,11 +381,15 @@ namespace Rasa.Test.Missions.Abyss
             {
                 V(-240, 544, 240), V(-285, 547.3, 240), V(-306, 548.68, 252), V(-312, 548.62, 246),
                 V(-330, 542.41, 249), V(-336, 538.55, 243), V(-354, 537.09, 237), V(-366, 531.83, 240),
-                V(-384, 532.32, 237), V(-402, 532.48, 243), V(-408, 533.17, 240), V(-420, 530.67, 240),
+                V(-384, 532.32, 237), V(-402, 532.48, 243), V(-408, 532.77, 237), V(-420, 530.67, 240),
                 V(-429, 532.23, 246), V(-426, 531.09, 252), V(-405, 533.4, 258), V(-390, 530.54, 288),
                 V(-393, 529.2, 303), V(-403, 527.65, 315)
             };
-            return Enumerable.Range(1, points.Length - 1).ToDictionary(i => $"Jump {i}", i => new[] { points[i - 1], points[i] });
+            var walks = Enumerable.Range(1, points.Length - 1)
+                .ToDictionary(i => $"Jump {i}", i => new[] { points[i - 1], points[i] });
+            // Carry the stride through the bends too. Restarting at each point misses a ledge at X/Z -411/240.
+            walks.Add("Cave mouth to Jump", points);
+            return walks;
         }
 
         [TestMethod]
