@@ -59,7 +59,9 @@ namespace Rasa.Test.Missions.Plateau
             [24991] = 1, [23150] = 1,
             // Thunderhead set 9: the Eloh Reliquary UsableTreasureDispElohReliquaryV01: lookup[10308] = (None, None, None, None,
             // None), so 1 (1.16.5.0, read 2026-11-27 with pyo24).
-            [10308] = 1
+            [10308] = 1,
+            // Abyss 1506 uses a Monitoring Device. In 1.16.5.0 usabledata[24925][0] is None, so the client sends 1.
+            [24925] = 1
         };
 
         [TestMethod]

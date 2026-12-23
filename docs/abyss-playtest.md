@@ -1,9 +1,12 @@
-# Abyss missions: playtest list, assumptions and deviations
+# Torden Abyss mission playtests
 
-Missions that are implemented (data, migrations and tests pass) but not yet played through in the
-game client. A checked box (`- [x]`) means the playtest is done and the mission works.
+This sheet covers 31 missions on map 2028. The 26 checked missions went through the game client by
+7 December 2026 on earlier local builds. Combat sometimes used immunity. The alternate answers in
+1341 and 1517 have additional coverage in the server tests. A check records the main path, without
+claiming every dialogue branch or visual detail.
 
-Format: `- [ ] <mission id> <name> (<zone>): <what to look at>`.
+Set 7 still needs a game-client pass. The [mission cross-reference](abyss-mission-crossref.md) lists
+client text IDs, prerequisites, rewards and the evidence for each reconstruction.
 
 ## Abyss
 
@@ -13,21 +16,21 @@ Granitour Colony King 810002 (pool 810003), Mustang Sally 810004 (pool 810005); 
 Heard 510056 and Xenobiologist Stanzler 510061 from the Icarus wormhole (168, -555) to Icarus Post (their TaRapedia
 places). Levels 44-45 (ESTIMATE, the zone's band 44-46). Icarus Post's waypoint 372: (-16.4, 536.26, -545.06).
 
-- [ ] 1332 On The Edge (Abyss): Lieutenant Walters (new, 810001, Icarus Post, -28.2, 535.96, -547.7; 12 m west of the
-  waypoint) offers it, no requirement. Talk to General Perry (510052, Tantalus Base, -434.2, 532.03, -132.8, 6 m from
-  waypoint 373); a marker at Perry. Turn in at Perry: 55000 XP, 4400 credits, one of 2x 45068, 2x 118900, 4x 111020,
+- [x] 1332 On The Edge (Abyss): Lieutenant Walters (new, 810001, Icarus Post, -28.2, 535.96, -547.7; 12 m west of the
+  waypoint) offers it, no requirement. Talk to General Perry (510052) upstairs in Tantalus High Command
+  at (-438, 544.11, -276). Perry gives 55000 XP, 4400 credits, one of 2x 45068, 2x 118900, 4x 111020,
   4x 45448. Look: Perry's talk text is the client's 12397 "Welcome to Tantalus base. Name's General Perry."
-- [ ] 1436 Stingers (Abyss): Xenobiologist Stanzler (510061, moved, -6.0, 535.9, -545.0) offers it, no requirement
+- [x] 1436 Stingers (Abyss): Xenobiologist Stanzler (510061, moved, -6.0, 535.9, -545.0) offers it, no requirement
   (patch 2008-02-26). Collect 6 "Granitour Stinger" (110890) off the Abyss Granitours (540031; a 75% drop while the
   mission is open, the player's own, six at most). Markers (r20) on the two Devil's Cauldron pools 540152 (-27.7, -353.4)
   and 540153 (46.2, -400.2); the Granitours of the Shelf drop it too. Turn in at Stanzler: 100000 XP, 6600 credits, one of
   36957, 21719, 29267, 33858; Stanzler takes the six.
-- [ ] 1439 The Scorpion King (Abyss): Stanzler offers it after 1436. Kill the Granitour Colony King (810002, level 46,
+- [x] 1439 The Scorpion King (Abyss): Stanzler offers it after 1436. Kill the Granitour Colony King (810002, level 46,
   5100 HP, Granitour boss class 25620) alone in pool 810003 at (183.4, 549.51, -348.1), in the tunnel east of the Devil's
   Cauldron; respawn 50 s; a marker (r15) on him. His "Granitour Egg Sac" (110891, 100% while 1 is open) completes 1 and
   opens "Return to Stanzler" (a marker at Stanzler). Turn in at Stanzler: 110000 XP, 6600 credits, one of 19435, 33362,
   24235, 39489. Look: the boss's size and look, the tunnel fight room, Stanzler's talk 12613 "Did you get the egg sac?".
-- [ ] 1915 Archaeologicus Interruptus (Abyss): Professor Whitney (510057; from set 4 at the hospital tent's south
+- [x] 1915 Archaeologicus Interruptus (Abyss): Professor Whitney (510057; from set 4 at the hospital tent's south
   side, -2, 535.76, -545) offers it, no requirement. Kill Mustang Sally (810004, level 46, 5100 HP, Beam Manta boss class 10317) alone in pool
   810005 at (-319.4, 524.9, -531), 22 m east of the first Eloh obelisk at the west end of the Abyssal Shelf; respawn 50 s;
   a marker (r15) on her. Turn in at Whitney: 110000 XP, 8800 credits, one of 19951, 33878, 24752, 40005. Look: the manta
@@ -68,7 +71,7 @@ join Icarus Post and the Devil's Cauldron, so NPCs cannot follow a player there.
 - 1332: a new player has not gained waypoint 373, so walk Icarus to Tantalus: the 1915 walk to (-166.8, -489.2), west
   to (-285, -510), north to the tunnel (-289, -352) (between (-296, -469) and (-288, -449) in short steps: one long leg
   stops at (-290.5, -457.6)), then the navmesh way to Tantalus; step onto pad 373 itself to gain the waypoint (only the leg to (-166.8, -489.2) is
-  checked). The navmesh's own way passes (-133, -500), where the real client stops. Perry 6 m from 373.
+  checked). The navmesh's own way passes (-133, -500), where the real client stops. For Perry, follow the set 3 walk up to High Command.
 
 Set 2, Icarus Post to Penumbra (migration `20271205000200_Abyss_penumbra_one`). New rows: Penumbra Administrator
 Alexander 810006 (package 1357, Section One), Penumbra Administrator Pearce 810007 (package 1349, Section Two), Robo
@@ -77,20 +80,20 @@ from the Tantalus waypoint (-434.2, -141.6) into Penumbra HQ's main building (hi
 Tantalus Base's waypoint 373: (-438.57, 532.07, -137.2). The sections are reached by their pads: Section One A 551
 (-508.2, 540.0, -180.6) to B 560, Section Two A 554 (-508.3, 540.0, -124.8) to B 559.
 
-- [ ] 1420 Robocrusty (Abyss): Private Heard (510056, Icarus Post) offers it, no requirement. "Tell Heard you're ready to
+- [x] 1420 Robocrusty (Abyss): Private Heard (510056, Icarus Post) offers it, no requirement. "Tell Heard you're ready to
   go" (a marker at Heard): his talk opens "Escort Robo to Penumbra" and the player's own Robo (level 45, 4000 HP,
   friendly) comes up beside Heard and follows. Robo's death fails the mission; an abandon removes him. Talk to The
   Director (510060, Penumbra HQ, -537.8, 534.11, -152.5; a marker): it completes the escort and Robo goes. Turn in at The
   Director: 110000 XP, 8800 credits, one of 12131, 11923, 12137, 12017. Look: Robo's model and follow, the step at
   (-289, -353) on the way to Tantalus (see below).
-- [ ] 1319 The Belly Of The Beast (Abyss): The Director offers it, no requirement. Talk to Alexander (810006, Section One,
+- [x] 1319 The Belly Of The Beast (Abyss): The Director offers it, no requirement. Talk to Alexander (810006, Section One,
   -601.4, 536.51, -256.5; a marker). Turn in at Alexander: 110000 XP, 6600 credits, one of 39489, 24235, 19435, 33362.
-- [ ] 1333 The Human Factor (Abyss): Alexander offers it after 1319; the accept gives "Penumbra Keylogging Software"
+- [x] 1333 The Human Factor (Abyss): Alexander offers it after 1319; the accept gives "Penumbra Keylogging Software"
   (110883, removed at the end). Talk to four AFS workstations (the player's own, class 21087), any order, each "Upload
   Complete": High Command (-438, 544.11, -253, upstairs between the monitor tables), C.I.D. HQ (-430.2, 536.11, -299.7),
   the Charon Command Tent (-13.7, 534.31, -143.4) and the Icarus Command Tent (-32.7, 536.22, -525.8); a marker on each.
   Turn in at Alexander: 110000 XP, 6500 credits, one of 12149, 12141, 12131, 1134.
-- [ ] 1432 Section Two (Abyss): Alexander offers it after 1333. Talk to The Director (a marker), then to Pearce (810007,
+- [x] 1432 Section Two (Abyss): Alexander offers it after 1333. Talk to The Director (a marker), then to Pearce (810007,
   Section Two, -601.8, 537.51, -60.4; a marker). Turn in at Pearce: 55000 XP, 1980 credits, one of 3x 45064, 2x 45065,
   3x 111039, 3x 111029.
 
@@ -144,18 +147,18 @@ turned in there too); Penumbra Agent Crawford 510055 off Section Three's pad A i
 -201.5), 15.6 m from pad B 557. Corporal Cottman 510051 stays at Charon's Crossing (fix A moves him out of the lava basin to (-73.0, 533.24, -62.0)).
 Levels 45.
 
-- [ ] 1334 Enemy Of The State (Abyss): Pearce offers it after 1432. Blackmail Cottman (talk 12621); it opens "Return to
+- [x] 1334 Enemy Of The State (Abyss): Pearce offers it after 1432. Blackmail Cottman (talk 12621); it opens "Return to
   Pearce" and the optional "Report to General Perry" (talk 14163 in High Command), and Cottman now offers 1335. Turn in
   at Pearce: 110000 XP, 6600 credits, one of 39747, 33620, 24623, 19822. Section Three is offered next.
-- [ ] 1335 Questioning Authority (Abyss): Cottman offers it once he is blackmailed. His choice: "Tell Cottman about the
+- [x] 1335 Questioning Authority (Abyss): Cottman offers it once he is blackmailed. His choice: "Tell Cottman about the
   keylogging software" completes it (55000 XP, 1980 credits, no items, ESTIMATE); "Follow your orders ... classified"
   fails it, and he never offers it again. Look: the choice body 12624 and the two choice lines.
-- [ ] 1341 Double Agent (Abyss): Perry offers it while The Human Factor (1333) is in the log. The accept fails an open
-  1333 (the keylogging software goes). Perry's choice: 1 "Information Technology" or 2 "Keylogging Software" opens "File
+- [x] 1341 Double Agent (Abyss): Perry offers it with 1333 active or 1337 completed. Accepting while a computer
+  is still unbugged fails 1333 and removes the software. Perry's choice: 1 "Information Technology" or 2 "Keylogging Software" opens "File
   your report with Perry" (his answer 12480 or 12481); turn in at Perry: 110000 XP (ESTIMATE), 6600 credits, one of
   11973, 11993, 12125, 12059. Choice 3 "sworn to secrecy" opens "Talk to General Perry" (15140, no reward); that talk
-  fails the mission, and Perry never offers it again. Look: the three choice lines, the right answer text per choice.
-- [ ] 1515 Section Three (Abyss): Pearce offers it after 1334. Talk to The Director (13506), then Crawford in Section
+  fails the mission. The default reply in 1517 can reopen it. Check the three choice lines, the right answer text per choice.
+- [x] 1515 Section Three (Abyss): Pearce offers it after 1334. Talk to The Director (13506), then Crawford in Section
   Three (17181). Turn in at Crawford: 55000 XP, 1980 credits, one of 1x 47600, 6x 45063, 3x 111019, 3x 45447.
 
 ### Assumptions and deviations (set 3)
@@ -165,8 +168,8 @@ Levels 45.
 - 1335: no TaRapedia page; the reward is an ESTIMATE (Section Two's). It is offered by our server flag 1334001 (set at
   the blackmail) and closed by our flag 1335001 (set by the classified choice).
 - 1341: the accept fails an open 1333 only while one of its four computers is still open (a 1333 that waits for its
-  turn-in stays). The refusal sets the client's flag 373 and our flag 1341001, which closes 1341 until a later set (1517
-  re-offers it on retail). Flags 342 / 343 / 373 stay after an abandon.
+  turn-in stays). Refusal sets client flag 373 and server flag 1341001. The default reply in 1517
+  clears the server flag. Flags 342 / 343 / 373 stay after an abandon.
 - Perry's and Crawford's places are ESTIMATES (no NPC page gives one).
 
 ### Play sheet (set 3)
@@ -187,20 +190,20 @@ Set 4, Penumbra three (migration `20271206000200_Abyss_penumbra_three`). New: Se
 544.21, -40.0), 16 m from pad B 558. Upstream's Zupa Monlo 510054 (package 1703) stays at Tampeii. Moved: Professor
 Whitney 510057 off Doctor Flynn's point to the hospital tent's south side (-2.0, 535.76, -545.0) (to-fix row 3). Levels 45.
 
-- [ ] 1524 The Goggles That Do Nothing (Abyss): Crawford offers it after 1515, from level 43. The goggles (111148) come at
+- [x] 1524 The Goggles That Do Nothing (Abyss): Crawford offers it after 1515, from level 43. The goggles (111148) come at
   the accept. Talk to Monlo at Tampeii (13628): he takes them, done. Turn in at Monlo: 110000 XP, 6600 credits, one of
   110809, 110811, 50385. An abandon takes the goggles.
-- [ ] 1337 Viral Marketing (Abyss): Monlo offers it after 1524. The data sample (111150) comes at the accept. Talk to
+- [x] 1337 Viral Marketing (Abyss): Monlo offers it after 1524. The data sample (111150) comes at the accept. Talk to
   Crawford in Section Three: he takes it, done. Turn in at Crawford: 110000 XP, 6600 credits, one of 33491, 19564, 24494,
   39618.
-- [ ] 1517 The General Will See You Now (Abyss): Hayes offers it after 1337. Talk to Perry: his answer depends on Double
+- [x] 1517 The General Will See You Now (Abyss): Hayes offers it after 1337. Talk to Perry: his answer depends on Double
   Agent (1341): told the truth (flag 342), held back (343), or neither (variant 1, also after a refusal). Variant 1
   clears our flag 1341001, so Perry offers Double Agent again. Turn in at Perry: 55000 XP, 1980 credits, one of EMP Bomb
   x1, Standard Med Pack x3, Cryogenic Grenade x3, Incendiary Grenade x3.
-- [ ] 1530 Section Four (Abyss): Crawford offers it after 1337. Talk to Earhardt in Section Four (pad A 553 by the HQ,
+- [x] 1530 Section Four (Abyss): Crawford offers it after 1337. Talk to Earhardt in Section Four (pad A 553 by the HQ,
   pad B 558). Turn in at Earhardt: 60000 XP, 2025 credits, one of Frag Grenade x3, Cryogenic Grenade x3, EMP Bomb x1,
   Standard Med Pack x3.
-- [ ] 1916 Case In Point (Abyss): Walters offers it, no requirement. Search Penumbra Agent Trent (your own corpse, name
+- [x] 1916 Case In Point (Abyss): Walters offers it, no requirement. Search Penumbra Agent Trent (your own corpse, name
   308) on the Devil's Cauldron's east rim (46, 540.1, -448), marker r10: the briefcase (121864) comes, done. Turn in at
   The Director: 110000 XP, 6600 credits, one of 119094, 12039, 11967, 12099. An abandon takes the briefcase and Trent is
   whole again.
@@ -240,18 +243,18 @@ Juggernaut 770041 at level 45, name 10757 "Juggernaut Aggressor"), Penumbra Rese
 810012), the hall pools 810013 (west) and 810014 (east) with one Juggernaut and three Amoeboid Sleaze 540033 each, the
 Linker pool 810015 with six Linker Grand Master 531007; next free id 810016.
 
-- [ ] 1509 Giants Of The Abyss (Abyss): Agent Earhardt (810010, Section Four) offers it after 1530. Kill Juggernauts in
+- [x] 1509 Giants Of The Abyss (Abyss): Agent Earhardt (810010, Section Four) offers it after 1530. Kill Juggernauts in
   Dybukkar Underground's halls, west (394.4, 503.62, 282.0) and east (508.0, 503.62, 281.7); each drops a "Juggernaut
   CPU" (111171, sure drop while the mission is open, three at most). Markers (r25) on the two halls. Turn in at Earhardt:
   120000 XP, 6750 credits, one of 12129, 12057, 12013, 11957. Earhardt takes the three.
-- [ ] 1510 Pathogen (Abyss): Earhardt offers it after 1530. Twelve "Amoeboid Pseudopod" (111172) off the Amoeboid Sleaze
+- [x] 1510 Pathogen (Abyss): Earhardt offers it after 1530. Twelve "Amoeboid Pseudopod" (111172) off the Amoeboid Sleaze
   540033 (75% drop) in the two halls (three each) or at upstream's Charon pool 540156. Markers on the two halls. Turn in
   at Earhardt: 120000 XP, 6750 credits, one of 12135, 12023, 11987, 12125.
-- [ ] 1514 Hyper Links (Abyss): Earhardt offers it after 1530. Fifteen "Intact Linker Brainstem" (111173) off the Linker
-  Grand Master 531007 (75% drop): the new pool at (224, 541.3, 345) in Dybukkar Cavern (six), and upstream's Thrax pools
+- [x] 1514 Hyper Links (Abyss): Earhardt offers it after 1530. Fifteen "Intact Linker Brainstem" (111173) off the Linker
+  Grand Master 531007 (75% drop): the six on the north shelf at (136, 550.2, 457) after fix B, and upstream's Thrax pools
   531007 (239, 542, 118) and 531004. A marker on the new pool (none on 531007: no client floor at its place). Turn in at Earhardt: 130000
   XP, 6900 credits, one of 18288, 12117, 11977, 12077.
-- [ ] 1342 Crisis In Section Five (Abyss): Earhardt offers it after 1509, 1510 and 1514. Talk to The Director (510060,
+- [x] 1342 Crisis In Section Five (Abyss): Earhardt offers it after 1509, 1510 and 1514. Talk to The Director (510060,
   Penumbra HQ): 1 done, 4 "Report to Ackroyd" opens. Take the Section Five teleporter to pad B 556 (-714.6, -152.0).
   Ackroyd (810012) stands at (-728.0, 544.5, -152.0). Talk to him: done. Turn in at Ackroyd: 65000 XP, 4600 credits, one
   of 2x 45068, 2x 118816, 4x 111040, 4x 111030. The Section Five pad works with no mission (tester 2026-12-06).
@@ -286,4 +289,111 @@ Fix B (migration `20271206000500_Abyss_fix_b`), from the real-client playtest of
 - Set 5's three pools (810013, 810014, 810015) get radius 0. With a radius, the server's random point can lie far out
   in a large navmesh polygon: the Linkers stood 30-40 m out (radius 8), the hall Bane 11-14 m out on the harness (radius
   6). With radius 0 each group stands on rings round its point.
-- [ ] Retest: walk camp to the shelf pool and kill Linkers for 1514; walk camp to the halls with no Linker attack.
+- [x] The retest covered the shelf pool, the Linker kills for 1514 and the route from the camp to the halls.
+
+## Set 6 · Section Five
+
+Migration `20271207000001_Abyss_section_five` follows the upstream Hunter shields migration.
+From Penumbra HQ take pad 555 to 556 and go west down the corridor to Ackroyd and Chambers.
+Keep clear of the Omega Labs door near x −872 to −864 and z −96 to −76.
+
+- [x] 1338 Product Recall — After 1342, take Ackroyd’s job. Loot twenty control chips (111183)
+  from the Berserk Thraxus Machina in Section Five. Return to Ackroyd with the chips.
+- [x] 1508 Prototype — After 1338, kill the Super Soldier (810018) in the large north room.
+  Ackroyd takes the report. An ordinary Machina kill leaves this objective open.
+- [x] 1344 Chambers Of Horror — After 1342, Chambers asks for twenty of the twenty-four tanks.
+  Count each tank once. The model can still look intact after destruction. Check the objective
+  count and whether the same tank can take damage again.
+- [x] 1507 The Penumbra Strain — After 1344, take samples from Davies in the north room, Foley
+  in the first south room and Markham in the second. Return all three to Chambers.
+- [x] 1345 The Abyss Looks Into You — Finish 1507 and 1508. Take the report from The Director
+  to General Perry, answer him and get his response. The earlier loyalty choice can change the
+  dialogue. The server stores the choice. The corresponding loyalty titles remain unavailable.
+
+The placement of enemies and tanks, the chip rate and the exact reward templates are estimates.
+The five public Machina pools are 810019–810023. Every player has their own tanks and samples.
+
+## Set 7 · Tantalus, Charon and the Styx
+
+Migration `20271214000100_Abyss_tantalus_and_styx` adds five independent missions.
+
+On 23 December 2026 two disposable characters completed the five missions on an isolated local
+server. The bot used travel and combat commands. It checked the NPC offers, the ten barb pickups,
+Maxwell’s card, all six gauge switches, three pairs of soldiers over three minutes and Granger’s
+radio completion. Each character received one payout per completed assignment. The normal start
+at Bester was checked on the second character after an assisted first run.
+
+The readiness scan flagged each gauge because an old save could lack the effect that lights it.
+All six switch sequences ship in the first version of 1506. The restart test removes the objects
+and reloads the assignment after each placement, then checks the items, objectives and remaining
+devices. Verify the models and interactions in the game client. Leave these boxes open until a
+player has checked the walks, markers, conversations and reward windows.
+
+### Tantalus Base
+
+Take both jobs inside the Pitchfork. Joss is at (−316, 537.90, −44) and Maxwell at
+(−314, 538, −40). From waypoint 373 use the two clearings at (−345, 532.4, −80) and
+(−330, 532.3, −200). Each holds three level 44 Beam Manta Soarers and refills after 45 seconds.
+Check the Mantas stay above the floor and away from the tavern. A corpse can carry both items.
+
+- [ ] 1546 Manta Claws — Accept from Labbna Trader Joss. Loot ten hardened barbs (111196).
+  Check a refill and the tenth pickup. Return to Joss for 110,000 XP, 6,600 credits and one
+  armour piece. Joss should leave Maxwell’s card in the mission bag.
+- [ ] 1930 Card Shark — Accept from Agent Maxwell. Recover his named ID card (121896, class
+  29092) from a Soarer. Return it to Maxwell for 55,000 XP, 4,400 credits and one supply item.
+  The barbs should stay in the bag. Try abandoning and accepting again with a drop already held.
+
+### Charon Outpost
+
+From waypoint 276 walk to Science Officer Bester (−14, 534.12, −157) and Sergeant Carr
+(−2, 534.12, −157). Take Bester’s gauges before leaving for Archeron.
+
+- [ ] 1477 Crossing Guard — Walk from Carr to the east tunnel (34, 515.3, −186). The
+  three-minute defence starts within 8 m of the entrance. Protect the light turret through
+  three pairs of Thrax Soldiers at 0, 60 and 120 seconds. Check that the turret’s loss fails
+  the mission. On success return to Carr for 120,000 XP, 6,750 credits and one weapon. A second
+  defender should be able to keep fighting while the first player turns in.
+
+### Archeron Outpost, the River Styx and Brimstone Falls
+
+**First access remains unresolved.** The client scouting run found rock walls between Archeron
+and the other hubs. An existing character can use waypoint 376 or Styx Waypoint 1 (84) after
+discovery. The scouting command `.teleport -95 556 281 2028` reaches the terminal for test setup.
+Record any travel assistance separately. An assisted visit does not prove a first-time route.
+
+Leave the terminal (−95.1, 555.41, 281.2) to the north. Jump the sandbags near (−125, 347) and
+go via (−125.6, 554.5, 352) to the bank. Follow the dry side of the river.
+
+| Site | X | Y | Z |
+| --- | ---: | ---: | ---: |
+| 1 | −168 | 551.34 | 373 |
+| 2 | −158 | 554.15 | 393 |
+| 3 | −173 | 549.09 | 428 |
+| 4 | −178 | 549.47 | 438 |
+| 5 | −178 | 549.28 | 463 |
+| 6 | −168 | 550.55 | 483 |
+
+- [ ] 1506 Styx And Stones — Bester issues six Geothermal Temperature Gauges (111141).
+  Use the six devices in any order. Each must light up once, remove one gauge and clear the
+  matching marker. Log out halfway and check the placed devices after returning. In a squad,
+  check one nearby member and one more than 200 m away. Each nearby eligible player should
+  spend one gauge. Return to Bester for 110,000 XP, 6,600 credits and one armour piece.
+- [ ] 1340 Faulty Wiring — Accept the distress call by radio on arriving in the Abyss.
+  From site 6 follow (−173, 549.25, 503), (−174, 550.88, 554) and (−166, 552.3, 574)
+  to Recon Officer Granger at (−158, 552, 582). Entering within 15 m starts the rescue.
+  Defeat the three attacking Machina. Check that Granger’s rescue dialogue opens only after
+  the last one dies. Speak to Granger, then collect 130,000 XP, 6,900 credits and one armour
+  piece by radio. The chip is mentioned in dialogue. These attackers give no Product Recall chips.
+
+### Reconstruction choices to verify
+
+- **ESTIMATE** — Mission levels, payouts, item choices, exact NPC placements and appearance,
+  Manta numbers, 45-second refill and independent drop chances of 75% for a barb and 50% for the card.
+- **ESTIMATE** — The turret, position, wave sizes and intervals for 1477. The client specifies
+  three minutes. The turret must survive. Walking away has no separate failure condition.
+- **ESTIMATE** — The six positions, Monitoring Device model 24925 and 200 m squad range for 1506.
+  The client supplies six objective texts, gauge item, name 163 and indicator 239. The server saves
+  the switch from state 55 to 56 after the corresponding item is spent.
+- **ESTIMATE** — The timing of the 1340 offer and the three private attackers. The February 2008
+  patch notes support radio completion. Granger moved from a ledge at (−156.7, 574.73, 614.2)
+  to the accessible approach from the Styx. His existing conversation uses package 1749.

@@ -207,7 +207,9 @@ namespace Rasa.Test.World
                 .Append(Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraNpcsV1.Director)
                 .Concat(Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraTwoNpcsV1.Moved)
                 .Concat(Rasa.Services.Preloader.Missions.Abyss.AbyssPenumbraThreeNpcsV1.Moved)
-                .Concat(Rasa.Services.Preloader.Missions.Abyss.AbyssFixAV1.Moved).ToArray());
+                .Concat(Rasa.Services.Preloader.Missions.Abyss.AbyssFixAV1.Moved)
+                // Set 7 moves Joss and Maxwell to the Pitchfork and Granger to the foot of the falls.
+                .Concat(Rasa.Services.Preloader.Missions.Abyss.AbyssCrossingNpcsV1.Moved).ToArray());
 
             // The vendor of Torcastra Prison was 5.69 m over the floor of the hall; Private
             // Parsons a metre in the ground. General Beacham, in the sandbags beside Cimoch, has

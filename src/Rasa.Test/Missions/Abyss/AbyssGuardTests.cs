@@ -22,6 +22,7 @@ using Rasa.Test.Missions.Wilderness;
 
 namespace Rasa.Test.Missions.Abyss
 {
+    using C = AbyssCrossingNpcsV1;
     using N = AbyssIcarusNpcsV1;
     using P = AbyssPenumbraNpcsV1;
     using T = AbyssPenumbraTwoNpcsV1;
@@ -29,7 +30,7 @@ namespace Rasa.Test.Missions.Abyss
     using F = MarshesClientFloorTests;
 
     /// <summary>
-    /// The Marshes, Crucible, Ashen and Thunderhead playtest lessons held for Abyss sets 1 to 4:
+    /// The Marshes, Crucible, Ashen and Thunderhead playtest lessons held for Abyss sets 1 to 7:
     ///  - every friendly NPC of the sets (Walters, Alexander, Pearce, Hayes, Earhardt new; Heard, Stanzler, The Director, Perry,
     ///    Crawford moved; Whitney, Cottman and Monlo upstream's) stands still,
     ///    outside every hostile automatic pool's circle by a creature's reach, with no floor over its head;
@@ -50,7 +51,8 @@ namespace Rasa.Test.Missions.Abyss
             (N.Walters, N.WaltersAt), (N.Heard, N.HeardAt), (N.Stanzler, N.StanzlerAt), (N.Whitney, R.WhitneyAt), (T.Perry, T.PerryAt),
             (P.Director, P.DirectorAt), (P.Alexander, P.AlexanderAt), (P.Pearce, P.PearceAt), (T.Crawford, T.CrawfordAt), (T.Cottman, AbyssFixAV1.CottmanAt),
             (R.Hayes, R.HayesAt), (R.Earhardt, R.EarhardtAt), (R.Monlo, R.MonloAt),
-            (AbyssDybukkarNpcsV1.Ackroyd, AbyssDybukkarNpcsV1.AckroydAt), (AbyssSectionFiveNpcsV1.Chambers, AbyssSectionFiveNpcsV1.ChambersAt)
+            (AbyssDybukkarNpcsV1.Ackroyd, AbyssDybukkarNpcsV1.AckroydAt), (AbyssSectionFiveNpcsV1.Chambers, AbyssSectionFiveNpcsV1.ChambersAt),
+            (C.Joss, C.JossAt), (C.Maxwell, C.MaxwellAt), (C.Carr, C.CarrAt), (C.Bester, C.BesterAt), (C.Granger, C.GrangerAt)
         };
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
@@ -276,6 +278,53 @@ namespace Rasa.Test.Missions.Abyss
                 Assert.IsLessThan(0.5f, Vector2.Distance(new(end.X, end.Z), new((float)at.X, (float)at.Z)), $"walk end {end} at {at}");
             Assert.IsGreaterThanOrEqualTo(2 * Walks.Length, walked, "the walks are walked");
             Assert.IsEmpty(failures, $"{failures.Count}: " + string.Join("; ", failures));
+        }
+
+        // A waypoint journey separates Charon from Archeron. Start a new walk on arrival.
+        // Each pair below follows the navmesh, including the bend north of the sandbags and
+        // the passage to the foot of the falls. The tests use the actual mission endpoints.
+        internal static IReadOnlyDictionary<string, Vector3[]> CrossingWalks()
+        {
+            static Vector3 Point((double X, double Y, double Z) at) => V(at.X, at.Y, at.Z);
+            var gauges = AbyssStyxAndStonesV1.Sites.Select(at => V(at.X, at.Y, at.Z)).ToArray();
+            var tunnel = AbyssCrossingGuardV1.At;
+            var routes = new Dictionary<string, Vector3[]>
+            {
+                ["Tantalus north"] = new[] { AbyssIcarusTests.TantalusWaypoint, Point(C.NorthAt) },
+                ["Tantalus south"] = new[] { AbyssIcarusTests.TantalusWaypoint, Point(C.SouthAt) },
+                ["Joss"] = new[] { Point(C.NorthAt), Point(C.JossAt) },
+                ["Maxwell"] = new[] { Point(C.NorthAt), Point(C.MaxwellAt) },
+                ["Charon"] = new[] { V(-7.5, 534.26, -166.7), Point(C.BesterAt), Point(C.CarrAt) },
+                ["East tunnel"] = new[] { Point(C.CarrAt), V(tunnel.X, tunnel.Y, tunnel.Z) },
+                ["Archeron"] = new[] { V(-95.1, 555.41, 281.2), V(-125.6, 554.5, 352), gauges[0] },
+                ["Styx bank"] = gauges,
+                ["Brimstone Falls"] = new[] { gauges[^1], V(-173, 549.25, 503), V(-174, 550.88, 554), V(-166, 552.3, 574), Point(C.GrangerAt) }
+            };
+            return routes;
+        }
+
+        [TestMethod]
+        public void BothDirectionsOfTheCrossingWalksHaveAClientFloor()
+        {
+            using var harness = WildernessRuntimeTestHarness.Create();
+            var nav = AbyssIcarusTests.EnterAbyss(harness).NavMesh;
+            var data = F.ClientData();
+            using var meshes = new MeshLibrary(data, F.MeshCsv());
+            var geometry = MapGeometry.Load(Path.Combine(data, "maps", MapName(harness)), meshes, 1);
+            var failures = new List<string>();
+            foreach (var (label, route) in CrossingWalks())
+            {
+                var points = route.Select(at => nav.Nearest(at) ?? at).ToArray();
+                for (var index = 1; index < points.Length; index++)
+                {
+                    var first = points[index - 1];
+                    var last = points[index];
+                    foreach (var (start, end) in new[] { (first, last), (last, first) })
+                        if (Ashen.AshenFixBTests.ClientFloorWalk(nav, geometry, start, end) is { } why)
+                            failures.Add($"{label} {start} to {end} failed because {why}");
+                }
+            }
+            Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
         /// <summary>
