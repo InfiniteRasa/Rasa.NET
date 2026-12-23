@@ -54,7 +54,8 @@ namespace Rasa.Test.Missions.Abyss
             (AbyssDybukkarNpcsV1.Ackroyd, AbyssDybukkarNpcsV1.AckroydAt), (AbyssSectionFiveNpcsV1.Chambers, AbyssSectionFiveNpcsV1.ChambersAt),
             (C.Joss, C.JossAt), (C.Maxwell, C.MaxwellAt), (C.Carr, C.CarrAt), (C.Bester, C.BesterAt), (C.Granger, C.GrangerAt),
             (810030, (356, 528.28, -112)), (810031, (350, 529.03, -104)), (810032, (342, 527.72, -114)),
-            (510059, (346.3, 529.4, -110.1))
+            (510059, (346.3, 529.4, -110.1)), (810041, (-100, 555.47, 288)), (810042, (-97, 555.47, 291)),
+            (810043, (-112, 554.34, 300))
         };
 
         private static Vector3 V(double x, double y, double z) => new((float)x, (float)y, (float)z);
@@ -98,7 +99,9 @@ namespace Rasa.Test.Missions.Abyss
             using var harness = WildernessRuntimeTestHarness.Create();
             var hostiles = HostilePools(harness);
             foreach (var (pool, at) in new[] { (N.ColonyKingPool, N.ColonyKingAt), (N.MustangSallyPool, N.MustangSallyAt),
-                         (AbyssSectionFiveNpcsV1.SuperSoldier, AbyssSectionFiveNpcsV1.SuperSoldierAt), (810036U, (X: 334d, Y: 536.64d, Z: -333d)) })
+                         (AbyssSectionFiveNpcsV1.SuperSoldier, AbyssSectionFiveNpcsV1.SuperSoldierAt), (810036U, (X: 334d, Y: 536.64d, Z: -333d)),
+                         (810044U, (X: -403d, Y: 527.65d, Z: 315d)), (810045U, (X: 138d, Y: 541.78d, Z: 271d)),
+                         (810046U, (X: 237d, Y: 539.9d, Z: 364d)), (810047U, (X: -98d, Y: 555.09d, Z: 563d)) })
                 foreach (var hostile in hostiles.Where(row => row.Id != pool))
                 {
                     var gap = Vector2.Distance(new((float)at.X, (float)at.Z), new((float)hostile.PosX, (float)hostile.PosZ)) - (float)hostile.Radius;
@@ -331,6 +334,44 @@ namespace Rasa.Test.Missions.Abyss
         internal static IReadOnlyDictionary<string, Vector3[]> VillageApproach() =>
             new Dictionary<string, Vector3[]> { ["Waypoint to Monlo"] = Walks[20].Corners };
 
+        internal static IReadOnlyDictionary<string, Vector3[]> ArcheronWalks()
+        {
+            static Vector3 Point(Rasa.Missions.Scenes.ScenePosition at) => V(at.X, at.Y, at.Z);
+            var archeron = V(-95, 555, 281);
+            var tunnel = V(285, 545, 156);
+            var falls = V(C.GrangerAt.X, C.GrangerAt.Y, C.GrangerAt.Z);
+            var cpu = AbyssArcheronV1.Clusters.Select(Point).ToArray();
+            var routes = new Dictionary<string, Vector3[]>
+            {
+                ["Archeron Post"] = new[] { archeron, V(-100, 555.47, 288), V(-97, 555.47, 291), V(-112, 554.34, 300), archeron },
+                ["Cave mouth"] = new[] { archeron, V(-240, 544, 240) },
+                ["West bank"] = new[] { falls, Point(AbyssArcheronV1.TickAt) },
+                ["East bank"] = new[] { falls, Point(AbyssArcheronV1.GnullAt) },
+                ["Tampeii to Bane tunnel"] = new[] { V(409, 542, -115), V(401, 538, -78), V(350, 550, 74), V(318, 542, 80), tunnel },
+                ["Underground"] = new[] { tunnel, cpu[0], cpu[1], cpu[2], cpu[3] },
+                ["Assembly hall"] = new[] { tunnel, cpu[0], cpu[1], cpu[2], cpu[4], cpu[5] },
+                ["Dybukkar"] = new[] { tunnel, Point(AbyssArcheronV1.HoktulAt), tunnel, V(265, 538.03, 345), V(257, 540.84, 361), Point(AbyssArcheronV1.LagrotzAt) }
+            };
+            foreach (var (key, path) in CrossingWalks().Where(pair => pair.Key is "Archeron" or "Styx bank" or "Brimstone Falls"))
+                routes.Add(key, path);
+            return routes;
+        }
+
+        // Two navmesh components meet in the west cave. Check the actual footpath across
+        // that seam, including half a metre on either side, all the way to the Jump shrine.
+        internal static IReadOnlyDictionary<string, Vector3[]> GrimorWalk()
+        {
+            var points = new[]
+            {
+                V(-240, 544, 240), V(-285, 547.3, 240), V(-306, 548.68, 252), V(-312, 548.62, 246),
+                V(-330, 542.41, 249), V(-336, 538.55, 243), V(-354, 537.09, 237), V(-366, 531.83, 240),
+                V(-384, 532.32, 237), V(-402, 532.48, 243), V(-408, 533.17, 240), V(-420, 530.67, 240),
+                V(-429, 532.23, 246), V(-426, 531.09, 252), V(-405, 533.4, 258), V(-390, 530.54, 288),
+                V(-393, 529.2, 303), V(-403, 527.65, 315)
+            };
+            return Enumerable.Range(1, points.Length - 1).ToDictionary(i => $"Jump {i}", i => new[] { points[i - 1], points[i] });
+        }
+
         [TestMethod]
         public void BothDirectionsOfTheCrossingWalksHaveAClientFloor()
         {
@@ -340,7 +381,17 @@ namespace Rasa.Test.Missions.Abyss
             using var meshes = new MeshLibrary(data, F.MeshCsv());
             var geometry = MapGeometry.Load(Path.Combine(data, "maps", MapName(harness)), meshes, 1);
             var failures = new List<string>();
-            foreach (var (label, route) in CrossingWalks().Concat(SettlementWalks()))
+            var mapName = MapName(harness);
+            foreach (var (label, edge) in GrimorWalk())
+                foreach (var line in new[] { edge, edge.Reverse().ToArray() })
+                {
+                    var track = new List<Vector3>();
+                    if (Ashen.AshenFixBTests.ClientFloorLine(geometry, line, line[^1], halfWidth: HalfWidth, track: track) is { } why)
+                        failures.Add($"{label} {line[0]} to {line[^1]}: {why}");
+                    Assert.IsFalse(track.Any(p => LavaDamage.InLava(mapName, p)), label);
+                }
+            foreach (var (label, route) in CrossingWalks().Concat(SettlementWalks()).Concat(ArcheronWalks())
+                .DistinctBy(pair => pair.Key))
             {
                 var points = route.Select(at => nav.Nearest(at) ?? at).ToArray();
                 for (var index = 1; index < points.Length; index++)
