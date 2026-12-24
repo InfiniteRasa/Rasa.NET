@@ -32,6 +32,9 @@ namespace Rasa.Missions.Content
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, uint> DamagedSequences { get; set; }
         public Dictionary<uint, MissionCreditPolicy> Credit { get; set; } = new();
+        /// <summary>Extra credits paid once at turn-in for each completed optional objective.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<uint, uint> ObjectiveCreditBonuses { get; set; }
         public MissionRequirement Requirement { get; set; }
         public MissionRequirement TurnInRequirement { get; set; }
         public Dictionary<uint, MissionRequirement> ObjectiveRequirements { get; set; } = new();

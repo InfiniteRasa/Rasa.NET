@@ -106,13 +106,22 @@ namespace Rasa.Test.Gameplay
             // day they have one. (Descent's one is Fortuna and Merrick, who stand there as NPCs;
             // the Mires officers and the Plains' Stalker Overlord are TargetsOfOpportunityGivers';
             // Plateau's fifth, the Prototype Juggernaut, is PlateauPrototypeJuggernautV1's; Pools'
-            // Cainynix, Grumble and Oakril are TargetsOfOpportunitySeed.Valverde's.)
+            // Cainynix, Grumble and Oakril are TargetsOfOpportunitySeed.Valverde's; Crucible's Molitor,
+            // Krubb, Mungrel, Sedge and Ugoretz are the Crucible quests' rows, Derge upstream's; the
+            // Ashen Desert's sixth, Overseer Jirex 790523, is AshenAshokaNpcsV1's; Thunderhead's Tiamox
+            // 520064 and Painrox 520063 are upstream's, Juroaz 800001 ThunderheadSubstationNpcsV1's,
+            // Esoobac 800016 ThunderheadBaseNpcsV1's, the Warden Abomination 800010
+            // ThunderheadViddiaChainNpcsV1's. The Abyss quests add the Colony King, Nyogthu,
+            // Grimor, Hoktul and Lagrotz. Both Super Soldier spawns count as one boss.)
+            var abyss = BossTitles.Zones.Single(zone => zone.Name == "Abyss");
+            CollectionAssert.AreEquivalent(new uint[] { 9850, 9694, 9181, 9854, 9853, 9734 },
+                abyss.Bosses.SelectMany(boss => boss.NameIds).Where(named.Contains).ToArray());
             CollectionAssert.AreEquivalent(
                 new Dictionary<string, int>
                 {
                     ["Wilderness"] = 6, ["Divide"] = 5, ["Palisades"] = 8, ["Plateau"] = 5, ["Pools"] = 10, ["Marshes"] = 9,
-                    ["Descent"] = 1, ["Plains"] = 4, ["Mires"] = 7, ["Incline"] = 4, ["Ashen Desert"] = 5, ["Thunderhead"] = 2,
-                    ["Abyss"] = 1, ["Crucible"] = 1
+                    ["Descent"] = 1, ["Plains"] = 4, ["Mires"] = 7, ["Incline"] = 4, ["Ashen Desert"] = 6, ["Thunderhead"] = 5,
+                    ["Abyss"] = 6, ["Crucible"] = 6
                 }.ToArray(),
                 BossTitles.Zones.ToDictionary(
                     zone => zone.Name,

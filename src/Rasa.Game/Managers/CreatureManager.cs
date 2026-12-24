@@ -398,12 +398,15 @@ namespace Rasa.Managers
             creature.HarvestOwnerEntityId = earned ? client.Player.EntityId : 0;
             creature.HarvestAttemptsLeft = earned ? Harvest.AttemptsPerCorpse : 0;
 
-            // spawn loot
-            if (killedBy != null && earned)
+            // A hostile copy made by a Neobot has a template solely for the DNA drop.
+            // Player clones have no template. Both are still excluded from harvest.
+            var sample = canReward && client != null && summoned &&
+                creature.DbId == CreatureSummons.TemplateOf(CreatureSummons.ReconstructorClone);
+            if (killedBy != null && (earned || sample))
             {
                 try
                 {
-                    LootDispenserManager.Instance.Loot(client, creature, policy);
+                    LootDispenserManager.Instance.Loot(client, creature, policy, missionOnly: sample);
                 }
                 catch (Exception error) when (GameplayRejectionException.IsExpected(error))
                 {

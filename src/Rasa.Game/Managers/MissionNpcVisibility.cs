@@ -4,18 +4,19 @@ using Rasa.Game;
 using Rasa.Missions;
 using Rasa.Packets.MapChannel.Server;
 using Rasa.Structures;
+using O = Rasa.Services.Preloader.Missions.Abyss.AbyssOmegaV1;
 
 namespace Rasa.Managers
 {
     /// <summary>Assignment-owned NPCs and the public NPCs they replace, phased per character.</summary>
     internal static class MissionNpcVisibility
     {
-        private static (uint Mission, bool Protected, bool WhilePresent, string Role) Replacement(Creature creature, MissionApplication missions = null) =>
+        private static Game.Missions.SceneApplication.NpcSubstitution Replacement(Creature creature, MissionApplication missions = null) =>
             creature?.SpawnPool is { SceneRunId: null } pool
                 ? (missions ?? MissionApplication.Instance)?.Scenes.NpcReplacement(pool.DbId) ?? default : default;
 
         internal static bool IsScoped(Creature creature) =>
-            creature?.SpawnPool?.SceneOwnerOnly == true || Replacement(creature).Mission != 0;
+            creature?.DbId == O.Sandorf || creature?.SpawnPool?.SceneOwnerOnly == true || Replacement(creature).Mission != 0;
 
         internal static bool IsProtectedPublicActor(Creature creature) => Replacement(creature).Protected;
 
@@ -23,6 +24,8 @@ namespace Rasa.Managers
         {
             if (creature?.SpawnPool?.SceneOwnerOnly == true &&
                 creature.SpawnPool.ScenarioOwnerCharacterId != client?.Player?.Id)
+                return false;
+            if (creature?.DbId == O.Sandorf && client?.Player != null && OmegaLabs.HasSpoken(client.Player))
                 return false;
             var replacement = Replacement(creature, missions);
             var mission = replacement.Mission;
@@ -32,7 +35,7 @@ namespace Rasa.Managers
             if (replacement.WhilePresent)
                 return player.MapChannel?.SpawnPools.Any(pool => pool.SceneOwnerOnly &&
                     pool.ScenarioOwnerCharacterId == player.Id && pool.ScenarioMissionId == mission &&
-                    pool.SceneActorRole == replacement.Role && pool.AliveCreatures > 0) != true;
+                    replacement.Roles.Contains(pool.SceneActorRole) && pool.AliveCreatures > 0) != true;
             if (player.MissionSuccessHistory.Contains(mission))
                 return false;
             return !player.Missions.TryGetValue(mission, out var active) ||

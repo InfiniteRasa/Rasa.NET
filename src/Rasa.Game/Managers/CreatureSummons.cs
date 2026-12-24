@@ -38,6 +38,9 @@ namespace Rasa.Managers
     ///    (1857), 1.4 s - standing where the cocoon was and doing nothing else until it is out
     ///    (HatchMs). It comes out full size: the growing birth (CREATURE_BIRTH at its class) is
     ///    the turret's and the pet's.
+    ///  - Reconstructor (443/444): the Neobot scans a player and makes a hostile copy. Like a
+    ///    pet it joins the summoner's fight, for the client's CREATURE_LIFETIME_MS. The copy
+    ///    alone can carry a mission sample (Abyss 1932), without ordinary loot or harvest.
     ///  - Reinforcements (SentinelSummonAbility, CR_SENTINEL_SUMMON 294 - "Causes a Sentinel to
     ///    summon members of a creature spawn group"): no target, the Sentinel calls; what comes
     ///    is the spawn group the client does not name - ours, SentinelCall Thrax Soldiers (the
@@ -66,6 +69,7 @@ namespace Rasa.Managers
         public const ActionId HunterPet = (ActionId)277;
         public const ActionId AttaGrubCocoon = (ActionId)500;
         public const ActionId ThraxNecromite = (ActionId)488;
+        public const ActionId ReconstructorClone = ActionId.CrReconstructorBotClone;
         public const ActionId SentinelSummon = (ActionId)294;
 
         /// <summary>CREATURE_BIRTH, keyed by the born creature's own entity class, and the effect it wears while growing.</summary>
@@ -137,13 +141,14 @@ namespace Rasa.Managers
 
         public static bool IsSummon(CreatureAction action) =>
             action != null && (action.ActionId == TechnicianTurret || action.ActionId == HunterPet || action.ActionId == ThraxNecromite
-                || action.ActionId == SentinelSummon);
+                || action.ActionId == SentinelSummon || action.ActionId == ReconstructorClone);
 
         /// <summary>The creature row a summon action brings in.</summary>
         public static uint TemplateOf(ActionId actionId) =>
             actionId == TechnicianTurret ? TurretTemplateId
             : actionId == ThraxNecromite ? NecromiteTemplateId
             : actionId == SentinelSummon ? ReinforcementTemplateId
+            : actionId == ReconstructorClone ? Services.Preloader.Missions.Abyss.AbyssSettlementV1.HumanClone
             : HowlerPetTemplateId;
 
         /// <summary>How long a summon stands: the turret and the Necromite ours, the pet its CREATURE_LIFETIME_MS; 0 for as long as it lives.</summary>
@@ -161,7 +166,7 @@ namespace Rasa.Managers
         /// <summary>Whether a grub at this health should cocoon.</summary>
         public static bool ShouldCocoon(int health, int maxHealth) => maxHealth > 0 && health > 0 && health * 100 <= maxHealth * CocoonHealthPercent;
 
-        /// <summary>Whether this creature was brought in by another: nobody's loot, nothing to harvest.</summary>
+        /// <summary>Whether a creature was summoned, excluding it from ordinary loot and harvesting.</summary>
         public static bool IsSummoned(Creature creature)
         {
             lock (SummonsLock)
@@ -267,6 +272,9 @@ namespace Rasa.Managers
                 || !AbilityManager.Instance.TryGetLevel(action.ActionId, action.ActionArgId, out var info))
                 return false;
 
+            if (action.ActionId == ReconstructorClone && !CanCopy(mapChannel, target))
+                return false;
+
             var room = MaxOf(action.ActionId) - CountFor(summoner.EntityId, action.ActionId);
 
             if (room <= 0)
@@ -280,6 +288,14 @@ namespace Rasa.Managers
                 return false;
             }
 
+            if (action.ActionId == ReconstructorClone)
+            {
+                // Scan (443/1) has no windup. Clone (444/1) has the interruptible 3 s windup.
+                CellManager.Instance.CellCallMethod(mapChannel, summoner,
+                    new PerformWindupPacket(PerformType.TwoArgs, ActionId.CrReconstructorBotScan, 1));
+                CellManager.Instance.CellCallMethod(mapChannel, summoner,
+                    new AbilityRecoveryPacket(ActionId.CrReconstructorBotScan, 1, AbilityRecoveryPacket.HitDataKind.None));
+            }
             CellManager.Instance.CellCallMethod(mapChannel, summoner,
                 new PerformWindupPacket(PerformType.TwoArgs, action.ActionId, action.ActionArgId));
 
@@ -295,6 +311,30 @@ namespace Rasa.Managers
             return true;
         }
 
+        private static bool CanCopy(MapChannel map, Actor target) =>
+            target is Manifestation && Alive(target) && MapInstanceScope.Contains(map, target) &&
+            map.ClientList.Any(client => ReferenceEquals(client.Player, target));
+
+        private static void CopyPlayer(MapChannel map, Creature copy, Manifestation player)
+        {
+            copy.EntityClass = (EntityClasses)(player.Gender == 0 ? AbilityManager.CloneMaleClassId : AbilityManager.CloneFemaleClassId);
+            copy.ActorName = player.Name;
+            copy.Name = $"Clone of {player.Name}";
+            copy.AppearanceData = AbilityManager.CopyAppearance(player.AppearanceData);
+            copy.Scale = player.Scale > 0 ? player.Scale : 1.0;
+            var client = map.ClientList.FirstOrDefault(c => ReferenceEquals(c.Player, player));
+            if (client == null)
+                return;
+            var item = InventoryManager.Instance.CurrentWeapon(client);
+            var weapon = EntityClassManager.Instance.GetWeaponClassInfo(item);
+            if (weapon != null)
+            {
+                var refire = (int)(item.ItemTemplate.WeaponInfo?.Refire ?? 0);
+                copy.Actions.Clear();
+                copy.Actions.Add(AbilityManager.CloneAttackFor(weapon, refire, player.Level, (int)copy.Level));
+            }
+        }
+
         /// <summary>One summon brought in; the recovery shown with the first. Whether it came.</summary>
         private static bool Bring(MapChannel mapChannel, Creature summoner, CreatureAction action, ActionLevelInfo info, uint templateId, Actor target,
             bool first = true)
@@ -304,6 +344,12 @@ namespace Rasa.Managers
             if (target != null && (target.State == CharacterState.Dead || target.MapContextId != summoner.MapContextId))
                 target = null;
 
+            // The scanned character may have died or left this copy during the windup.
+            if (action.ActionId == ReconstructorClone && !CanCopy(mapChannel, target))
+            {
+                CreatureWindups.Interrupt(mapChannel, summoner, action.ActionId, action.ActionArgId);
+                return false;
+            }
             var summon = CreatureManager.Instance.CreateCreature(templateId, null);
 
             // Nothing to bring: the windup the clients were shown is called off.
@@ -321,6 +367,8 @@ namespace Rasa.Managers
 
             Rescale(summon, (uint)Math.Max(1, (int)summoner.Level + info.Get(AbilityProperty.CreatureLevelDifference)));
 
+            if (action.ActionId == ReconstructorClone)
+                CopyPlayer(mapChannel, summon, (Manifestation)target);
             summon.TargetCategory = summoner.TargetCategory;
             summon.MasterEntityId = summoner.EntityId;
             summon.Stance = MinionStance.Aggressive;

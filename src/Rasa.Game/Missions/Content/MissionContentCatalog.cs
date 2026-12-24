@@ -45,6 +45,17 @@ namespace Rasa.Managers
             Runtime = new MissionRuntime(Missions.Values);
         }
 
+        // The catalogue is shared. Only a held assignment can add its earned bonuses to a preview.
+        internal RewardInfo RewardPreview(uint missionId, MissionLog log = null)
+        {
+            if (!Rewards.TryGetValue(missionId, out var reward))
+                return null;
+            if (log?.MissionId == missionId && SceneBindings.GetValueOrDefault(missionId)?.ObjectiveCreditBonuses is { Count: > 0 } bonuses)
+                reward = reward.WithCreditBonuses(bonuses, id => log.Objectives.TryGetValue(id, out var objective) &&
+                    objective.State == Data.MissionObjectiveState.Completed);
+            return reward.CreateInfo();
+        }
+
         internal bool TryGetOperational(uint id, out Mission mission) =>
             Missions.TryGetValue(id, out mission) && mission.IsOperational;
 
@@ -126,6 +137,7 @@ namespace Rasa.Managers
                                 .Any(transition => transition.ProgressRule == null ||
                                     !MissionProgressRule.IsShared(transition.ProgressRule.Kind)))
                                 throw new MissionRuleException($"Mission {binding.MissionId}: objective {credit.Key} cannot share personal actions.");
+                        MissionSceneValidation.ValidateCreditBonuses(Missions[binding.MissionId], document, Rewards.GetValueOrDefault(binding.MissionId));
                         MissionMarkerProjection.Validate(Missions[binding.MissionId], document);
                         SceneBindings.Add(binding.MissionId, document);
                         Missions[binding.MissionId] = Missions[binding.MissionId].WithPolicies(document.Credit, document.Requirement,

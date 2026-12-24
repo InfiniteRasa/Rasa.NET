@@ -98,12 +98,17 @@ namespace Rasa.Test.Missions.Content
             // Timora Mines' six and Stolen History, Magma Caverns' five, Warnet Caverns' eight, the Kardash Atta Colony's ten, the
             // Phanin Research Facility's seven, the Brann Water Refinery's five, the Treeback Camp's thirteen, Tahrendra Base's
             // three, Purgas Station's five, Guardian Prominence's four, the Bane Conscription Facility's six, the Plateau missions,
-            // the Valverde Pools missions and the
-            // Valverde Marshes missions.
+            // the Valverde Pools missions, the Valverde Marshes missions, the
+            // Ligo Crucible missions and the Ligo Ashen Desert missions.
             var targets = Rasa.Services.Preloader.TargetsOfOpportunitySeed.Zones.Select(zone => zone.MissionId)
                 .Concat(Rasa.Test.Missions.Plateau.PlateauMissionTests.MissionIds)
                 .Concat(Rasa.Test.Missions.Pools.PoolsMissionTests.MissionIds)
-                .Concat(Rasa.Test.Missions.Marshes.MarshesMissionTests.MissionIds).ToArray();
+                .Concat(Rasa.Test.Missions.Marshes.MarshesMissionTests.MissionIds)
+                .Concat(Rasa.Test.Missions.Crucible.CrucibleMissionTests.MissionIds)
+                .Concat(Rasa.Test.Missions.Ashen.AshenMissionTests.ActiveMissionIds)
+                .Concat(Rasa.Test.Missions.Ashen.AshenMissionTests.OnCrucibleRevision)
+                .Concat(Rasa.Test.Missions.Thunderhead.ThunderheadMissionTests.MissionIds)
+                .Concat(Rasa.Test.Missions.Abyss.AbyssMissionTests.MissionIds).ToArray();
             var expected = WildernessMissionCases.ProtectedBootcampMissionIds.Concat(
                 WildernessMissionCases.All.Where(entry => entry.Disposition == WildernessDisposition.OutdoorRelease)
                     .Select(entry => entry.MissionId)).ToArray();
@@ -168,6 +173,22 @@ namespace Rasa.Test.Missions.Content
         [DataRow(typeof(Rasa.Migrations.SqliteWorld.WildernessTwinPillars), typeof(Rasa.Migrations.MySqlWorld.WildernessTwinPillars))]
         [DataRow(typeof(Rasa.Migrations.SqliteWorld.WildernessRanjaGorge), typeof(Rasa.Migrations.MySqlWorld.WildernessRanjaGorge))]
         [DataRow(typeof(Rasa.Migrations.SqliteWorld.WildernessDaghdasUrn), typeof(Rasa.Migrations.MySqlWorld.WildernessDaghdasUrn))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_section_five), typeof(Rasa.Migrations.MySqlWorld.Abyss_section_five))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_tantalus_and_styx), typeof(Rasa.Migrations.MySqlWorld.Abyss_tantalus_and_styx))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_tampeii_settlement), typeof(Rasa.Migrations.MySqlWorld.Abyss_tampeii_settlement))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_archeron), typeof(Rasa.Migrations.MySqlWorld.Abyss_archeron))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_dybukkar_garrison), typeof(Rasa.Migrations.MySqlWorld.Abyss_dybukkar_garrison))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_dybukkar_investigation), typeof(Rasa.Migrations.MySqlWorld.Abyss_dybukkar_investigation))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_ruins_of_tampeii), typeof(Rasa.Migrations.MySqlWorld.Abyss_ruins_of_tampeii))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_patch_and_flaregashers), typeof(Rasa.Migrations.MySqlWorld.Abyss_patch_and_flaregashers))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_omega_labs), typeof(Rasa.Migrations.MySqlWorld.Abyss_omega_labs))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_creature_tints), typeof(Rasa.Migrations.MySqlWorld.Abyss_creature_tints))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_garrison_patrol), typeof(Rasa.Migrations.MySqlWorld.Abyss_garrison_patrol))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_warhead_launcher), typeof(Rasa.Migrations.MySqlWorld.Abyss_warhead_launcher))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_instance_passages), typeof(Rasa.Migrations.MySqlWorld.Abyss_instance_passages))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_creature_attacks), typeof(Rasa.Migrations.MySqlWorld.Abyss_creature_attacks))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_launch_confirmation), typeof(Rasa.Migrations.MySqlWorld.Abyss_launch_confirmation))]
+        [DataRow(typeof(Rasa.Migrations.SqliteWorld.Abyss_spent_chambers), typeof(Rasa.Migrations.MySqlWorld.Abyss_spent_chambers))]
         public void PairedWorldDataUsesTheSameOperationsForSqliteAndMySql(Type sqliteType, Type mySqlType)
         {
             var sqlite = (Migration)Activator.CreateInstance(sqliteType);

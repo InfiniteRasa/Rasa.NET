@@ -62,14 +62,34 @@ namespace Rasa.Game.Missions
             if (!_runtime.Supports(script, 1))
                 throw new GameplayRejectionException($"Missing script {script}/1 for mission {missionId}.");
             _bindings.Add(missionId, (script, bindings));
-            foreach (var actor in bindings.Actors.Values.Where(actor => actor.ReplacesPublicSpawnId != 0))
-                _npcReplacements[actor.ReplacesPublicSpawnId] = (missionId, actor.HoldCombatUntilRoute, actor.ReplaceWhilePresent, actor.Role);
+            // An escort may change role at a stop. Its public counterpart must stay hidden
+            // while any one of the owner's roles is present, including after a reconnect.
+            foreach (var group in bindings.Actors.Values.Where(actor => actor.ReplacesPublicSpawnId != 0)
+                .GroupBy(actor => actor.ReplacesPublicSpawnId))
+            {
+                var actor = group.First();
+                if (group.Any(a => a.HoldCombatUntilRoute != actor.HoldCombatUntilRoute || a.ReplaceWhilePresent != actor.ReplaceWhilePresent))
+                    throw new GameplayRejectionException($"Inconsistent NPC replacement rules for spawn {group.Key} on mission {missionId}.");
+                _npcReplacements[group.Key] = new(missionId, actor.HoldCombatUntilRoute, actor.ReplaceWhilePresent,
+                    group.Select(a => a.Role).ToHashSet(StringComparer.Ordinal));
+            }
             if (mapContextId is uint map)
                 _sceneMaps.Add(missionId, map);
         }
 
-        private readonly Dictionary<uint, (uint Mission, bool Protected, bool WhilePresent, string Role)> _npcReplacements = new();
-        internal (uint Mission, bool Protected, bool WhilePresent, string Role) NpcReplacement(uint spawnId) => _npcReplacements.GetValueOrDefault(spawnId);
+        internal readonly struct NpcSubstitution
+        {
+            public readonly uint Mission;
+            public readonly bool Protected;
+            public readonly bool WhilePresent;
+            public readonly IReadOnlySet<string> Roles;
+
+            public NpcSubstitution(uint mission, bool protect, bool whilePresent, IReadOnlySet<string> roles) =>
+                (Mission, Protected, WhilePresent, Roles) = (mission, protect, whilePresent, roles);
+        }
+
+        private readonly Dictionary<uint, NpcSubstitution> _npcReplacements = new();
+        internal NpcSubstitution NpcReplacement(uint spawnId) => _npcReplacements.GetValueOrDefault(spawnId);
 
         internal bool Owns(uint missionId) => _bindings.ContainsKey(missionId);
 
@@ -721,7 +741,8 @@ namespace Rasa.Game.Missions
         {
             if (!TryGetObjectSource(client, obj, out var resident, out var definition) ||
                 definition.UseAction is not { } use || use.ActionArgId != argument ||
-                System.Numerics.Vector3.Distance(client.Player.Position, obj.Position) > DynamicObjectManager.MaxUseDistance)
+                System.Numerics.Vector3.Distance(client.Player.Position, obj.Position) > DynamicObjectManager.MaxUseDistance ||
+                use.OffTheFloor(client.Player.Position.Y, obj.Position.Y))
                 return false;
             using var unit = _factory.CreateChar();
             return ObjectObjectiveAvailable(resident, use.MissionId, use.ObjectiveId, unit);

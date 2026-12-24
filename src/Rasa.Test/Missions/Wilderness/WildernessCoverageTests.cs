@@ -34,10 +34,13 @@ namespace Rasa.Test.Missions.Wilderness
             // Tahrendra Base's three (TahrendraBaseContent), Purgas Station's five (PurgasStationMissionsV1,
             // PurgasStationDepthsMissionsV1), Guardian Prominence's four (GuardianProminenceContent) and the Bane
             // Conscription Facility's six (ConscriptionFacilityContent),
-            // which are instances'. And the Plateau, Valverde Pools and Valverde Marshes ones.
+            // which are instances'. And the Plateau, Valverde Pools, Valverde Marshes, Ligo Crucible and Ligo Ashen Desert ones.
             var battlefields = Rasa.Services.Preloader.TargetsOfOpportunitySeed.Zones.Select(zone => zone.MissionId)
                 .Concat(Plateau.PlateauMissionTests.MissionIds).Concat(Pools.PoolsMissionTests.MissionIds)
-                .Concat(Marshes.MarshesMissionTests.MissionIds).ToArray();
+                .Concat(Marshes.MarshesMissionTests.MissionIds).Concat(Crucible.CrucibleMissionTests.MissionIds)
+                .Concat(Ashen.AshenMissionTests.ActiveMissionIds).Concat(Ashen.AshenMissionTests.OnCrucibleRevision)
+                .Concat(Thunderhead.ThunderheadMissionTests.MissionIds)
+                .Concat(Abyss.AbyssMissionTests.MissionIds).ToArray();
             var ojasa = Rasa.Services.Preloader.OjasaHiveContent.Missions;
             var donn = Rasa.Services.Preloader.CavesOfDonnContent.Missions;
             var den = Rasa.Services.Preloader.DevilsDenContent.Missions;

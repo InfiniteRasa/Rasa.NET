@@ -85,6 +85,27 @@ namespace Rasa.Test.Missions.Content
             // Self Preservation, Maligo base: the third security CPU is 6.28 m from the nearest walkable
             // point, past the client's 6 m use range (the client measures to the object's DAMAGE1 point,
             // which may be nearer). Not checked in game yet.
+
+            // Upstream pools that a Thunderhead scene names (SceneActorKind.PublicSpawn); their places are upstream's spawnpool
+            // rows (WorldSpawnpoolPreloader), which no Thunderhead migration moves (531754-531756 only got their own respawn
+            // timer). The pool point is off the upstream navmesh, but each pool has an area (radius 8.7-20 m): its creatures
+            // stand on a walkable point drawn inside it (SpawnPoolManager.SpawnPoint: NavMeshManager.RandomPointAround), or
+            // on the nearest walkable ground within 64 m sideways / 200 m up or down, or 32 m of the area's edge
+            // (SpawnPoolManager.Anchor). Both missions passed in the real client.
+            ["1413|actor quasso-stasis-room-02-thrax (spawn pool 531755)"] =
+                "upstream pool 531755 (Bane Stasis Room 02, r 15.2): its point 2.13 m over the room's navmesh; spawns snap onto the navmesh",
+            ["1413|actor quasso-stasis-room-03-thrax (spawn pool 531754)"] =
+                "upstream pool 531754 (Bane Stasis Room 03, r 15.3): its point 2.43 m over the room's navmesh; spawns snap onto the navmesh",
+            ["1765|actor fault-atta-pool-531727 (spawn pool 531727)"] =
+                "upstream pool 531727 (Fault Lever Atta, r 20): its point 8.88 m under the navmesh; spawns snap onto the navmesh",
+            ["1765|actor fault-atta-pool-531728 (spawn pool 531728)"] =
+                "upstream pool 531728 (Fault Lever Atta, r 19.4): its point 7.5 m off the navmesh; spawns snap onto the navmesh",
+            ["1765|actor fault-atta-pool-531729 (spawn pool 531729)"] =
+                "upstream pool 531729 (Fault Lever Atta, r 20): its point 4.26 m over the navmesh; spawns snap onto the navmesh",
+            ["1765|actor fault-atta-pool-531730 (spawn pool 531730)"] =
+                "upstream pool 531730 (Fault Lever Atta, r 20): its point 7.63 m over the navmesh; spawns snap onto the navmesh",
+            ["1765|actor fault-atta-pool-531731 (spawn pool 531731)"] =
+                "upstream pool 531731 (Fault Lever Atta, r 8.7): its point 9.36 m off the navmesh; spawns snap onto the navmesh",
         };
 
         [TestMethod]

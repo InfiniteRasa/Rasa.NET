@@ -1358,7 +1358,16 @@ namespace Rasa.Managers
                                 throw new GameplayRejectionException("This assignment already has a reward receipt.");
                             inventoryPublication = MissionInventory.PlanTermination(client, unitOfWork, this, mission,
                                 MissionItemTermination.Completion);
-                            grant = rewardDefinition.CreateGrant(
+                            // Recompute from the same durable assignment as the receipt. A stale
+                            // conversation or in-memory objective must never mint extra credits.
+                            var earned = rewardDefinition;
+                            if (_catalog.SceneBindings.GetValueOrDefault(missionId)?.ObjectiveCreditBonuses is { Count: > 0 } bonuses)
+                            {
+                                var progress = unitOfWork.CharacterMissionProgress.GetTracked(client.Player.Id, missionId);
+                                earned = earned.WithCreditBonuses(bonuses, id => progress.TryGetValue(id, out var objective) &&
+                                    objective.ObjectiveState == (byte)MissionObjectiveState.Completed);
+                            }
+                            grant = earned.CreateGrant(
                                 selectionIndex,
                                 _beforeRewardItemPublication);
                             grant.MissionId = missionId;
@@ -3416,16 +3425,10 @@ namespace Rasa.Managers
             state == MissionState.Failed ||
             state == MissionState.Completed;
 
-        internal bool TryGetRewardInfo(uint missionId, out RewardInfo rewardInfo)
+        internal bool TryGetRewardInfo(uint missionId, out RewardInfo rewardInfo, MissionLog log = null)
         {
-            if (_catalog.Rewards.TryGetValue(missionId, out var definition))
-            {
-                rewardInfo = definition.CreateInfo();
-                return true;
-            }
-
-            rewardInfo = null;
-            return false;
+            rewardInfo = _catalog.RewardPreview(missionId, log);
+            return rewardInfo != null;
         }
 
         private MissionRequirement AdmissionRequirement(Mission definition, MissionRequirement sourceRequirement = null)
@@ -3740,10 +3743,7 @@ namespace Rasa.Managers
                         mission.MissionReciver == creature.DbId &&
                         _requirements.Evaluate(player, mission.TurnInRequirement))
                     {
-                        var completionReward = _catalog.Rewards.TryGetValue(
-                            mission.MissionId, out var definition)
-                            ? definition.CreateInfo()
-                            : new RewardInfo();
+                        var completionReward = _catalog.RewardPreview(mission.MissionId, log) ?? new RewardInfo();
                         completeable.Add(mission.MissionId, completionReward);
                         continue;
                     }
@@ -3758,7 +3758,7 @@ namespace Rasa.Managers
                     mission.CompletionChannel.HasFlag(MissionChannel.Npc) &&
                     mission.MissionReciver == creature.DbId &&
                     _requirements.Evaluate(player, mission.TurnInRequirement) &&
-                    TryGetRewardInfo(mission.MissionId, out var reward))
+                    TryGetRewardInfo(mission.MissionId, out var reward, log))
                 {
                     completeable.Add(mission.MissionId, reward);
                 }

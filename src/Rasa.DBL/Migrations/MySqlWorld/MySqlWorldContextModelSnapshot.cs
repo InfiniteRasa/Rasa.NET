@@ -2477,7 +2477,7 @@ namespace Rasa.Migrations.MySqlWorld
 
                     b.Property<string>("Bindings")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasColumnType("mediumtext")
                         .HasColumnName("bindings");
 
                     b.Property<string>("ScriptKey")
