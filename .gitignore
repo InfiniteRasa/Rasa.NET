@@ -262,6 +262,8 @@ docs/*
 !docs/plateau-playtest.md
 !docs/pools-mission-crossref.md
 !docs/pools-playtest.md
+!docs/marshes-playtest.md
+!docs/marshes-mission-crossref.md
 !docs/gm-commands.md
 
 # Local runtime files
@@ -270,3 +272,6 @@ docs/*
 
 # Local MySQL Compose credentials (never publish)
 mysql.env
+
+# JetBrains Rider project folder
+.idea/

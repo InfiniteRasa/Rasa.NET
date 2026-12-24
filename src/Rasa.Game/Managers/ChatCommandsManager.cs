@@ -293,6 +293,7 @@ namespace Rasa.Managers
             RegisterCommand(".torcastra", GmLevel.GameMaster, TorcastraCommand, "alarm | strike | secure <n|all> | gate | unlock <n|all> | reset");
             RegisterCommand(".ewc", GmLevel.GameMaster, EnergyWeaponCenterCommand, "generator | invert | tanks | casso");
             RegisterCommand(".timora", GmLevel.GameMaster, TimoraCommand, "drills | pumps | security | disarm | burn | pump | reset");
+            RegisterCommand(".purgas", GmLevel.GameMaster, PurgasCommand, "release | crew | waypoint | deathtribe | basins | pumps <n|all> | pedestals | pod | overdrive | trip <n|all>");
             RegisterCommand(".warnet", GmLevel.GameMaster, WarnetCommand, "way | camp | lure | station | reset");
             RegisterCommand(".squad", GmLevel.GameMaster, SquadCommand, "[types|paths|spawns|export] | type ... | path ... | point [pause] | spawn ...");
             RegisterCommand(".worldcontainer", GmLevel.GameMaster, WorldContainerCommand, "action", "arg1", "arg2", "arg3", "arg4", "arg5", "arg6");
@@ -1006,6 +1007,13 @@ namespace Rasa.Managers
         private void TimoraCommand(string[] parts)
         {
             foreach (var line in TimoraMines.Command(_client.Player.MapChannel, _client.Player, parts))
+                CommunicatorManager.Instance.SystemMessage(_client, line);
+        }
+
+        /// <summary>.purgas: Purgas Station's holding room, Taylor's crew, waypoint and Deathtribe in this copy (PurgasStation.Command).</summary>
+        private void PurgasCommand(string[] parts)
+        {
+            foreach (var line in PurgasStation.Command(_client.Player.MapChannel, _client.Player, parts))
                 CommunicatorManager.Instance.SystemMessage(_client, line);
         }
 
@@ -4991,7 +4999,7 @@ namespace Rasa.Managers
 
         private void ControlPointCommand(string[] parts)
         {
-            const string usage = "usage: .cp | .cp all | .cp <id> afs | bane | clan <clan name or id> | goto | here | assault | lockbox | lockbox remove";
+            const string usage = "usage: .cp | .cp all | .cp <id> afs | bane | clan <clan name or id> | goto | here | assault | sortie | lockbox | lockbox remove";
             var client = _client;
             var player = client.Player;
             var points = ControlPoints.Instance;
@@ -5025,13 +5033,15 @@ namespace Rasa.Managers
                         ? $"map {point.MapContextId}"
                         : $"{Vector3.Distance(point.Object?.Position ?? point.Position, player.Position):0.#} m";
 
+                    string Held(ControlPoints.Point p) => LandingZoneAssaults.Repelled(player.MapChannel, p) is var held and > 0
+                        ? $", {held} assault(s) held off" : "";
                     var holder = point.HeldByClan
                         ? $"AFS, clan {points.HolderName(point)} (#{point.ClanId}){(point.LockboxId == 0 ? ", no lockbox" : "")}"
                         : ControlPoints.FactionName(point.Owner);
 
                     CommunicatorManager.Instance.SystemMessage(client, point.IsBattleground
                         ? $"#{point.Id} {point.Name}: a battleground's (.bg), {where}"
-                        : $"#{point.Id} {point.Name}: {holder}, {garrison}, {where}");
+                        : $"#{point.Id} {point.Name}: {holder}, {garrison}{Held(point)}, {where}");
                 }
 
                 if (points.NextClanReset != null && list.Any(p => p.HeldByClan))
@@ -5053,10 +5063,14 @@ namespace Rasa.Managers
                 return;
             }
 
+            if (parts[2] == "sortie")
+            {
+                CommunicatorManager.Instance.SystemMessage(client, AfsSorties.GmStart(player.MapChannel, target));
+                return;
+            }
             if (parts[2] == "assault")
             {
-                CommunicatorManager.Instance.SystemMessage(client, LandingZoneAssaults.TryStart(player.MapChannel, target)
-                    ? "Landing Zone assault started." : "Stand on the public Wilderness map with Landing Zone held by AFS, assaults enabled, and no assault running.");
+                CommunicatorManager.Instance.SystemMessage(client, LandingZoneAssaults.GmStart(player.MapChannel, target));
                 return;
             }
             switch (parts[2])

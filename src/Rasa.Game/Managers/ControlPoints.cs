@@ -208,6 +208,12 @@ namespace Rasa.Managers
             /// <summary>The world_destructible rows of the force fields that are the holder's.</summary>
             public HashSet<uint> Fields { get; } = new HashSet<uint>();
 
+            /// <summary>
+            /// A battleground point's service pools (control_point_link kind 7): its hospital's medic,
+            /// the holder's (Battlegrounds). An open-world point's are found by pool (ServicePointOf).
+            /// </summary>
+            public HashSet<uint> ServicePools { get; } = new HashSet<uint>();
+
             /// <summary>The usable on its map's own channel, once the map has it.</summary>
             public DynamicObject Object { get; set; }
 
@@ -216,6 +222,9 @@ namespace Rasa.Managers
 
             /// <summary>The Bane garrison has been let back and has yet to arrive: its pools are not held.</summary>
             public bool Returning { get; set; }
+
+            /// <summary>Who was inside the point's alert radius on the last pass (<see cref="Alerts"/>).</summary>
+            internal HashSet<ulong> Inside { get; } = new HashSet<ulong>();
 
             /// <summary>
             /// On a map that has a match (Battlegrounds): its teams fight over it there, on every
@@ -374,7 +383,7 @@ namespace Rasa.Managers
                 }
 
                 // A battleground's point has its links and is found by none of them: its pools,
-                // hospital and waypoint are its match's to run (Battlegrounds).
+                // hospital and its medic, waypoint and force fields are its match's to run (Battlegrounds).
                 if (point.IsBattleground)
                 {
                     switch (link.Kind)
@@ -384,6 +393,8 @@ namespace Rasa.Managers
                         case ControlPointLinkEntry.KindHospital: point.Hospitals.Add(link.ObjectId); break;
                         case ControlPointLinkEntry.KindWaypoint: point.Waypoints.Add(link.ObjectId); break;
                         case ControlPointLinkEntry.KindBoss: point.Bosses.Add(link.ObjectId); break;
+                        case ControlPointLinkEntry.KindForceField: point.Fields.Add(link.ObjectId); break;
+                        case ControlPointLinkEntry.KindServicePool: point.ServicePools.Add(link.ObjectId); break;
                     }
 
                     continue;
@@ -501,7 +512,7 @@ namespace Rasa.Managers
                 ShowLockbox(point);
             }
             RefreshServices(mapChannel);
-            LandingZoneAssaults.Worker(mapChannel, ById(Rasa.Services.Preloader.LandingZoneAssaultContent.PointId));
+            LandingZoneAssaults.Worker(mapChannel, _points.Values.Where(p => p.MapContextId == mapChannel.MapInfo?.MapContextId).ToList());
         }
 
         /// <summary>
@@ -536,6 +547,9 @@ namespace Rasa.Managers
         public Point ById(uint id) => _points.TryGetValue(id, out var point) ? point : null;
 
         public Point PointOf(DynamicObject obj) => obj != null && _byObject.TryGetValue(obj.EntityId, out var point) ? point : null;
+
+        /// <summary>The point a garrison pool (control_point_link kind 1 or 2) is of, or null.</summary>
+        public Point PointOf(SpawnPool pool) => pool != null && _byPool.TryGetValue(pool.DbId, out var point) ? point : null;
 
         /// <summary>The point an object is the clan lockbox of, or null.</summary>
         public Point LockboxOf(DynamicObject obj) => obj != null && _byLockbox.TryGetValue(obj.EntityId, out var point) ? point : null;
@@ -695,7 +709,7 @@ namespace Rasa.Managers
                 return;
 
             RefreshServices(mapChannel);
-            LandingZoneAssaults.Worker(mapChannel, ById(Rasa.Services.Preloader.LandingZoneAssaultContent.PointId));
+            LandingZoneAssaults.Worker(mapChannel, _points.Values.Where(p => p.MapContextId == mapChannel.MapInfo?.MapContextId).ToList());
 
             foreach (var point in _points.Values.Where(p => p.MapContextId == mapChannel.MapInfo.MapContextId && !p.IsBattleground).ToList())
             {
@@ -709,6 +723,9 @@ namespace Rasa.Managers
                 // Whatever of the other side's has arrived since the point changed hands: a
                 // dropship that was already on its way.
                 TakeOffLiving(mapChannel, PoolsOn(mapChannel, point.PoolsOf(point.HeldByAfs ? Bane : Afs)));
+
+                // The holder's defenders set on whoever of their enemies has come in.
+                Alerts(mapChannel, point);
 
                 if (point.HeldByAfs)
                 {
@@ -730,7 +747,9 @@ namespace Rasa.Managers
 
                     // Down for as long as it stays down: all of it comes back, on the spawn
                     // worker's next pass.
-                    if (now - point.DownSince.Value >= ReturnMs(mapChannel, point))
+                    // Not while an AFS sortie runs on it (AfsSorties.HoldsGarrison): it comes back
+                    // when the sortie is over, if the point is still the Bane's.
+                    if (now - point.DownSince.Value >= ReturnMs(mapChannel, point) && !AfsSorties.HoldsGarrison(mapChannel, point))
                     {
                         point.DownSince = null;
                         point.Returning = true;
@@ -817,6 +836,13 @@ namespace Rasa.Managers
 
             Announce(mapChannel, PlayerMessage.PmControlpointClaiming, point, FactionName(Bane));
         }
+
+        /// <summary>
+        /// The pools linked to the point for <paramref name="side"/> (control_point_link, kind 1 or 2)
+        /// that are on its map, service pools (a vendor's, a mission giver's) left out; pools that
+        /// would never spawn anyone are not left out.
+        /// </summary>
+        internal List<SpawnPool> PoolsOfSide(MapChannel mapChannel, Point point, byte side) => PoolsOn(mapChannel, point.PoolsOf(side));
 
         /// <summary>
         /// A player's use of a control point has run its time (DynamicObjectManager): the point
@@ -1594,7 +1620,7 @@ namespace Rasa.Managers
         {
             return pool.SpawnPolicy != MissionSpawnGroupPolicy.ScenarioControlled
                    && (pool.Mode == SpawnPoolManager.ModeAutomatic || pool.Mode == SpawnPoolManager.ModeControlPoint)
-                   && pool.AnimType >= 0 && pool.AnimType <= 2
+                   && SpawnPoolManager.IsKnownAnimType(pool.AnimType)
                    && pool.SpawnSlot != null
                    && pool.SpawnSlot.Any(s => s != null && s.CreatureId != 0 && s.CountMin >= 0 && s.CountMax > 0
                                               && s.CountMax >= s.CountMin && KnownCreature(s.CreatureId));
