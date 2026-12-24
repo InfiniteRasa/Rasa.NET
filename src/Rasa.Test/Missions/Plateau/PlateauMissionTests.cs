@@ -74,7 +74,9 @@ namespace Rasa.Test.Missions.Plateau
             PlateauFutureSacrificeV1.MissionId, PlateauFinalAssaultV1.MissionId, PlateauDeadlySilenceV1.MissionId,
             PlateauAncientMysteriesV1.MissionId, PlateauMountainSpringToxinsV1.MissionId, PlateauBetterHalfV1.MissionId,
             PlateauForeasBasePastV1.MissionId, PlateauSendAMessageV1.MissionId, PlateauTheseOldBonesV1.MissionId,
-            PlateauHolyVengeanceV1.MissionId, PlateauRetreadsToRetreadsV1.MissionId
+            PlateauHolyVengeanceV1.MissionId, PlateauRetreadsToRetreadsV1.MissionId,
+            // It Lies in Ruins, a Valverde Marshes mission on this revision: it follows Retreads to Retreads (MarshesItLiesInRuinsV1).
+            Rasa.Services.Preloader.Missions.Marshes.MarshesItLiesInRuinsV1.MissionId
         };
 
         /// <summary>
@@ -89,14 +91,15 @@ namespace Rasa.Test.Missions.Plateau
         /// Clues' eight. Logos: Vortex's one; A Mystery Unearthed's one (Bailey) and Symbolism's four (the Hermit,
         /// McCormick, the Earth shrine, Topper). Behind Enemy Lines' and Mislaid Plans' one each. Graveyard Shift's
         /// two, Village Of The Damned's and The Book Of Velonar's one each, Going Postal's two. Silent But Deadly's
-        /// five, Interception!'s eight, Monkey Wrench's three, Out of Thin Air's three. Showdown's two, Coup's ten, One
+        /// five, Interception!'s seven (two tanks: Ustor_walkthrough_missions), Monkey Wrench's three, Out of Thin Air's three. Showdown's two, Coup's ten, One
         /// Way Trip's thirteen, Self Preservation's six, South Of The Border's and New Orders From The General's one
         /// each. Weapons Trafficking's six (Valverde Pools and the Lamna Armory) as PlateauLamnasArmoryTests. A Voice From
         /// The Past's and Trinity Bridge Logos: Past's one each. The five instanced Trinity Bridge Logos one each, at
         /// their shrine, and The Order Of Velon one, at Hathen. Array Of Hope's one; Future Sacrifice's one (Hudson), The
         /// Final Assault's five, Foreas Base Past's seven, Send a Message's one. Deadly Silence's four, These Old Bones'
         /// four, Holy Vengeance's six, Ancient Mysteries' nine, Mountain Spring Toxins' six, The Better Half's four.
-        /// Retreads to Retreads' one (1751, at Vincent on Valverde Marshes).
+        /// Retreads to Retreads' one (1751, at Vincent on Valverde Marshes). It Lies in Ruins' one (1673, at Morrison on Valverde
+        /// Marshes, the Marshes set 2's: MarshesMissionTests).
         /// </summary>
         internal const int Indicators = 206;
 
@@ -219,8 +222,8 @@ namespace Rasa.Test.Missions.Plateau
                 (PlateauFinalAssaultV1.MissionId, PlateauTemporalChamberNpcsV1.Hudson, PlateauTemporalChamberNpcsV1.Veryin),
                 (PlateauDeadlySilenceV1.MissionId, PlateauVillageOfTheDamnedV1.Sampei, PlateauVillageOfTheDamnedV1.Sampei),
                 (PlateauSilentButDeadlyV1.MissionId, PlateauUstorYardV1.Rapp, PlateauUstorYardV1.Rapp),
-                (PlateauInterceptionV1.MissionId, PlateauUstorYardV1.Rapp, PlateauUstorYardV1.Rapp),
-                (PlateauMonkeyWrenchV1.MissionId, PlateauUstorYardV1.Rapp, null),
+                (PlateauInterceptionV2.MissionId, PlateauUstorYardV1.Rapp, null),
+                (PlateauMonkeyWrenchV2.MissionId, null, null),
                 (PlateauAncientMysteriesV1.MissionId, PlateauVelonHollowBaneV1.Hundra, PlateauVelonHollowBaneV1.Hundra),
                 (PlateauMountainSpringToxinsV1.MissionId, PlateauPerduNpcsV1.Russ, PlateauPerduNpcsV1.Russ),
                 (PlateauBetterHalfV1.MissionId, PlateauPerduNpcsV1.Clark, PlateauPerduNpcsV1.Clark),
@@ -414,7 +417,7 @@ namespace Rasa.Test.Missions.Plateau
         /// Most Foul Blue Flu, Looking For Clues Murder Most Foul. A Mystery Unearthed and Logos: Vortex have none;
         /// Symbolism follows A Mystery Unearthed. Behind Enemy Lines follows The Stainless Steel Bloodhound; Mislaid
         /// Plans has none. New Velon Village's four have none. Interception! follows Silent But Deadly, Monkey Wrench
-        /// Interception!, Out of Thin Air Monkey Wrench. Showdown has none; Coup follows Showdown, One Way Trip
+        /// Interception!; Out of Thin Air has none (Ustor_walkthrough_missions). Showdown has none; Coup follows Showdown, One Way Trip
         /// Blueprint For Victory. South Of The Border and New Orders From The General follow One Way Trip; Self
         /// Preservation has none. Weapons Trafficking follows New Orders From The General. A Voice From The Past has
         /// none; Trinity Bridge Logos: Past follows it, and the five instanced Trinity Bridge Logos follow that. The
@@ -429,6 +432,7 @@ namespace Rasa.Test.Missions.Plateau
             using var harness = WildernessRuntimeTestHarness.Create();
             var prerequisites = harness.World.MissionPrerequisiteEntries.AsNoTracking()
                 .Where(entry => entry.ContentRevision == PlateauMissionDataV1.Revision).ToArray();
+            // 53: It Lies in Ruins (1673, a Marshes mission on this revision) follows Retreads to Retreads.
             Assert.HasCount(52, prerequisites);
             var incommunicado = prerequisites.Single(entry => entry.MissionId == PlateauIncommunicadoV1.MissionId);
             Assert.AreEqual(MissionPrerequisiteKind.MissionCompleted, incommunicado.Kind);
@@ -464,9 +468,9 @@ namespace Rasa.Test.Missions.Plateau
             var stalkMarket = prerequisites.Single(entry => entry.MissionId == PlateauStalkMarketV1.MissionId);
             Assert.AreEqual((MissionPrerequisiteKind.MissionCompleted, (uint?)1015),
                 (stalkMarket.Kind, stalkMarket.RequiredMissionId));
-            foreach (var mission in new uint[] { 933, 1981, 930, 1034, 1825, 557, 2007, 887, 934, 1983, 931, 970, 2016, 1659, 965, 876, 879 })
+            foreach (var mission in new uint[] { 933, 1981, 930, 1034, 1825, 557, 2007, 887, 934, 1983, 931, 970, 2016, 1659, 965, 876, 879, 1190 })
                 Assert.IsFalse(prerequisites.Any(entry => entry.MissionId == mission), $"{mission}");
-            foreach (var (mission, required) in new (uint, uint)[] { (713, 887), (954, 887), (855, 713), (1027, 954), (1044, 934), (905, 1983), (929, 905), (936, 929), (719, 936), (867, 970), (1014, 887), (895, 1014), (928, 895), (2017, 2016), (555, 867), (1047, 1044), (1048, 1044), (1049, 1044), (1051, 1044), (1057, 1044), (1982, 1981), (1171, 935), (1167, 1171), (1974, 1981), (1189, 1187), (1188, 1189), (1978, 1981), (1979, 1981), (1975, 1981), (878, 876), (877, 1046), (1068, 877), (1541, 877), (1178, 1167), (1181, 1178), (1190, 1188), (904, 1541), (1976, 1981), (1977, 1976), (1751, 904) })
+            foreach (var (mission, required) in new (uint, uint)[] { (713, 887), (954, 887), (855, 713), (1027, 954), (1044, 934), (905, 1983), (929, 905), (936, 929), (719, 936), (867, 970), (1014, 887), (895, 1014), (928, 895), (2017, 2016), (555, 867), (1047, 1044), (1048, 1044), (1049, 1044), (1051, 1044), (1057, 1044), (1982, 1981), (1171, 935), (1167, 1171), (1974, 1981), (1189, 1187), (1188, 1189), (1978, 1981), (1979, 1981), (1975, 1981), (878, 876), (877, 1046), (1068, 877), (1541, 877), (1178, 1167), (1181, 1178), (904, 1541), (1976, 1981), (1977, 1976), (1751, 904), (1673, 1751) })
             {
                 var prerequisite = prerequisites.Single(entry => entry.MissionId == mission);
                 Assert.AreEqual((MissionPrerequisiteKind.MissionCompleted, (uint?)required),
@@ -592,9 +596,9 @@ namespace Rasa.Test.Missions.Plateau
                 (1187, new[] { (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5),
                     (MissionEvidenceSourceKind.Reconstruction, 0.3), (MissionEvidenceSourceKind.Documentation, 0.5) }),
                 (1189, new[] { (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5),
-                    (MissionEvidenceSourceKind.Reconstruction, 0.3) }),
+                    (MissionEvidenceSourceKind.Reconstruction, 0.3), (MissionEvidenceSourceKind.Documentation, 0.5) }),
                 (1188, new[] { (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5),
-                    (MissionEvidenceSourceKind.Reconstruction, 0.3) }),
+                    (MissionEvidenceSourceKind.Reconstruction, 0.3), (MissionEvidenceSourceKind.Documentation, 0.5) }),
                 (1978, new[] { (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5),
                     (MissionEvidenceSourceKind.Reconstruction, 0.3) }),
                 (1979, new[] { (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5),
@@ -618,7 +622,7 @@ namespace Rasa.Test.Missions.Plateau
                 (1181, new[] { (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5),
                     (MissionEvidenceSourceKind.Reconstruction, 0.3) }),
                 (1190, new[] { (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5),
-                    (MissionEvidenceSourceKind.Reconstruction, 0.3) }),
+                    (MissionEvidenceSourceKind.Reconstruction, 0.3), (MissionEvidenceSourceKind.Documentation, 0.5) }),
                 (904, new[] { (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5),
                     (MissionEvidenceSourceKind.Reconstruction, 0.3) }),
                 (1976, new[] { (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5),

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Rasa.Structures
@@ -41,12 +42,28 @@ namespace Rasa.Structures
         public Color Hue2 { get; set; }
 
         /// <summary>
-        /// Its tints for this life, chosen as it spawns: none for a FRIENDLY creature - the AFS
-        /// soldiers, vendors and townsfolk, whose models have stock colours of their own that a
-        /// tint paints over - and two random ones for anything else.
+        /// The tints its creature row has of its own (creature_tint: hue and hue2, as Color.Hue),
+        /// or null: it has no row. A row whose hue is null is no tint, the model's stock colours.
+        /// Read with the creature rows (CreatureManager.CreatureInit) and kept by every creature
+        /// made from the row, as its <see cref="Scale"/> is.
+        /// </summary>
+        public (uint? Hue, uint? Hue2)? RowTint { get; set; }
+
+        /// <summary>
+        /// Its tints for this life, chosen as it spawns: its row's own (<see cref="RowTint"/>) when
+        /// it has them; otherwise none for a FRIENDLY creature - the AFS soldiers, vendors and
+        /// townsfolk, whose models have stock colours of their own that a tint paints over - and
+        /// two random ones for anything else.
         /// </summary>
         internal void TintAtSpawn()
         {
+            if (RowTint is { } row)
+            {
+                Hue = row.Hue is { } hue ? new Color(hue) : null;
+                Hue2 = row.Hue is { } first ? new Color(row.Hue2 ?? first) : null;
+                return;
+            }
+
             if (TargetCategory == TargetCategory.Friendly)
             {
                 Hue = null;
@@ -73,6 +90,12 @@ namespace Rasa.Structures
 
         /// <summary>Who it hates and how much; what it fights is read off this (Managers.Threat).</summary>
         public HateTable Hate { get; } = new HateTable();
+
+        /// <summary>Whether it has called its side round it into this fight (Threat.CallForHelp); cleared when its table is empty.</summary>
+        internal bool CalledForHelp { get; set; }
+
+        /// <summary>Milliseconds of fighting since its last hate pulse (Threat.Pulse).</summary>
+        internal long HatePulseMs { get; set; }
         public long AggressionTime = 5000; // ToDo
 
         public float WalkSpeed { get; set; }
@@ -154,7 +177,8 @@ namespace Rasa.Structures
         /// <summary>
         /// Players and their summons may fight it, but no other creature seeks it out or turns on
         /// it: a public encounter's negotiator left free between runs (Overseer Skeev beside
-        /// Burke), who would otherwise be shot down by the AFS standing round him.
+        /// Burke), who would otherwise be shot down by the AFS standing round him; a FRIENDLY
+        /// mission NPC among hostile creatures (NpcsKeptFromCreatures).
         /// </summary>
         internal bool KeptFromCreatures { get; set; }
 
@@ -163,6 +187,18 @@ namespace Rasa.Structures
         /// turns on nobody who hits it - the harm breaks its claim off instead. Not copied from a template.
         /// </summary>
         internal bool OnClaimDuty { get; set; }
+        /// <summary>
+        /// Making for a control point whose garrison is down, with the claimant (LandingZoneAssaults):
+        /// it looks for no fight on the way, but still turns on whoever hits it. Not copied from a template.
+        /// </summary>
+        internal bool OnRally { get; set; }
+        /// <summary>
+        /// The creatures it looks for a fight with, or null for any (BehaviorManager's aggro scan): a
+        /// control point's assault troop or AFS sortie trooper seeks out the point's garrison only,
+        /// not a vendor or a mission's NPC standing by (LandingZoneAssaults, AfsSorties). It still
+        /// turns on whoever hits it, and on players. Not copied from a template.
+        /// </summary>
+        internal Func<Creature, bool> SeeksOnly { get; set; }
         internal Game.Missions.World.ScriptedCombatAuthorization ScriptedCombatAuthorization { get; set; }
 
         /// <summary>
@@ -325,6 +361,7 @@ namespace Rasa.Structures
             NameId = creature.NameId;
             ActorName = creature.ActorName;
             Scale = creature.Scale;
+            RowTint = creature.RowTint;
             Npc = creature.Npc;
             RunSpeed = creature.RunSpeed;
             WalkSpeed = creature.WalkSpeed;

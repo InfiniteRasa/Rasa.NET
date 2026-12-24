@@ -149,7 +149,7 @@ namespace Rasa.Structures.World
         [Column("account_skip_entitlement", TypeName = "bit")]
         public bool? AccountSkipEntitlement { get; set; }
 
-        [Column("comment", TypeName = "varchar(64)")]
+        [Column("comment", TypeName = "varchar(255)")]
         [Required]
         public string Comment { get; set; } = string.Empty;
 

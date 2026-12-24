@@ -224,6 +224,48 @@ namespace Rasa.Managers
                         break;
                     }
 
+                    // One of the Brann Water Refinery's bombs (BrannWaterRefinery), whatever its arg.
+                    if (BrannWaterRefinery.IsUseOf(mapChannel, action))
+                    {
+                        BrannWaterRefinery.UseRecovery(mapChannel, action);
+                        break;
+                    }
+
+                    // The Treeback Camp's computer, gate controller, panel and harvester (TreebackCamp), whatever its arg.
+                    if (TreebackCamp.IsUseOf(mapChannel, action))
+                    {
+                        TreebackCamp.UseRecovery(mapChannel, action);
+                        break;
+                    }
+
+                    // The Lamna Armory's Level 1 terminal (LamnaArmory), whatever its arg.
+                    if (LamnaArmory.IsUseOf(mapChannel, action))
+                    {
+                        LamnaArmory.UseRecovery(mapChannel, action);
+                        break;
+                    }
+
+                    // The Turpis Refinery's holding cell panel (TurpisRefinery), whatever its arg.
+                    if (TurpisRefinery.IsUseOf(mapChannel, action))
+                    {
+                        TurpisRefinery.UseRecovery(mapChannel, action);
+                        break;
+                    }
+
+                    // One of Tahrendra Base's crates, its AFS teleporter or the red light (TahrendraBase), whatever its arg.
+                    if (TahrendraBase.IsUseOf(mapChannel, action))
+                    {
+                        TahrendraBase.UseRecovery(mapChannel, action);
+                        break;
+                    }
+
+                    // The Bane Conscription Facility's Bane teleporter, the queen's device or a cell's door (ConscriptionFacility), whatever its arg.
+                    if (ConscriptionFacility.IsUseOf(mapChannel, action))
+                    {
+                        ConscriptionFacility.UseRecovery(mapChannel, action);
+                        break;
+                    }
+
                     // A usable of the client's .map (MapUsables), whatever its arg: no object of
                     // the server's has its id.
                     if (MapUsables.IsUseOf(action))

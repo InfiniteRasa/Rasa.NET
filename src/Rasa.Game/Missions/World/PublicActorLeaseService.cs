@@ -379,6 +379,8 @@ namespace Rasa.Game.Missions.World
                         !map.ClientList.Any(client => client?.Player?.Id == run.OwnerCharacterId &&
                             client.Player.MapChannel == map && Integration.MissionInteractionPolicy.IsActivePlayer(client)))
                         _missions().Scenes.OwnerLost(map, run.Handle.RunId);
+                    if (!run.Resetting && run.ResetRequested == null)
+                        OfferToSquad(map, run);
                     if (!run.Resetting)
                         continue;
                     _runReset?.Invoke(run.Handle.RunId);
@@ -405,6 +407,68 @@ namespace Rasa.Game.Missions.World
                 {
                     Logger.WriteLog(LogType.Error, $"Public run {run.Handle.RunId} reset failed: {error}");
                 }
+            }
+        }
+
+        /// <summary>
+        /// A squad mate's run of the mission that the character may join (PublicEncounterBinding.SquadFollowObjective):
+        /// in a squad's instance, the run holds the actor, its owner is on the map in the character's squad and has the
+        /// objective open. Null if there is none. The objectives are the owner's, for the joiner to start at.
+        /// </summary>
+        internal SquadFollow SquadFollowFor(Client client, uint missionId)
+        {
+            var map = client?.Player?.MapChannel;
+            PublicEncounterBinding binding;
+            Reservation run;
+            lock (_gate)
+                if (map == null || !map.IsSquadInstance || !_bindings.TryGetValue(missionId, out binding) ||
+                    binding.SquadFollowObjective == 0 || !_reservations.TryGetValue((map, binding.SpawnId), out run) ||
+                    !run.Committed || run.Resetting || run.ResetRequested != null || !run.IsCurrent())
+                    return null;
+            var owner = SquadOwner(map, run);
+            if (owner == null || ReferenceEquals(owner, client) || owner.Player.Id == client.Player.Id ||
+                !PartyManager.Instance.TryGetLiveMembership(owner, out var party, out _) ||
+                !PartyManager.Instance.TryGetLiveMembership(client, out var own, out _) || !ReferenceEquals(party, own))
+                return null;
+            return new SquadFollow(run.Handle.RunId, run.Handle.Generation,
+                owner.Player.Missions[missionId].Objectives.ToDictionary(entry => entry.Key, entry => entry.Value.State));
+        }
+
+        internal sealed record SquadFollow(string RunId, uint Generation, IReadOnlyDictionary<uint, MissionObjectiveState> Objectives)
+        {
+            /// <summary>What the joiner's assignment attaches to: the run, as a shared offer names it (SceneApplication.AttachSharedAssignment).</summary>
+            internal MissionOfferSourceIdentity Source =>
+                new(MissionOfferSourceKind.ServerEvent, PublicEncounterBinding.SquadFollowKey, RunId, Generation);
+        }
+
+        /// <summary>The run's owner, in the world on its map with the follow objective open; null otherwise.</summary>
+        private static Client SquadOwner(MapChannel map, Reservation run) =>
+            map.ClientList.FirstOrDefault(client => client?.Player?.Id == run.OwnerCharacterId &&
+                client.Player.MapChannel == map && Integration.MissionInteractionPolicy.IsActivePlayer(client) &&
+                client.Player.Missions.TryGetValue(run.Binding.MissionId, out var log) && log.State == MissionState.Active &&
+                log.Objectives.TryGetValue(run.Binding.SquadFollowObjective, out var objective) &&
+                objective.State == MissionObjectiveState.Incomplete);
+
+        /// <summary>
+        /// The owner's squad mates on the map who do not have the mission are offered it by radio, each once a run: the
+        /// actor is busy with the owner, so none of them could take it from her.
+        /// </summary>
+        private void OfferToSquad(MapChannel map, Reservation run)
+        {
+            if (run.Binding.SquadFollowObjective == 0 || !map.IsSquadInstance || SquadOwner(map, run) is not { } owner ||
+                !PartyManager.Instance.TryGetLiveMembership(owner, out var party, out _))
+                return;
+            foreach (var client in map.ClientList.ToArray())
+            {
+                if (client?.Player?.MapChannel != map || client.Player.Id == run.OwnerCharacterId ||
+                    !Integration.MissionInteractionPolicy.IsActivePlayer(client) ||
+                    !PartyManager.Instance.TryGetLiveMembership(client, out var own, out _) || !ReferenceEquals(party, own) ||
+                    client.Player.Missions.TryGetValue(run.Binding.MissionId, out var log) &&
+                        log.State is MissionState.Active or MissionState.Success ||
+                    !run.SquadOffered.Add(client.Player.Id))
+                    continue;
+                _missions().Offers.TryOffer(client, run.Binding.MissionId,
+                    MissionOfferSourceIdentity.ServerEvent(PublicEncounterBinding.SquadFollowKey));
             }
         }
 
@@ -625,6 +689,8 @@ namespace Rasa.Game.Missions.World
             internal bool AwaitingRespawn { get; set; }
             internal bool AwaitingService { get; set; }
             internal bool CombatEnabled { get; set; }
+            /// <summary>The squad mates offered the mission while this run held the actor.</summary>
+            internal HashSet<uint> SquadOffered { get; } = new();
 
             internal Reservation(PublicActorLeaseService service, MapChannel map, Creature actor,
                 PublicEncounterBinding binding, uint owner, string revision)
