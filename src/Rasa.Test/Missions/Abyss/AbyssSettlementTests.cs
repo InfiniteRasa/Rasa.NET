@@ -195,7 +195,7 @@ namespace Rasa.Test.Missions.Abyss
                 if (n <= 5)
                 {
                     var station = P.SceneObject(h, map, 1933, $"station-{n}");
-                    Assert.AreEqual((25980U, 306U, 800U), ((uint)station.EntityClassId, station.NameOverrideId, station.CurrentHitPoints));
+                    Assert.AreEqual((24050U, 306U, 800U), ((uint)station.EntityClassId, station.NameOverrideId, station.CurrentHitPoints));
                     log.AddRange(Shoot(h, map, station, 799));
                     Assert.AreEqual(MissionObjectiveState.Incomplete, Objective(h, 1933, (uint)n));
                     log.AddRange(Shoot(h, map, station, 1));

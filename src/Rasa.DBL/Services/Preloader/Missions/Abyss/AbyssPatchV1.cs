@@ -18,7 +18,8 @@ namespace Rasa.Services.Preloader.Missions.Abyss
         public const uint Mission = T.Patch;
         public const uint First = 810074, Interface = 810078, Defender = 810079;
         public const uint StartBonus = 19;
-        public const uint Pylon = 25980, Computer = 26027, FirewallName = 315, MainframeName = 316;
+        // The original 25980 mesh extends 9–56 m west of its marker, outside the room at the first firewall.
+        public const uint Pylon = 24050, Computer = 26027, FirewallName = 315, MainframeName = 316;
         public static readonly ScenePosition Entry = new(-64, 0, 268);
         public static readonly ScenePosition Centre = new(-64, 1.32f, 314);
         public static readonly ScenePosition[] Pillars =

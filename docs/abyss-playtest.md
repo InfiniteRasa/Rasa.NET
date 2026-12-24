@@ -1,12 +1,31 @@
 # Torden Abyss mission playtests
 
 This sheet covers 58 missions on Torden Abyss (2028), Dybukkar Garrison (2190), Ruins of Tampeii
-(2155) and Omega Labs (2203). The 26 checked missions went through the game client by 7 December
-2026 on earlier local builds. Combat sometimes used immunity. The alternate answers in 1341 and
-1517 have additional coverage in the server tests. A check records the main path, without claiming
-every dialogue branch or visual detail.
+(2155) and Omega Labs (2203). All 58 main paths have real-client completion evidence.
+The checklist retains 26 earlier passes through 7 December 2026. The remaining 32 quests
+paid out during the [assisted solo run](#24-december-solo-run). Their boxes stay open for
+normal play without GM travel, stealth or protection. The route and visual checks below
+describe what to test. A turn-in alone cannot confirm them.
 
-Sets 7 through 14 still need a game-client pass. The [mission cross-reference](abyss-mission-crossref.md)
+## What worked and what still needs checking
+
+- **Movement and combat.** The player walked both escort legs in 1365 and escorted Arizin
+  in 1364. A sidestep restored the shot on Switch. Check survival and patrol aggro without
+  protection. In 1420 Robo can stop at the tunnel step. Talking to the Director still works.
+- **Mission objects.** The player destroyed 12 couplings across a restart, five rechargers and four firewalls
+  during the assisted run. The Garrison demolition counter reached 100/100.
+  Check how spent chambers in 1344 look to a second player and after reconnecting.
+- **Rewards and progression.** Both optional reboots paid in 1946. The first override choice
+  led to the Director’s reward in 1950. Check the other answers, cancellation and repeated
+  use. Server tests cover the alternate answers in 1341 and 1517.
+- **Squad play.** Repeat the instance entries, local pads, shared credit and Patch retries
+  with two players. Check that the second timer appears after reconnecting and watch the
+  full missile launch from the catwalk.
+- **Reconstruction.** Client text and counters constrain the objectives. Exact placements,
+  some reward variants, combat tuning and timers are estimates. Each set below records its
+  exceptions, including the places where the server accepts a substitute action.
+
+The [mission cross-reference](abyss-mission-crossref.md)
 lists the client text IDs, prerequisites, rewards and sources for the reconstructions. The first
 visit to Archeron has a walking route in set 7. Check it on a character who has never used
 its waypoint. A local server bot walked the 528 m from Charon and the 309 m through Grimor’s
@@ -16,8 +35,7 @@ The bot had combat immunity and started at Charon. Check combat and visibility i
 On 23 December all 32 missions in sets 7 through 14 paid out in local bot runs. Those runs used
 disposable characters, assisted travel and combat immunity. Some enemies were killed by command.
 The 27 new missions in sets 8 through 14 paid 227,500 base credits plus 100,000 for the two
-optional reboots in 1946. The economy log shows one payment for each mission. Test character
-movement, targeting, dialogue and appearance in the game client before checking these boxes.
+optional reboots in 1946. The economy log shows one payment for each mission. Those bot runs are separate from the client checks.
 
 The local geometry checks for sets 8 through 14 covered 204 walks and 83 legs. Three approaches
 can draw an existing patrol or the wire-maze guard, as described in set 11. Coordinates below are
@@ -328,7 +346,70 @@ Keep clear of the Omega Labs door near x −872 to −864 and z −96 to −76.
 The placement of enemies and tanks, the chip rate and the exact reward templates are estimates.
 The five public Machina pools are 810019–810023. Every player has their own tanks and samples.
 
+## 24 December solo run
+
+32 additional quests paid out on 24 December, bringing the combined count to 58 of 58.
+The real client ran on Xvfb with sound off. This solo run used GM protection, occasional
+stealth and travel between sites.
+
+The private server started at `eea18fd8`. During 1511,
+the first two couplings credited before migration `20271224000100`. The client could
+not target class 20593. After replacing the six uses of 20593 with 20592 and restarting,
+the same character destroyed the remaining ten. The demolition quota kept its prior credit.
+
+On 1933 the old model reached 4/5. With migration `20271224000200`, the character retook
+the assignment and shot five of five Brann machines. Each used the original location and HP.
+On 1363 an unsuccessful first window persisted across restart. Replaying all five bosses
+and destroying the four revised firewalls (24050) and the original mainframe completed
+the second window. The log showed objective 9 failed and 10 completed.
+
+Without clearance, the character entered Omega but could not take the three opening jobs.
+The isolated database then received only the earlier 1342 reward record from 7 December.
+That prerequisite is excluded from the new turn-ins below.
+
+Each row pairs a reward in the private character history with one completion message
+in the real client. Times below are UTC. The client also confirmed the 110,000-credit
+payout for both optional reboots in 1946 and the return to map 2028 through link 131.
+The full missile animation and the second timer display after reconnect remain unconfirmed.
+
+| Quest | Rewarded UTC |
+|---|---|
+| 1930 Card Shark | 10:14:57 |
+| 1506 Styx And Stones | 10:27:20 |
+| 1477 Crossing Guard | 10:38:46 |
+| 1435 Lava Lamps | 10:46:48 |
+| 1938 The Tormenter | 10:48:03 |
+| 1546 Manta Claws | 10:53:28 |
+| 1340 Faulty Wiring | 10:53:38 |
+| 1934 Shock To The System | 10:53:58 |
+| 1917 The Man With The Plan | 10:58:20 |
+| 1931 Demons Of Dybukkar | 10:59:17 |
+| 1343 The Lurking Fear | 11:08:59 |
+| 1935 Tick-Tick-Ticking In My Head | 11:10:28 |
+| 1932 Obscene Clone Fall | 11:13:10 |
+| 1903 Dybukkar Stops Here! | 11:13:55 |
+| 1511 Pipe Down | 11:25:17 |
+| 1823 Destroy, Destruct, Demoralize | 11:36:32 |
+| 1790 The Dybukkar Investigation | 11:46:10 |
+| 1512 Eyes In The Darkness | 11:49:38 |
+| 1513 The Twelve Chairs | 11:49:43 |
+| 1822 Weak Side Blitz | 11:53:09 |
+| 1987 The Drug War | 11:55:58 |
+| 1441 Twisted Metal | 12:02:26 |
+| 1933 Serious Charges | 12:07:01 |
+| 1350 Keys To The City | 12:09:42 |
+| 1362 Flaregasher Genocide | 12:12:02 |
+| 1364 The Warhead | 12:14:21 |
+| 1365 Open Says Me | 12:18:07 |
+| 1363 Patches to Ashes | 12:27:08 |
+| 1946 Ways And Means | 12:33:09 |
+| 1943 The Omega Files | 12:33:37 |
+| 1948 The Doctor Is In | 12:35:00 |
+| 1950 The Final Countdown | 12:36:19 |
+
 ## Set 7 · Tantalus, Charon and the Styx
+
+
 
 Migration `20271214000100_Abyss_tantalus_and_styx` adds five independent missions.
 
@@ -357,6 +438,12 @@ Check the Mantas stay above the floor and away from the tavern. A corpse can car
 - [ ] 1930 Card Shark — Accept from Agent Maxwell. Recover his named ID card (121896, class
   29092) from a Soarer. Return it to Maxwell for 55,000 XP, 4,400 credits and one supply item.
   The barbs should stay in the bag. Try abandoning and accepting again with a drop already held.
+
+**24 December 2026, private real client, set 7.** Maxwell accepted the card after a relog.
+The client confirmed Card Shark completed with choice 1 (45068). Manta Claws stayed active,
+then reached 1/10 after another kill. Recheck with a nonzero stack at turn-in, abandon and
+retake, the tenth barb, and the reverse order. Use physical rifle 11939 with ammo 110904.
+The hunt used GM protection and stealth during part of combat.
 
 ### Charon Outpost
 
@@ -401,6 +488,10 @@ go via (−125.6, 554.5, 352) to the bank. Follow the dry side of the river.
   matching marker. Log out halfway and check the placed devices after returning. In a squad,
   check one nearby member and one more than 200 m away. Each nearby eligible player should
   spend one gauge. Return to Bester for 110,000 XP, 6,600 credits and one armour piece.
+  - 24 December 2026, solo real client. All six gauges credited individually and the first
+    three persisted through relog. Bester completed the mission with choice 1 (19822).
+    Walked between sites. Stepped sideways to clear devices 3–5. GM travel to Charon and
+    the river and back. First-trip route, squad credit, item deductions and full payout remain open.
 - [ ] 1340 Faulty Wiring — Accept the distress call by radio on arriving in the Abyss.
   From site 6 follow (−173, 549.25, 503), (−174, 550.88, 554) and (−166, 552.3, 574)
   to Recon Officer Granger at (−158, 552, 582). Entering within 15 m starts the rescue.
@@ -453,12 +544,12 @@ in the real client.
   site stays lit after a relog and a repeat use costs nothing. Return to Parmo.
 - [ ] 1933 Serious Charges — Larai Zupa Monlo (350, 529, −110) wants five different rechargers
   destroyed. They stand inside the same perimeter at X/Z 495/−27, 501/−6, 513/−9, 531/−18
-  and 519/−27. Shoot each pylon and check its destroyed state. Return to Monlo.
+  and 519/−27. Shoot each recharger and check its destroyed state. Return to Monlo.
 
 **ESTIMATE** — Exact positions, combat values, appearance, levels and reward packages are
 reconstructed. Bot groups refill after 45 seconds. Each Reconstructor can sustain one clone.
 Its three-second windup, one-minute lifetime and one-minute reuse need a timing check. The
-pylons have 800 HP. Each eligible squadmate within 200 m spends one flare per placement.
+Brann rechargers (24050) have 800 HP. Each eligible squadmate within 200 m spends one flare per placement.
 
 ## Set 9 · Archeron and Dybukkar Cavern
 

@@ -87,7 +87,7 @@ namespace Rasa.Test.Missions.Abyss
             foreach (var number in order)
             {
                 var obj = Piece(number);
-                Assert.AreEqual(id switch { 1511 => number % 2 == 1 ? 20592U : 20593U, 1513 => 23173U, _ => 10290U }, (uint)obj.EntityClassId);
+                Assert.AreEqual(id switch { 1511 => 20592U, 1513 => 23173U, _ => 10290U }, (uint)obj.EntityClassId);
                 Assert.AreEqual(id == 1511 ? 177U : 0U, obj.NameOverrideId);
                 Assert.AreEqual(health, obj.CurrentHitPoints);
                 if (hits.Count == 0)

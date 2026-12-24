@@ -157,7 +157,7 @@ namespace Rasa.Test.Missions.Abyss
             var live = PlacedDestructibles.On(copy).Single(o => o.Object.NameOverrideId is 315 or 316 && !o.IsDown);
             var obj = live.Object;
             Assert.AreEqual(processor ? 316U : 315U, obj.NameOverrideId);
-            Assert.AreEqual(processor ? 26027U : 25980U, (uint)obj.EntityClassId);
+            Assert.AreEqual(processor ? 26027U : 24050U, (uint)obj.EntityClassId);
             Assert.AreEqual(processor ? 24000U : 7500U, obj.CurrentHitPoints);
             Shoot(h, copy, obj, (int)live.MaxHitPoints - 1);
             Assert.AreEqual(1U, obj.CurrentHitPoints);

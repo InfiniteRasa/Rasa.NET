@@ -549,7 +549,7 @@ namespace Rasa.Test.Missions.Abyss
                 CollectionAssert.AreEqual(new[]
                     {
                         (MissionEvidenceSourceKind.Client, 1.0), (MissionEvidenceSourceKind.Documentation, 0.5), (MissionEvidenceSourceKind.Reconstruction, 0.3)
-                    }.Concat(mission is 1334 or 1335 or 1344 or 1364 or 1420 or 1514 or 1903 ? new[] { (MissionEvidenceSourceKind.Reconstruction, 0.3) } : []).ToArray(),
+                    }.Concat(mission is 1334 or 1335 or 1344 or 1364 or 1420 or 1511 or 1514 or 1903 or 1933 ? new[] { (MissionEvidenceSourceKind.Reconstruction, 0.3) } : []).ToArray(),
                     evidence.Where(entry => entry.MissionId == mission).OrderBy(entry => entry.EvidenceId)
                         .Select(entry => (entry.SourceKind, entry.Confidence)).ToArray(), $"{mission} evidence");
         }

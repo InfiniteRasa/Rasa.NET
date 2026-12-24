@@ -499,7 +499,7 @@ No mission prerequisite.
 - 4 · 20188/20189 · Destroy Neobot Recharger #4
 - 5 · 20190/20191 · Destroy Neobot Recharger #5
 
-Destroy five separate rechargers. The Warden Bot pylon model, locations and 800 HP are estimates. [Tampeii Settlement mission list](https://tabularasa.fandom.com/wiki/Tampeii_Settlement_mission_list)
+Destroy five separate rechargers. The Brann machine (24050), locations and 800 HP are estimates. The old pylon (25980) intercepted shots aimed at a different station. [Tampeii Settlement mission list](https://tabularasa.fandom.com/wiki/Tampeii_Settlement_mission_list)
 
 ## Set 9 · Archeron, Brimstone Falls and Dybukkar Cavern
 
@@ -602,7 +602,7 @@ Finish 1934.
 - 7 · 14052/14053 · Hidden coupling tally for generator 3
 - 8 · 14054/14055 · Hidden coupling tally for generator 4
 
-The final client places the four generators inside the Garrison. Three destroyed couplings disable each generator. Hidden objectives 5–8 keep the counts. [Archeron Outpost mission list](https://tabularasa.fandom.com/wiki/Archeron_Outpost_mission_list)
+The final client places the four generators inside the Garrison. Three destroyed couplings disable each generator. All twelve use 20592 because the client cannot target 20593. Hidden objectives 5–8 keep the counts. [Archeron Outpost mission list](https://tabularasa.fandom.com/wiki/Archeron_Outpost_mission_list)
 
 ### 1512 · Eyes In The Darkness
 
@@ -826,7 +826,7 @@ Take the mission at the entrance. The squad must open the seal in 1365 to start 
 - 18 · 20399/20400 · Bonus Attempts Failed: Take Out Patch
 - 19 · 20175/20176 · Hidden firewall timer start
 
-Five waves precede the firewall. The timing is reconstructed. Five timed attempts lead to a final untimed attempt. All successes have the same payout because no extra amount was found. [TaRapedia](https://tabularasa.fandom.com/wiki/Patches_to_Ashes)
+Five waves precede the four firewalls. They use Brann machinery (24050) so each can be targeted separately. The timing is reconstructed. Five timed attempts lead to a final untimed attempt. All successes have the same payout because no extra amount was found. [TaRapedia](https://tabularasa.fandom.com/wiki/Patches_to_Ashes)
 
 ## Set 14 · Section Five and Omega Labs
 
