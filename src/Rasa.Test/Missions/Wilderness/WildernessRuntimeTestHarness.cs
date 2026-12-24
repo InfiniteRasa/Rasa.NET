@@ -74,7 +74,11 @@ namespace Rasa.Test.Missions.Wilderness
             [1806] = ("adv_foreas_concordia_divide_purgasstation2", 298, new Vector3(87.8f, 65.93f, 221.6f)),
             [1416] = ("adv_foreas_concordia_wilderness_guardianprom", 232, new Vector3(163.4648f, 314.3326f, 200.2778f)),
             [1988] = ("adv_arieki_ligo_ashendesert_baneconscriptfacility", 254, new Vector3(7.25f, 153.67f, -669.6f)),
-            [1465] = ("adv_foreas_valverde_pools_test_weapons_center", 133, new Vector3(409.1057f, 9.5831f, -15.9087f))
+            [1465] = ("adv_foreas_valverde_pools_test_weapons_center", 133, new Vector3(409.1057f, 9.5831f, -15.9087f)),
+            [1993] = ("adv_arieki_ligo_burningsteps", 406, new Vector3(757.066f, 171.121f, 549.128f)),
+            [1734] = ("adv_arieki_ligo_ashendesert", 373, new Vector3(-511.082f, 283.43f, 164.351f)),
+            [2028] = ("adv_arieki_torden_abyss", 410, new Vector3(-37.081f, 534.826f, -144.379f)),
+            [1911] = ("adv_arieki_ligo_thunderhead", 376, new Vector3(735.462f, 384.425f, -207.972f))
         };
 
         private uint _mapContextId = 1220;
