@@ -13,7 +13,7 @@ using Rasa.Test.Database;
 
 namespace Rasa.Test.World
 {
-    /// <summary>The dropship migrations of the Plateau, the Pools, the Marshes, the Crucible, the Ashen Desert and Thunderhead: Up, Down, Up again, and each Up safe to run twice.</summary>
+    /// <summary>The dropship migrations of the Plateau, the Pools, the Marshes, the Crucible, the Ashen Desert, Thunderhead and Abyss: Up, Down, Up again, and each Up safe to run twice.</summary>
     [TestClass, DoNotParallelize]
     public class DynamicDropshipsMigrationTests
     {
@@ -24,8 +24,10 @@ namespace Rasa.Test.World
         private const string Ashen = "20271114000001_Ashen_dynamic_dropships";
         private const string Thunderhead = "20271116000001_Thunderhead_dynamic_dropships";
 
+        private const string Abyss = "20271224000300_Abyss_dynamic_dropships";
+
         /// <summary>The dropship migrations in the order they must run.</summary>
-        private static readonly string[] Order = { Plateau, Pools, Marshes, Crucible, Ashen, Thunderhead };
+        private static readonly string[] Order = { Plateau, Pools, Marshes, Crucible, Ashen, Thunderhead, Abyss };
 
         private static void WithWorld(Action<WorldContext> test)
         {
@@ -96,6 +98,10 @@ namespace Rasa.Test.World
         public void TheThunderheadMigrationAddsItsRowsOnceAndItsDownTakesThemOut() =>
             UpDownUp(Thunderhead, ThunderheadDynamicDropshipsContent.IdMin, ThunderheadDynamicDropshipsContent.IdMax, ThunderheadDynamicDropshipsContent.Garrison.Length, ThunderheadDynamicDropshipsContent.Up);
 
+        [TestMethod]
+        public void TheAbyssMigrationAddsItsRowsOnceAndItsDownTakesThemOut() =>
+            UpDownUp(Abyss, AbyssDynamicDropshipsContent.IdMin, AbyssDynamicDropshipsContent.IdMax, AbyssDynamicDropshipsContent.Garrison.Length, AbyssDynamicDropshipsContent.Up);
+
         /// <summary>The newest migration on development when the dropship migrations were written: each sorts after it.</summary>
         private const string NewestWhenWritten = "20271103000200";
 
@@ -122,7 +128,7 @@ namespace Rasa.Test.World
         public void EveryInsertIsGuardedAndEveryRowItsOwn()
         {
             foreach (var sql in PlateauDynamicDropshipsContent.Up().Concat(PoolsDynamicDropshipsContent.Up()).Concat(MarshesDynamicDropshipsContent.Up()).Concat(CrucibleDynamicDropshipsContent.Up())
-                .Concat(AshenDynamicDropshipsContent.Up()).Concat(ThunderheadDynamicDropshipsContent.Up()))
+                .Concat(AshenDynamicDropshipsContent.Up()).Concat(ThunderheadDynamicDropshipsContent.Up()).Concat(AbyssDynamicDropshipsContent.Up()))
             {
                 // The Crucible's three updates, each safe to run twice: Derge's move (the same row as the
                 // Crucible quests'), the Thrax Commander's respawn, the boxed-in turret's move (guarded on its old place);

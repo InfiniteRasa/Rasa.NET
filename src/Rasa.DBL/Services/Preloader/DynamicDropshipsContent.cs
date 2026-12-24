@@ -7,11 +7,7 @@ using System.Text.RegularExpressions;
 namespace Rasa.Services.Preloader
 {
     /// <summary>
-    /// Every zone's control point plans by dropship - the Plateau's (PlateauDynamicDropshipsContent),
-    /// the Pools' (PoolsDynamicDropshipsContent), the Marshes' (MarshesDynamicDropshipsContent), the
-    /// Crucible's (CrucibleDynamicDropshipsContent), the Ashen Desert's (AshenDynamicDropshipsContent) and
-    /// Thunderhead's (ThunderheadDynamicDropshipsContent) -
-    /// and what a plan is made of.
+    /// Control point plans for the Plateau, Pools, Marshes, Crucible, Ashen Desert, Thunderhead and Abyss.
     /// </summary>
     public static class DynamicDropshipsContent
     {
@@ -165,6 +161,7 @@ namespace Rasa.Services.Preloader
         public static readonly Assault[] Assaults =
             PlateauDynamicDropshipsContent.Assaults.Concat(PoolsDynamicDropshipsContent.Assaults)
                 .Concat(MarshesDynamicDropshipsContent.Assaults).Concat(CrucibleDynamicDropshipsContent.Assaults)
-                .Concat(AshenDynamicDropshipsContent.Assaults).Concat(ThunderheadDynamicDropshipsContent.Assaults).ToArray();
+                .Concat(AshenDynamicDropshipsContent.Assaults).Concat(ThunderheadDynamicDropshipsContent.Assaults)
+                .Concat(AbyssDynamicDropshipsContent.Assaults).ToArray();
     }
 }
